@@ -1,28 +1,17 @@
-# Software Engineering Starter Kit — v1.0
+# Component Flow Explorer
 
-Référentiel générique de génie logiciel assisté par IA, extrait de Companion Correcteur Devoir. Il contient des contrats documentaires et un prompt d'initialisation, pas une application compilable. Aucun code métier, donnée utilisateur, identifiant secret ou configuration d'endpoint de Companion n'est embarqué.
+Explorateur local de flux entre composants à partir d'extractions OPEX. Le socle initial affiche uniquement un résumé synthétique ; l'import et les vues du prototype restent à implémenter dans les lots suivants.
 
-## Utilisation
-1. Créer un dépôt GitHub distinct (privé par défaut si les données ou besoins le justifient), avec un README initial pour disposer d'une branche principale et permettre une PR d'amorçage.
-2. Créer un projet ChatGPT distinct ; copier le contenu de `INSTRUCTIONS_CHATGPT.md` dans ses instructions. Indiquer l'URL GitHub du nouveau dépôt et le besoin métier. Ajouter les documents au projet ChatGPT si utile, mais le GitHub reste la source de vérité.
-3. Déposer les fichiers `AGENTS.md`, `docs/`, `.github/pull_request_template.md` via une branche et une PR. Adapter `docs/PROJECT.md`. Utiliser le présent README comme guide d'amorçage, pas comme README définitif du produit. Le fichier d'instructions ChatGPT peut aussi être versionné, pour maintenir la cohérence.
-4. Envoyer `BOOTSTRAP.md` à Work, avec le dépôt et le besoin. Il décrit les lots d'initialisation à exécuter. Ne pas développer des fonctionnalités métier avant la mise en place des garde-fous applicables.
-5. Faire évoluer les standards via PR/ADR ; chaque produit peut choisir son profil technique sans copier la logique métier des autres.
+## Développement
 
-## Contenu
-- `INSTRUCTIONS_CHATGPT.md` : instructions à copier dans le projet ChatGPT.
-- `AGENTS.md` : contrat opérationnel lu avant chaque modification.
-- `docs/PROJECT.md` : cadrage à compléter.
-- `docs/ARCHITECTURE.md` : DDD, hexagonal, frontières contrôlées.
-- `docs/TECH_STACK.md` : profil web, dépendances reproductibles, options PWA/local-first.
-- `docs/QUALITY_AND_TESTING.md` : code, pyramide, discovery, couverture.
-- `docs/DESIGN_SYSTEM.md` : tokens, Storybook, UX asynchrone, accessibilité.
-- `docs/SECURITY_AND_OBSERVABILITY.md` : données, sécurité, résilience, IA optionnelle.
-- `docs/DELIVERY.md` : PR, CI, revue, fusion, déploiement.
-- `docs/adr/0000-template.md` : modèle de décision.
-- `.github/pull_request_template.md` : checklist PR.
-- `BOOTSTRAP.md` : prompt initial pour transformer les contrats en contrôles exécutables.
-- `SOURCE_AND_DECISIONS.md` : provenance et améliorations proposées.
+Node 22.16.0 / npm 10.9.2 (`.nvmrc`). Installation : `npm ci`. Lancement : `npm run dev`. Build statique : `npm run build` puis `npm run preview`.
 
-## État
-Version documentaire initiale. Aucun workflow CI exécutable ni projet npm n'a été généré ; aucun test applicatif n'a été exécuté. L'amorçage doit produire ces éléments, avec versions compatibles et tests réellement verts. Ce kit n'a pas été poussé vers un dépôt GitHub : le dépôt de destination reste à désigner.
+## Qualité
+
+`npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run check:test-discovery`, `npm run test:architecture`, `npm run test:coverage`, `npm run build`, `npx playwright install --with-deps chromium webkit`, `npm run test:e2e`, `npm audit --audit-level=high`. Le workflow Quality exécute ces garde-fous (l'architecture fait partie de la couverture).
+
+Les contrôles réellement passés sont ceux du SHA courant de la PR. Le dépôt ne contient aucune donnée OPEX réelle. Voir [cadrage](docs/PROJECT.md), [ADR initial](docs/adr/0001-web-static.md) et [AGENTS.md](AGENTS.md).
+
+## Livraison
+
+GitHub Pages : build relatif compatible avec un sous-chemin ; publication et smoke test à réaliser dans un lot ultérieur. Ne pas publier de fichiers métier. Protection main : exiger PR et check Quality / quality, sans force push ; configuration administrative à vérifier dans Settings > Rules. Le retour arrière s'effectue par PR de revert et redéploiement de l'artefact précédent.
