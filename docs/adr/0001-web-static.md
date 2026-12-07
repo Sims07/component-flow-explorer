@@ -6,7 +6,7 @@
 
 ## Contexte
 
-Le prototype HTML a prouvé l'import OPEX et l'intérêt du graphe, mais le rendu exhaustif est illisible sur 426 composants / 889 flux. Le dépôt impose des sources strictement typées, testées et découplées.
+Le prototype HTML a prouvé l'import de flux et l'intérêt du graphe, mais le rendu exhaustif est illisible sur 426 composants / 889 flux. Le dépôt impose des sources strictement typées, testées et découplées.
 
 ## Décision
 

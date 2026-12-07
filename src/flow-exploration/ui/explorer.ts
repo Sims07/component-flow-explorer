@@ -1,8 +1,8 @@
 import { syntheticDataset } from "../application/example";
 import { csvExport, optionsFor, project, rankVolumes } from "../application/query";
 import { summarize } from "../application/summary";
-import { COLUMN, HEADERS, getValue } from "../domain/opex";
-import type { Dataset, ImportedRow } from "../domain/opex";
+import { COLUMN, HEADERS, getValue } from "../domain/flow-import";
+import type { Dataset, ImportedRow } from "../domain/flow-import";
 import type { Direction } from "../domain/graph";
 import type { GraphRenderer, GraphScene, Selection } from "../ports/graph-renderer";
 import type { FileImporter } from "../ports/io";

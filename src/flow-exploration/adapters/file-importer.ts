@@ -1,6 +1,6 @@
 import Papa from "papaparse";
 import readExcelFile from "read-excel-file/browser";
-import { findHeader, importMatrix } from "../domain/opex";
+import { findHeader, importMatrix } from "../domain/flow-import";
 import type { FileImporter } from "../ports/io";
 
 const LIMIT = 80_000_000;
