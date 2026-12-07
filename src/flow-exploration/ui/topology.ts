@@ -34,6 +34,7 @@ const PAGE = 20;
 
 function paging(label: string, page: number, count: number, change: (page: number) => void) {
   const select = element("select");
+  select.setAttribute("aria-label", label);
   for (let start = 0; start < Math.max(count, 1); start += PAGE) {
     select.append(option(String(start), count ? String(start + 1) + "–" + Math.min(start + PAGE, count) : "0"));
   }
