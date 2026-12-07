@@ -49,3 +49,35 @@ test("local import, filters, inspection and exports without external requests", 
   await expect(page.locator("#summary")).toContainText("1 flux");
   expect(external).toEqual([]);
 });
+
+test("large synthetic import opens grouped view and keeps DSM bounded", async ({ page }) => {
+  await page.goto("/");
+  const rows = Array.from({ length: 10_000 }, (_, i) => {
+    const row = HEADERS.map(() => "");
+    row[0] = "Flux fictif " + i;
+    row[3] = "Composant " + (i % 2000);
+    row[5] = "Composant " + ((i + 1 + Math.floor(i / 2000)) % 2000);
+    row[10] = "S";
+    return row.join(";");
+  });
+  const start = Date.now();
+  await page.locator("#file").setInputFiles({
+    name: "stress-fictif.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from([HEADERS.join(";"), ...rows].join("\n")),
+  });
+  await expect(page.locator("#summary")).toContainText("2000 composants · 10000 flux");
+  await expect(page.getByRole("button", { name: "Groupes", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Niveau de cartographie")).toBeVisible();
+  console.info("Synthetic import + grouped rendering (ms):", Date.now() - start);
+  const matrixStart = Date.now();
+  await page.getByRole("button", { name: "Matrice DSM" }).click();
+  await page.getByLabel("Niveau DSM").selectOption("components");
+  await expect(page.locator("#table tbody tr")).toHaveCount(20);
+  await expect(page.locator("#table tbody tr").first().locator("td")).toHaveCount(20);
+  await page.getByLabel("Appelés", { exact: true }).selectOption("20");
+  await expect(page.locator("#table tbody tr")).toHaveCount(20);
+  console.info("Synthetic paged DSM (ms):", Date.now() - matrixStart);
+  await page.getByRole("button", { name: "Cycles et métriques" }).click();
+  await expect(page.locator("#table")).toContainText("2000 composant(s)");
+});
