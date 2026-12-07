@@ -1,8 +1,8 @@
 import { dependencyMatrix } from "../domain/topology";
 import type { DependencyGraph } from "../domain/model";
-import type { Topology } from "../domain/topology";
+import type { ComponentMetric, Topology } from "../domain/topology";
 import type { GraphScene } from "../ports/graph-renderer";
-import { action, element, field, option, scoreCell, scoreLegend } from "../../shared/ui/design-system/controls";
+import { action, element, field, option, scoreCell, scoreLegend, sortableTable } from "../../shared/ui/design-system/controls";
 
 export function aggregateScene(topology: Topology, layout: GraphScene["layout"], labels: boolean): GraphScene {
   return {
@@ -108,40 +108,65 @@ export function renderMetrics(
   focus: (id: string) => void,
 ): void {
   const labels = new Map(graph.components.map((node) => [node.id, node.name || node.technicalName]));
-  const ranked = [...topology.metrics].sort((a, b) => b.incoming + b.outgoing - a.incoming - a.outgoing);
+  const label = (id: string) => labels.get(id) ?? id;
+  const total = {
+    label: "Total des flux",
+    value: (item: ComponentMetric) => item.incoming + item.outgoing,
+    descending: true,
+  };
+  const metrics = sortableTable(
+    "Composants · " + Math.min(50, topology.metrics.length) + "/" + topology.metrics.length,
+    topology.metrics,
+    [
+      { label: "Composant", value: (item) => label(item.id) },
+      { label: "Entrants", value: (item) => item.incoming, descending: true },
+      { label: "Sortants", value: (item) => item.outgoing, descending: true },
+      { label: "Voisins distincts", value: (item) => item.neighbors, descending: true },
+      total,
+    ],
+    total,
+    (item) => {
+      const row = element("tr");
+      const cell = element("td");
+      cell.append(action(label(item.id), () => focus(item.id)));
+      row.append(
+        cell,
+        element("td", String(item.incoming)),
+        element("td", String(item.outgoing)),
+        element("td", String(item.neighbors)),
+        element("td", String(total.value(item))),
+      );
+      return row;
+    },
+    50,
+  );
   const cycles = element("section");
   cycles.append(
     element("h2", "Cycles · " + topology.cycles.length + " ensembles fortement connexes"),
     element("p", "Un cycle représente une dépendance structurelle, pas une propagation de panne démontrée."),
   );
-  for (const members of topology.cycles) {
-    const group = element("details");
-    group.append(element("summary", members.length + " composant(s) · " + (labels.get(members[0]!) ?? "")));
-    for (const id of members) group.append(action(labels.get(id) ?? id, () => focus(id)));
-    cycles.append(group);
-  }
-  const metrics = element("table");
-  metrics.append(
-    element("caption", "Composants les plus connectés · " + Math.min(50, ranked.length) + "/" + ranked.length),
+  const cycleRows = topology.cycles.map((members) => {
+    const sorted = [...members].sort((a, b) => label(a).localeCompare(label(b), "fr", { numeric: true }));
+    return { members: sorted, name: label(sorted[0]!) };
+  });
+  const size = { label: "Taille", value: (item: (typeof cycleRows)[number]) => item.members.length, descending: true };
+  cycles.append(
+    sortableTable(
+      "Cycles détectés",
+      cycleRows,
+      [{ label: "Composants", value: (item) => item.name }, size],
+      size,
+      (item) => {
+        const row = element("tr");
+        const cell = element("td");
+        const group = element("details");
+        group.append(element("summary", item.name));
+        for (const id of item.members) group.append(action(label(id), () => focus(id)));
+        cell.append(group);
+        row.append(cell, element("td", item.members.length + " composant(s)"));
+        return row;
+      },
+    ),
   );
-  const head = element("thead");
-  const headings = element("tr");
-  for (const label of ["Composant", "Entrants", "Sortants", "Voisins distincts"]) headings.append(element("th", label));
-  head.append(headings);
-  metrics.append(head);
-  const body = element("tbody");
-  for (const item of ranked.slice(0, 50)) {
-    const row = element("tr");
-    const cell = element("td");
-    cell.append(action(labels.get(item.id) ?? item.id, () => focus(item.id)));
-    row.append(
-      cell,
-      element("td", String(item.incoming)),
-      element("td", String(item.outgoing)),
-      element("td", String(item.neighbors)),
-    );
-    body.append(row);
-  }
-  metrics.append(body);
   container.replaceChildren(metrics, cycles);
 }

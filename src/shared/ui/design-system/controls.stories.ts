@@ -1,4 +1,4 @@
-import { action, element, field, scoreCell, scoreLegend, status } from "./controls";
+import { action, element, field, scoreCell, scoreLegend, sortableTable, status } from "./controls";
 
 export default { title: "Design System/Contrôles" };
 
@@ -51,6 +51,26 @@ export const Navigation = {
       nav.append(button);
     }
     return nav;
+  },
+};
+
+export const SortableTable = {
+  render: () => {
+    const count = { label: "Flux", value: (item: { count: number }) => item.count, descending: true };
+    return sortableTable(
+      "Composants fictifs",
+      [
+        { name: "Service A", count: 2 },
+        { name: "Service B", count: 12 },
+      ],
+      [{ label: "Composant", value: (item) => item.name }, count],
+      count,
+      (item) => {
+        const row = element("tr");
+        row.append(element("td", item.name), element("td", String(item.count)));
+        return row;
+      },
+    );
   },
 };
 
