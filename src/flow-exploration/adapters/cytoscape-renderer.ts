@@ -123,6 +123,10 @@ export function createCytoscapeRenderer(container: HTMLElement): GraphRenderer {
     onSelect(callback) {
       select = callback;
     },
+    onZoom(callback) {
+      core.on("zoom", () => callback(core.zoom()));
+      callback(core.zoom());
+    },
     fit() {
       core.resize();
       core.fit(undefined, 25);

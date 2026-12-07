@@ -1,91 +1,29 @@
 header {
-  padding: 0.8rem 1rem;
-  background: var(--ds-surface);
+  background: var(--ds-ink);
+  color: var(--ds-surface);
+  padding: 0.65rem clamp(0.75rem, 1.5vw, 2rem);
   border-bottom: 1px solid var(--ds-border);
 }
 header h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.035em;
+}
+header p,
+#status {
   margin: 0;
 }
 header .ds-toolbar {
   justify-content: space-between;
 }
-main {
-  padding: var(--ds-space);
-  display: grid;
-  gap: var(--ds-space);
-}
-#summary {
-  font-weight: 600;
-}
-#workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 23%);
-  gap: var(--ds-space);
-  min-height: 65vh;
-}
-#filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 0.5rem;
-}
-#graph {
-  height: min(68vh, 760px);
-  min-height: 400px;
-}
-#table,
-#inspector {
-  overflow: auto;
-  max-height: 70vh;
-}
-#inspector button {
-  text-align: left;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-#legend {
-  color: var(--ds-muted);
-  margin: 0.4rem 0;
-}
-#file {
-  max-width: 100%;
-}
-#focus {
-  max-width: 260px;
-}
-#details {
-  max-width: 100%;
-}
-@media (max-width: 820px) {
-  #workspace {
-    grid-template-columns: 1fr;
-  }
-  #graph {
-    min-height: 320px;
-  }
-  #inspector {
-    max-height: none;
-  }
-}
-header {
-  background: var(--ds-ink);
-  color: var(--ds-surface);
-  padding: 1rem clamp(1rem, 2.5vw, 3rem);
-}
 header button {
   color: var(--ds-ink);
 }
-header h1 {
-  font-size: 1.5rem;
-  letter-spacing: -0.035em;
-}
-header p,
-#legend,
-#status {
-  margin: 0;
-}
 main {
-  padding: 1rem clamp(1rem, 2.5vw, 3rem);
+  padding: var(--ds-space) clamp(0.75rem, 1.5vw, 2rem);
+  display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: var(--ds-gap);
 }
 #status {
   color: var(--ds-muted);
@@ -94,96 +32,165 @@ main {
 #status[role="alert"] {
   color: var(--ds-error);
 }
+.summary-panel {
+  display: grid;
+  gap: 0.25rem;
+}
+#summary {
+  font-weight: 600;
+}
+#workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 24%);
+  align-items: start;
+  gap: var(--ds-space);
+  min-height: 65vh;
+}
+#workspace:has(#inspector[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+#workspace:fullscreen {
+  background: var(--ds-bg);
+  padding: var(--ds-space);
+  overflow: auto;
+}
+#workspace:fullscreen #graph {
+  height: calc(100vh - 10rem);
+  max-height: none;
+}
+.search-panel {
+  grid-column: 1 / -1;
+  align-self: start;
+}
 .query-bar {
   align-items: end;
 }
 .query-bar .ds-field {
-  flex: 1 1 20rem;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+#search {
+  width: 100%;
   min-width: 0;
 }
 #filters {
-  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--ds-gap);
+  margin-top: var(--ds-gap);
+}
+.search-panel #details {
+  margin-top: var(--ds-gap);
+  border: 0;
+  border-top: 1px solid var(--ds-border);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--ds-gap) 0 0;
+}
+#focus {
+  max-width: 260px;
+}
+#group-controls {
+  align-items: end;
+}
+#group-controls p {
+  margin: 0;
+}
+#file {
+  max-width: 100%;
 }
 .map-panel {
   padding: 0;
   overflow: hidden;
 }
+.workspace-heading {
+  justify-content: space-between;
+  padding: var(--ds-gap) var(--ds-space);
+}
+.workspace-heading h2 {
+  margin: 0;
+}
 .map-panel h2,
 #inspector h2 {
-  font-size: 1.18rem;
+  font-size: 1.1rem;
   color: var(--ds-ink);
 }
-.map-panel h2,
-#graph-tools,
-#legend,
-#table {
-  padding: 0.75rem 1rem;
+.panel-options {
+  padding: 0 var(--ds-space) var(--ds-gap);
 }
-.map-panel h2 {
-  margin: 0;
+.panel-options > div {
+  padding-top: var(--ds-gap);
 }
 #graph-tools {
   align-items: end;
-  padding-top: 0;
+  padding: 0 var(--ds-space) var(--ds-gap);
 }
 #graph {
+  height: min(72vh, 880px);
+  min-height: 400px;
   border-block: 1px solid var(--ds-border);
   background: radial-gradient(var(--ds-grid) 1px, transparent 1px) 0 0 / 16px 16px;
 }
+#table,
 #inspector {
-  padding: 1rem;
+  overflow: auto;
+  max-height: 75vh;
 }
-@media (max-width: 600px) {
-  .ds-views {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-  .ds-views button {
-    flex: none;
-  }
-  .ds-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ds-stats > div:last-child {
-    grid-column: 1 / -1;
-  }
+#table,
+#legend {
+  padding: var(--ds-gap) var(--ds-space);
 }
-.search-panel {
-  align-self: start;
-}
-.search-panel #details {
-  margin-top: var(--ds-space);
-  border: 0;
-  border-top: 1px solid var(--ds-border);
-  border-radius: 0;
-  box-shadow: none;
-  padding: var(--ds-space) 0 0;
+#legend {
+  margin: 0;
+  color: var(--ds-muted);
 }
 @media (min-width: 1150px) {
   #workspace {
-    grid-template-columns: 220px minmax(0, 1fr) minmax(230px, 19%);
+    --filter-width: 200px;
+    --inspector-width: 240px;
+    grid-template-columns: var(--filter-width) minmax(0, 1fr) var(--inspector-width);
+  }
+  #workspace[data-filter-width="wide"] {
+    --filter-width: 280px;
+  }
+  #workspace[data-inspector-width="wide"] {
+    --inspector-width: 340px;
+  }
+  #workspace:has(#search-panel[hidden]) {
+    grid-template-columns: minmax(0, 1fr) var(--inspector-width);
   }
   #workspace:has(#inspector[hidden]) {
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: var(--filter-width) minmax(0, 1fr);
+  }
+  #workspace:has(#search-panel[hidden]):has(#inspector[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .search-panel {
+    grid-column: auto;
   }
   #filters {
     grid-template-columns: minmax(0, 1fr);
   }
   #filters select {
     min-width: 0;
+    width: 100%;
   }
 }
 @media (max-width: 1149px) {
-  .search-panel {
-    grid-column: 1 / -1;
-  }
-  #workspace:has(#inspector[hidden]) {
-    grid-template-columns: minmax(0, 1fr);
+  .panel-options {
+    display: none;
   }
 }
-#search {
-  width: 100%;
-  min-width: 0;
+@media (max-width: 820px) {
+  #workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #graph {
+    min-height: 320px;
+  }
+  #inspector {
+    max-height: none;
+  }
 }
 @media (max-width: 600px) {
   .ds-stats {

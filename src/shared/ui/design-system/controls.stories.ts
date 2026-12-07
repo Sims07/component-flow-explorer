@@ -99,3 +99,37 @@ export const Scorecard = {
     return container;
   },
 };
+
+export const CompactToolbar = {
+  render: () => {
+    const toolbar = element("div");
+    toolbar.className = "ds-toolbar";
+    const filters = action("Filtres", () => {
+      filters.setAttribute("aria-expanded", String(filters.getAttribute("aria-expanded") !== "true"));
+    });
+    filters.className = "ds-quiet";
+    filters.setAttribute("aria-expanded", "true");
+    const reset = action("Réinitialiser", () => undefined);
+    reset.className = "ds-quiet";
+    toolbar.append(
+      filters,
+      reset,
+      action("Cadrer", () => undefined),
+    );
+    return toolbar;
+  },
+};
+
+export const InspectorActions = {
+  render: () => {
+    const panel = element("div");
+    panel.className = "ds-panel ds-action-stack";
+    panel.append(
+      element("h2", "Inspecteur"),
+      action("Explorer les dépendances", () => undefined),
+      action("Flux fictif entrant", () => undefined),
+      action("Flux fictif sortant", () => undefined),
+    );
+    return panel;
+  },
+};

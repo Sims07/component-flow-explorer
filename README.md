@@ -16,6 +16,10 @@ Les contrôles réellement passés sont ceux du SHA courant de la PR. Le dépôt
 
 CSV UTF-8/Windows-1252/UTF-16 avec séparateur reconnu et XLSX (feuille la plus compatible). 80 Mo maximum ; fichier invalide : jeu précédent conservé. Les 25 champs sont disponibles dans l'inspecteur. Les classifications manuelles sont uniquement en mémoire. Les vues Groupes, Matrice DSM et Cycles et métriques facilitent l'exploration de grands graphes. Au-delà de 100 composants, la vue Groupes est ouverte par défaut. Les groupes topologiques, limités à 24 membres, sont indicatifs et recalculés après filtrage. La DSM est orientée appelant → appelé, paginée par 20 lignes et colonnes. Les cycles sont des ensembles fortement connexes et non une preuve d'impact réel. L'export CSV conserve tous les flux filtrés, même lors d'un zoom sur un groupe. Storybook : `npm run storybook` / `npm run build-storybook`.
 
+## Ergonomie de l’espace de travail
+
+Les panneaux Filtres et Inspecteur se replient séparément ; leurs largeurs sont réglables sur grand écran. La barre de navigation du graphe affiche le niveau de zoom réel et le mode plein écran est disponible si le navigateur le permet. Les préférences sont limitées à la session de la page.
+
 ## Livraison
 
 GitHub Pages : [application](https://sims07.github.io/component-flow-explorer/). Le workflow Quality publie `dist/` après tous les contrôles sur `main` (push ou lancement manuel), puis vérifie le commit et l’empreinte SHA-256 du HTML servi. Activation initiale obligatoire : Settings > Pages > Build and deployment > Source > GitHub Actions. Voir [procédure de livraison](docs/DELIVERY.md). Pour usage local, ouvrir ce fichier HTML dans le navigateur. Ne pas publier de fichiers métier. Protection main : exiger PR et check Quality / quality, sans force push ; configuration administrative à vérifier dans Settings > Rules. Le retour arrière s'effectue par PR de revert et redéploiement de l'artefact précédent.

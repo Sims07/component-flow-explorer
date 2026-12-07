@@ -67,6 +67,9 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   const cancel = get<HTMLButtonElement>("cancel");
   const progress = get<HTMLProgressElement>("import-progress");
   const inspector = get("inspector");
+  const workspace = get("workspace");
+  const searchPanel = get("search-panel");
+  const fullscreen = get<HTMLButtonElement>("fullscreen");
   const filterBox = get("filters");
   const table = get("table");
   const info = get("status");
@@ -83,7 +86,13 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   const types = new Map<string, string>();
   let projection = project(dataset, { search: "", filters, focus: "", depth: 1, direction: "both" });
 
-  function showSelection(next: Selection | null) {
+  function setPanel(panel: HTMLElement, toggle: string, visible: boolean) {
+    panel.hidden = !visible;
+    get(toggle).setAttribute("aria-expanded", String(visible));
+    if (!graphElement.hidden) renderer.fit();
+  }
+
+  function showSelection(next: Selection | null, reveal = true) {
     selection = next;
     inspector.replaceChildren(element("h2", "Inspecteur"));
     if (!next) {
@@ -92,6 +101,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       );
       return;
     }
+    if (reveal && inspector.hidden) setPanel(inspector, "toggle-inspector", true);
     const detail = element("dl");
     const add = (name: string, value: string) => detail.append(element("dt", name), element("dd", value || "—"));
     const group = topology?.groups.find((item) => item.id === next.id);
@@ -277,6 +287,16 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       card.append(element("strong", String(value)), " ", element("span", label));
       get("summary").append(card);
     }
+    const distribution = get("exchange-distribution");
+    const counts = [summary.synchronous, summary.asynchronous, summary.unknown];
+    const percent = (count: number) => (summary.flows ? Math.round((count / summary.flows) * 100) : 0);
+    for (const [index, segment] of Array.from(distribution.querySelectorAll("span")).entries()) {
+      segment.style.flexGrow = String(counts[index] ?? 0);
+    }
+    const description = counts.map(percent);
+    const distributionLabel = `Synchrones : ${description[0]} % · Asynchrones : ${description[1]} % · Autres : ${description[2]} %`;
+    distribution.setAttribute("aria-label", distributionLabel);
+    distribution.title = distributionLabel;
     const advanced = view === "groups" || view === "dsm" || view === "metrics";
     topology = advanced ? analyzeTopology(projection.graph) : null;
     const tabular = view === "volume" || view === "table" || view === "dsm" || view === "metrics";
@@ -343,7 +363,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
         createScene(projection, types, color.value as ColorMode, layout.value as GraphScene["layout"], labels.checked),
       );
     }
-    if (selection) showSelection(selection);
+    if (selection) showSelection(selection, false);
   }
 
   function switchView(next: View) {
@@ -439,6 +459,9 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   }
 
   renderer.onSelect(showSelection);
+  renderer.onZoom((level) => {
+    get("zoom-level").textContent = Math.round(level * 100) + " %";
+  });
   for (const button of doc.querySelectorAll<HTMLButtonElement>("[data-view]"))
     button.onclick = () => switchView(button.dataset.view as View);
   for (const control of [focus, direction, depth, layout, color, labels]) control.onchange = render;
@@ -465,11 +488,33 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     buildFilters();
     render();
   };
-  get("toggle-inspector").onclick = () => {
-    inspector.hidden = !inspector.hidden;
-    get("toggle-inspector").setAttribute("aria-expanded", String(!inspector.hidden));
-    renderer.fit();
+  get("toggle-inspector").onclick = () => setPanel(inspector, "toggle-inspector", Boolean(inspector.hidden));
+  get("toggle-filters").onclick = () => setPanel(searchPanel, "toggle-filters", Boolean(searchPanel.hidden));
+  for (const [id, key] of [
+    ["filter-width", "filterWidth"],
+    ["inspector-width", "inspectorWidth"],
+  ] as const) {
+    const control = get<HTMLSelectElement>(id);
+    control.onchange = () => {
+      workspace.dataset[key] = control.value;
+      if (!graphElement.hidden) renderer.fit();
+    };
+  }
+  fullscreen.hidden = !doc.fullscreenEnabled;
+  fullscreen.onclick = async () => {
+    try {
+      if (doc.fullscreenElement === workspace) await doc.exitFullscreen();
+      else await workspace.requestFullscreen();
+    } catch {
+      status(info, "Plein écran indisponible.", true);
+    }
   };
+  doc.addEventListener("fullscreenchange", () => {
+    const active = doc.fullscreenElement === workspace;
+    fullscreen.setAttribute("aria-pressed", String(active));
+    fullscreen.textContent = active ? "Quitter le plein écran" : "Plein écran";
+    if (!graphElement.hidden) renderer.fit();
+  });
   get("fit").onclick = () => renderer.fit();
   get("zoom-in").onclick = () => renderer.zoom(1.25);
   get("zoom-out").onclick = () => renderer.zoom(0.8);

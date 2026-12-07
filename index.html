@@ -24,7 +24,12 @@
     <main>
       <p id="status" role="status">Initialisation…</p>
       <progress id="import-progress" class="ds-progress" aria-label="Import en cours" hidden></progress>
-      <div id="summary" class="ds-stats" aria-label="Indicateurs des flux visibles">Initialisation…</div>
+      <div class="summary-panel">
+        <div id="summary" class="ds-stats" aria-label="Indicateurs des flux visibles">Initialisation…</div>
+        <div id="exchange-distribution" class="ds-distribution" role="img" aria-label="Répartition des flux">
+          <span class="ds-sync"></span><span class="ds-async"></span><span class="ds-other"></span>
+        </div>
+      </div>
       <nav class="ds-views" aria-label="Vues">
         <button data-view="global" aria-pressed="true">Cartographie</button>
         <button data-view="groups" aria-pressed="false">Groupes</button>
@@ -55,16 +60,15 @@
       </div>
       <div id="group-controls" class="ds-toolbar" hidden></div>
       <div id="workspace">
-        <section class="ds-panel search-panel" aria-label="Recherche et filtres">
+        <section id="search-panel" class="ds-panel search-panel" aria-label="Recherche et filtres">
           <div class="ds-toolbar query-bar">
             <label class="ds-field"
               >Recherche<input id="search" type="search" placeholder="Composant, protocole, flux…"
             /></label>
-            <button id="reset" type="button">Réinitialiser les filtres</button>
-            <button id="toggle-inspector" type="button" aria-expanded="true" aria-controls="inspector">
-              Inspecteur
-            </button>
-            <button id="csv" type="button">Exporter CSV filtré</button>
+            <div class="ds-toolbar">
+              <button id="reset" class="ds-quiet" type="button">Réinitialiser les filtres</button>
+              <button id="csv" class="ds-quiet" type="button">Exporter CSV filtré</button>
+            </div>
           </div>
           <details class="ds-panel" id="details">
             <summary>Filtres avancés</summary>
@@ -72,7 +76,47 @@
           </details>
         </section>
         <section class="ds-panel map-panel" aria-label="Cartographie et données">
-          <h2 id="view-title">Cartographie</h2>
+          <div class="workspace-heading ds-toolbar">
+            <h2 id="view-title">Cartographie</h2>
+            <div class="ds-toolbar" aria-label="Panneaux">
+              <button
+                id="toggle-filters"
+                class="ds-quiet"
+                type="button"
+                aria-expanded="true"
+                aria-controls="search-panel"
+              >
+                Filtres
+              </button>
+              <button
+                id="toggle-inspector"
+                class="ds-quiet"
+                type="button"
+                aria-expanded="true"
+                aria-controls="inspector"
+              >
+                Inspecteur
+              </button>
+              <button id="fullscreen" class="ds-quiet" type="button" aria-pressed="false" hidden>Plein écran</button>
+            </div>
+          </div>
+          <details class="panel-options">
+            <summary>Largeur des panneaux</summary>
+            <div class="ds-toolbar">
+              <label class="ds-field"
+                >Filtres<select id="filter-width">
+                  <option value="compact">Compacte</option>
+                  <option value="wide">Large</option>
+                </select></label
+              >
+              <label class="ds-field"
+                >Inspecteur<select id="inspector-width">
+                  <option value="compact">Compacte</option>
+                  <option value="wide">Large</option>
+                </select></label
+              >
+            </div>
+          </details>
           <div class="ds-toolbar" id="graph-tools">
             <label class="ds-field"
               >Disposition<select id="layout">
@@ -90,17 +134,20 @@
                 <option value="state">État</option>
               </select></label
             >
-            <label><input id="labels" type="checkbox" /> Noms des flux</label>
-            <button id="fit" type="button">Cadrer</button>
-            <button id="zoom-in" type="button" aria-label="Agrandir">+</button>
-            <button id="zoom-out" type="button" aria-label="Réduire">−</button>
-            <button id="png" type="button">Exporter PNG</button>
+            <label class="ds-check"><input id="labels" type="checkbox" /> Noms des flux</label>
+            <div class="ds-toolbar ds-zoom" role="group" aria-label="Navigation du graphe">
+              <button id="zoom-out" type="button" aria-label="Réduire" title="Réduire">−</button>
+              <output id="zoom-level" aria-label="Niveau de zoom" aria-live="off">100 %</output>
+              <button id="zoom-in" type="button" aria-label="Agrandir" title="Agrandir">+</button>
+              <button id="fit" type="button">Cadrer</button>
+            </div>
+            <button id="png" class="ds-quiet" type="button">Exporter PNG</button>
           </div>
           <div id="graph" aria-label="Graphe des flux"></div>
           <p id="legend">Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.</p>
           <div id="table" hidden></div>
         </section>
-        <aside id="inspector" class="ds-panel" aria-label="Inspecteur"></aside>
+        <aside id="inspector" class="ds-panel ds-action-stack" aria-label="Inspecteur"></aside>
       </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
