@@ -64,7 +64,7 @@ export function createFileImporter(): FileImporter {
       if (/\.csv$/i.test(name)) return { dataset: importMatrix(parseCsv(decodeCsv(bytes))), label: name };
       if (!/\.xlsx$/i.test(name)) throw new Error("Format non pris en charge : choisir CSV ou XLSX.");
       validateWorkbook(bytes);
-      const sheets = await readExcelFile(new Blob([bytes]), { worker: false, trim: false });
+      const sheets = await readExcelFile(new Blob([bytes]), { trim: false });
       const candidates = sheets
         .map((sheet) => {
           const matrix = sheet.data.map((row) =>
