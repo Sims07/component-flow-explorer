@@ -2,7 +2,7 @@ import { dependencyMatrix } from "../domain/topology";
 import type { DependencyGraph } from "../domain/model";
 import type { Topology } from "../domain/topology";
 import type { GraphScene } from "../ports/graph-renderer";
-import { action, element, field, option } from "../../shared/ui/design-system/controls";
+import { action, element, field, option, scoreCell, scoreLegend } from "../../shared/ui/design-system/controls";
 
 export function aggregateScene(topology: Topology, layout: GraphScene["layout"], labels: boolean): GraphScene {
   return {
@@ -72,6 +72,7 @@ export function renderMatrix(
     paging("Appelés", column, nodes.length, (next) => change({ ...state, row, column: next })),
   );
   const table = element("table");
+  table.className = "ds-scorecard";
   const caption = element("caption", "DSM : lignes = appelants ; colonnes = appelés ; nombre de flux.");
   table.append(caption);
   const head = element("thead");
@@ -92,12 +93,12 @@ export function renderMatrix(
     th.scope = "row";
     tr.append(th);
     for (const target of columns) {
-      tr.append(element("td", String(counts.get(node.id)?.get(target.id) ?? 0)));
+      tr.append(scoreCell(counts.get(node.id)?.get(target.id) ?? 0));
     }
     body.append(tr);
   }
   table.append(body);
-  container.replaceChildren(toolbar, table);
+  container.replaceChildren(toolbar, scoreLegend(), table);
 }
 
 export function renderMetrics(
