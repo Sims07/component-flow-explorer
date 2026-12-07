@@ -25,6 +25,7 @@
     "src",
     "tests",
     "scripts",
-    "*.ts"
+    "*.ts",
+    ".storybook"
   ]
 }

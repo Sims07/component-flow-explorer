@@ -20,6 +20,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: npm install --global npm@10.9.2
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
@@ -27,6 +28,7 @@ jobs:
       - run: npm run check:test-discovery
       - run: npm run test:coverage
       - run: npm run build
+      - run: npm run build-storybook
       - run: npm audit --audit-level=high
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e

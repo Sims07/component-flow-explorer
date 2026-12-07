@@ -18,8 +18,12 @@ describe("component identity", () => {
   it.each([
     [" S ", "synchronous"],
     ["synchrone", "synchronous"],
+    ["sync", "synchronous"],
+    ["synchronous", "synchronous"],
     ["A", "asynchronous"],
     ["Asynchrone", "asynchronous"],
+    ["async", "asynchronous"],
+    ["asynchronous", "asynchronous"],
     ["", "unknown"],
     ["other", "unknown"],
   ])("normalizes exchange %s", (value, expected) => {
