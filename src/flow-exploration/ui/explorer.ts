@@ -8,6 +8,10 @@ import type { GraphRenderer, GraphScene, Selection } from "../ports/graph-render
 import type { FileImporter } from "../ports/io";
 import { action, element, field, option, status } from "../../shared/ui/design-system/controls";
 import { createScene } from "./scene";
+import { analyzeTopology, groupGraph } from "../domain/topology";
+import type { Topology } from "../domain/topology";
+import { aggregateScene, renderMatrix, renderMetrics } from "./topology";
+import type { MatrixState } from "./topology";
 import type { ColorMode } from "./scene";
 
 const FILTERS = [
@@ -35,7 +39,7 @@ const TYPES = [
   "Autre",
 ];
 const VOLUME = [COLUMN.daily, COLUMN.unit, COLUMN.files, COLUMN.records, COLUMN.message];
-type View = "global" | "impact" | "middleware" | "security" | "volume" | "table";
+type View = "global" | "impact" | "middleware" | "security" | "volume" | "table" | "groups" | "dsm" | "metrics";
 
 function save(name: string, data: Blob): void {
   const url = URL.createObjectURL(data);
@@ -71,6 +75,9 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   let selection: Selection | null = null;
   let serial = 0;
   let metric: number = COLUMN.daily;
+  let topology: Topology | null = null;
+  let groupId = "";
+  let matrix: MatrixState = { grouped: true, row: 0, column: 0 };
   const filters = new Map<number, string>();
   const types = new Map<string, string>();
   let projection = project(dataset, { search: "", filters, focus: "", depth: 1, direction: "both" });
@@ -86,6 +93,25 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     }
     const detail = element("dl");
     const add = (name: string, value: string) => detail.append(element("dt", name), element("dd", value || "—"));
+    const group = topology?.groups.find((item) => item.id === next.id);
+    if (group && next.kind === "node") {
+      inspector.append(element("h3", group.label), element("p", group.members.length + " composants · groupe topologique indicatif"));
+      inspector.append(action("Ouvrir le groupe", () => { groupId = group.id; selection = null; render(); showSelection(null); }));
+      for (const id of group.members) {
+        const node = dataset.graph.components.find((item) => item.id === id);
+        inspector.append(action(node?.name || node?.technicalName || id, () => focusOn(id)));
+      }
+      return;
+    }
+    const aggregate = topology?.edges.find((item) => item.id === next.id);
+    if (aggregate && next.kind === "flow") {
+      inspector.append(element("h3", aggregate.flows.length + " flux agrégés"));
+      for (const flow of aggregate.flows.slice(0, 100)) {
+        inspector.append(action(flow.name || flow.id, () => showSelection({ kind: "flow", id: flow.id })));
+      }
+      if (aggregate.flows.length > 100) inspector.append(element("p", "100 premiers flux ; utiliser les filtres ou le tableau détaillé pour les autres."));
+      return;
+    }
     if (next.kind === "flow") {
       const row = dataset.rows.find((row) => row.id === next.id);
       if (!row) return;
@@ -150,6 +176,12 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
 
   function flowButton(row: ImportedRow) {
     return action(getValue(row, COLUMN.name) || row.id, () => showSelection({ kind: "flow", id: row.id }));
+  }
+
+  function focusOn(id: string) {
+    focus.value = id;
+    switchView("impact");
+    showSelection({ kind: "node", id });
   }
 
   function renderTable() {
@@ -229,22 +261,43 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       " asynchrones · " +
       summary.unknown +
       " non renseignés/autres";
-    const tabular = view === "volume" || view === "table";
+    const advanced = view === "groups" || view === "dsm" || view === "metrics";
+    topology = advanced ? analyzeTopology(projection.graph) : null;
+    const tabular = view === "volume" || view === "table" || view === "dsm" || view === "metrics";
     table.hidden = !tabular;
     graphElement.hidden = tabular;
     get("graph-tools").hidden = tabular;
     get("legend").hidden = tabular;
     get("focus-controls").hidden = view !== "impact";
-    if (tabular) renderTable();
-    else
-      renderer.update(
-        createScene(projection, types, color.value as ColorMode, layout.value as GraphScene["layout"], labels.checked),
-      );
+    const groupControls = get("group-controls");
+    groupControls.hidden = view !== "groups";
+    if (view === "groups" && topology) {
+      const select = element("select");
+      select.append(option("", "Tous les groupes"));
+      for (const group of topology.groups) select.append(option(group.id, group.label + " (" + group.members.length + ")"));
+      const active = topology.groups.find((group) => group.id === groupId);
+      groupId = active?.id ?? "";
+      select.value = groupId;
+      select.onchange = () => { groupId = select.value; selection = null; render(); showSelection(null); };
+      groupControls.replaceChildren(field("Niveau de cartographie", select), element("p", topology.groups.length + " groupes · " + topology.edges.length + " liaisons agrégées. Groupes indicatifs, non métier."));
+      get("legend").textContent = active ? "Détail des flux internes au groupe ; revenir aux groupes pour les échanges externes." : "Chaque liaison agrège les flux orientés entre groupes, y compris les flux internes en boucle.";
+      renderer.update(active ? createScene({ ...projection, graph: groupGraph(projection.graph, active) }, types, color.value as ColorMode, layout.value as GraphScene["layout"], labels.checked) : aggregateScene(topology, "circle", true));
+    } else if (view === "dsm" && topology) {
+      renderMatrix(table, projection.graph, topology, matrix, (next) => { matrix = next; render(); });
+    } else if (view === "metrics" && topology) {
+      renderMetrics(table, projection.graph, topology, focusOn);
+    } else if (tabular) renderTable();
+    else {
+      get("legend").textContent = "Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.";
+      renderer.update(createScene(projection, types, color.value as ColorMode, layout.value as GraphScene["layout"], labels.checked));
+    }
     if (selection) showSelection(selection);
   }
 
   function switchView(next: View) {
     view = next;
+    selection = null;
+    showSelection(null);
     for (const button of doc.querySelectorAll<HTMLButtonElement>("[data-view]")) {
       button.setAttribute("aria-pressed", String(button.dataset.view === next));
     }
@@ -254,6 +307,8 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
 
   function replace(next: Dataset, label: string) {
     dataset = next;
+    groupId = "";
+    matrix = { grouped: true, row: 0, column: 0 };
     filters.clear();
     types.clear();
     search.value = "";
@@ -269,7 +324,8 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
         " lignes ignorées" +
         (next.missing.length ? " · Absentes : " + next.missing.join(", ") : ""),
     );
-    render();
+    if (next.graph.components.length > 100) switchView("groups");
+    else render();
     showSelection(null);
   }
 
