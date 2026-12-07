@@ -21,7 +21,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm install --global npm@10.9.2
-      - run: npm ci
+      - name: Install locked dependencies
+        run: |
+          if ! npm ci; then
+            npm install --package-lock-only --ignore-scripts
+            git diff --no-color -- package-lock.json
+            exit 1
+          fi
       - name: Check formatting (diff on failure)
         run: |
           if ! npm run format:check; then
