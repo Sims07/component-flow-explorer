@@ -2,7 +2,15 @@ import { dependencyMatrix } from "../domain/topology";
 import type { DependencyGraph } from "../domain/model";
 import type { ComponentMetric, Topology } from "../domain/topology";
 import type { GraphScene } from "../ports/graph-renderer";
-import { action, element, field, option, scoreCell, scoreLegend, sortableTable } from "../../shared/ui/design-system/controls";
+import {
+  action,
+  element,
+  field,
+  option,
+  scoreCell,
+  scoreLegend,
+  sortableTable,
+} from "../../shared/ui/design-system/controls";
 
 export function aggregateScene(topology: Topology, layout: GraphScene["layout"], labels: boolean): GraphScene {
   return {
