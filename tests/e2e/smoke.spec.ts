@@ -75,7 +75,10 @@ test("large synthetic import opens grouped view and keeps DSM bounded", async ({
   await page.getByLabel("Niveau DSM").selectOption("components");
   await expect(page.locator("#table tbody tr")).toHaveCount(20);
   await expect(page.locator("#table tbody tr").first().locator("td")).toHaveCount(20);
+  const firstHeading = await page.locator("#table thead th").nth(1).textContent();
   await page.getByLabel("Appelés", { exact: true }).selectOption("20");
+  await expect(page.getByLabel("Appelés", { exact: true })).toHaveValue("20");
+  await expect(page.locator("#table thead th").nth(1)).not.toHaveText(firstHeading ?? "");
   await expect(page.locator("#table tbody tr")).toHaveCount(20);
   console.info("Synthetic paged DSM (ms):", Date.now() - matrixStart);
   await page.getByRole("button", { name: "Cycles et métriques" }).click();
