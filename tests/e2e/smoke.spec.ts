@@ -101,6 +101,11 @@ test("large synthetic import opens grouped view and keeps DSM bounded", async ({
   await page.getByRole("button", { name: "Matrice DSM" }).click();
   await page.getByLabel("Niveau DSM").selectOption("components");
   await expect(page.locator("#table tbody tr")).toHaveCount(20);
+  await expect(page.locator("#table .ds-score-legend")).toBeVisible();
+  const zero = page.locator('#table td[data-score="0"]').first();
+  const one = page.locator('#table td[data-score="1"]').first();
+  await expect(zero).toHaveCSS("background-color", "rgb(241, 245, 249)");
+  await expect(one).toHaveCSS("background-color", "rgb(220, 252, 231)");
   await expect(page.locator("#table tbody tr").first().locator("td")).toHaveCount(20);
   const firstHeading = await page.locator("#table thead th").nth(1).textContent();
   await page.getByLabel("Appelés", { exact: true }).selectOption("20");
