@@ -125,6 +125,7 @@ it("exports CSV and PNG and surfaces a PNG error", async () => {
 
 it("explores aggregated groups, DSM and cycles through native controls", () => {
   view("groups");
+  expect(node<HTMLSelectElement>("layout").disabled).toBe(true);
   const scene = vi.mocked(renderer.update).mock.calls.at(-1)![0];
   expect(scene.nodes).toHaveLength(1);
   expect(scene.edges[0]?.label).toBe("5 flux");
@@ -132,6 +133,7 @@ it("explores aggregated groups, DSM and cycles through native controls", () => {
   expect(node("inspector").textContent).toContain("groupe topologique");
   node("inspector").querySelector("button")!.click();
   expect(vi.mocked(renderer.update).mock.calls.at(-1)![0].nodes).toHaveLength(5);
+  expect(node<HTMLSelectElement>("layout").disabled).toBe(false);
   const group = node("group-controls").querySelector("select")!;
   change(group, "");
   selection({ kind: "flow", id: scene.edges[0]!.id });
