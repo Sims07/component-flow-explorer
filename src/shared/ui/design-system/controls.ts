@@ -39,9 +39,12 @@ const scoreBands = [
 
 export function scoreCell(value: number): HTMLTableCellElement {
   const cell = element("td", String(value));
-  const band = [...scoreBands].reverse().find((item) => value >= item.minimum);
+  let minimum = 0;
+  for (const band of scoreBands) {
+    if (value >= band.minimum) minimum = band.minimum;
+  }
   cell.className = "ds-score";
-  cell.dataset.score = String(band?.minimum ?? 0);
+  cell.dataset.score = String(minimum);
   return cell;
 }
 
