@@ -20,6 +20,8 @@ CSV UTF-8/Windows-1252/UTF-16 avec séparateur reconnu et XLSX (feuille la plus 
 
 Les panneaux Filtres et Inspecteur se replient séparément ; leurs largeurs sont réglables sur grand écran. La barre de navigation du graphe affiche le niveau de zoom réel et le mode plein écran est disponible si le navigateur le permet. Les préférences sont limitées à la session de la page.
 
+La disposition automatique s’adapte à la taille du graphe ; le choix reste libre sur les groupes. Molette : zoom rapide centré sous le curseur ; Maj + molette : précision ; double-clic : centrer un composant. Le mode focus atténue le reste du graphe et la mini-carte permet de recentrer la vue. L’épaisseur des liens agrégés reflète le nombre de flux, pas leur criticité.
+
 ## Livraison
 
 GitHub Pages : [application](https://sims07.github.io/component-flow-explorer/). Le workflow Quality publie `dist/` après tous les contrôles sur `main` (push ou lancement manuel), puis vérifie le commit et l’empreinte SHA-256 du HTML servi. Activation initiale obligatoire : Settings > Pages > Build and deployment > Source > GitHub Actions. Voir [procédure de livraison](docs/DELIVERY.md). Pour usage local, ouvrir ce fichier HTML dans le navigateur. Ne pas publier de fichiers métier. Protection main : exiger PR et check Quality / quality, sans force push ; configuration administrative à vérifier dans Settings > Rules. Le retour arrière s'effectue par PR de revert et redéploiement de l'artefact précédent.

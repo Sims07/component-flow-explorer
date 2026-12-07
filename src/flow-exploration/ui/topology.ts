@@ -27,6 +27,7 @@ export function aggregateScene(topology: Topology, layout: GraphScene["layout"],
       label: String(edge.flows.length) + " flux",
       exchange: "mixed",
       category: "Flux agrégés",
+      count: edge.flows.length,
     })),
     layout,
     labels,
@@ -106,6 +107,7 @@ export function renderMatrix(
   measure.onchange = () => reset({ measure: measure.value as MatrixMeasure });
   const jump = element("select");
   jump.id = "dsm-jump";
+  jump.setAttribute("aria-label", "Aller à");
   jump.append(option("", "Choisir…"));
   for (const node of nodes) jump.append(option(node.id, node.label));
   jump.value = nodes.some((node) => node.id === state.anchor) ? state.anchor : "";

@@ -148,3 +148,20 @@ export const InspectorActions = {
     return panel;
   },
 };
+
+export const GraphFocus = {
+  render: () => {
+    const toolbar = element("div");
+    toolbar.className = "ds-toolbar";
+    for (const label of ["Noms des flux", "Mode focus"]) {
+      const control = element("input");
+      control.type = "checkbox";
+      control.checked = label === "Mode focus";
+      const item = element("label");
+      item.className = "ds-check";
+      item.append(control, label);
+      toolbar.append(item);
+    }
+    return toolbar;
+  },
+};

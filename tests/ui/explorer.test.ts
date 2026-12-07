@@ -14,6 +14,8 @@ const renderer: GraphRenderer = {
     selection = callback;
   },
   onZoom: (callback) => callback(0.5),
+  highlight: vi.fn(),
+  resize: vi.fn(),
   fit: vi.fn(),
   zoom: vi.fn(),
   png: vi.fn(async () => new Uint8Array([1, 2, 3])),
@@ -148,10 +150,13 @@ it("exports CSV and PNG and surfaces a PNG error", async () => {
 
 it("explores aggregated groups, DSM and cycles through native controls", () => {
   view("groups");
-  expect(node<HTMLSelectElement>("layout").disabled).toBe(true);
+  expect(node<HTMLSelectElement>("layout").disabled).toBe(false);
   const scene = vi.mocked(renderer.update).mock.calls.at(-1)![0];
   expect(scene.nodes).toHaveLength(1);
   expect(scene.edges[0]?.label).toBe("5 flux");
+  expect(scene.edges[0]?.count).toBe(5);
+  change(node<HTMLSelectElement>("layout"), "grid");
+  expect(vi.mocked(renderer.update).mock.calls.at(-1)![0].layout).toBe("grid");
   selection({ kind: "node", id: scene.nodes[0]!.id });
   expect(node("inspector").textContent).toContain("groupe topologique");
   node("inspector").querySelector("button")!.click();
@@ -263,6 +268,18 @@ it("collapses panels independently, retains filters and reopens inspection on se
   search.value = "inexistant";
   search.dispatchEvent(new Event("input"));
   expect(node("exchange-distribution").getAttribute("aria-label")).toContain("Synchrones : 0 %");
+});
+
+it("toggles visual focus without changing filters or losing the selected component", () => {
+  const target = { kind: "node", id: "technical:DEMO_Dossiers" } as const;
+  selection(target);
+  expect(renderer.highlight).toHaveBeenLastCalledWith(target);
+  click("graph-focus");
+  expect(renderer.highlight).toHaveBeenLastCalledWith(null);
+  expect(node("inspector").textContent).toContain("Flux entrants");
+  click("graph-focus");
+  expect(renderer.highlight).toHaveBeenLastCalledWith(target);
+  expect(node("summary").textContent).toContain("5 flux");
 });
 
 it("jumps to a DSM component, aligns pages, and inspects filtered flow details", () => {

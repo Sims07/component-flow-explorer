@@ -5,6 +5,11 @@ import type { GraphScene } from "../ports/graph-renderer";
 
 export type ColorMode = "exchange" | "protocol" | "middleware" | "security" | "state";
 
+export function resolveLayout(value: string, nodes: number, edges: number): GraphScene["layout"] {
+  if (value === "cose" || value === "breadthfirst" || value === "circle" || value === "grid") return value;
+  return nodes <= 120 && edges <= 600 ? "cose" : "grid";
+}
+
 export function createScene(
   projection: Projection,
   types: ReadonlyMap<string, string>,

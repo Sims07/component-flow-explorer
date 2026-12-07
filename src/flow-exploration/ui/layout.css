@@ -202,3 +202,25 @@ main {
     min-width: 7rem;
   }
 }
+
+#graph-frame {
+  position: relative;
+}
+#minimap {
+  position: absolute;
+  right: var(--ds-space);
+  bottom: var(--ds-space);
+  max-width: 40%;
+  padding: 0.2rem;
+}
+#overview {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#graph-hint {
+  color: var(--ds-muted);
+  font-size: 0.85rem;
+  padding: var(--ds-gap) var(--ds-space) 0;
+  margin: 0;
+}

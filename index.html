@@ -120,9 +120,11 @@
           <div class="ds-toolbar" id="graph-tools">
             <label class="ds-field"
               >Disposition<select id="layout">
+                <option value="auto">Automatique</option>
                 <option value="cose">Force dirigée</option>
                 <option value="breadthfirst">Hiérarchique</option>
                 <option value="circle">Cercle</option>
+                <option value="grid">Grille</option>
               </select></label
             >
             <label class="ds-field"
@@ -135,6 +137,7 @@
               </select></label
             >
             <label class="ds-check"><input id="labels" type="checkbox" /> Noms des flux</label>
+            <label class="ds-check"><input id="graph-focus" type="checkbox" checked /> Mode focus</label>
             <div class="ds-toolbar ds-zoom" role="group" aria-label="Navigation du graphe">
               <button id="zoom-out" type="button" aria-label="Réduire" title="Réduire">−</button>
               <output id="zoom-level" aria-label="Niveau de zoom" aria-live="off">100 %</output>
@@ -143,7 +146,19 @@
             </div>
             <button id="png" class="ds-quiet" type="button">Exporter PNG</button>
           </div>
-          <div id="graph" aria-label="Graphe des flux"></div>
+          <div id="graph-frame">
+            <div id="graph" aria-label="Graphe des flux"></div>
+            <button
+              id="minimap"
+              class="ds-panel"
+              type="button"
+              aria-label="Mini-carte : recentrer la vue"
+              title="Cliquer pour recentrer la vue"
+            >
+              <canvas id="overview" width="180" height="100" aria-hidden="true"></canvas>
+            </button>
+          </div>
+          <p id="graph-hint">Molette : zoom rapide · Maj + molette : précision · Double-clic : zoom sur un composant</p>
           <p id="legend">Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.</p>
           <div id="table" hidden></div>
         </section>
