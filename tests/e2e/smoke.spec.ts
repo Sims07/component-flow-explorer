@@ -122,3 +122,28 @@ test("navigates the workspace on a narrow screen", async ({ page }) => {
   await page.getByRole("button", { name: "Inspecteur" }).click();
   await expect(page.locator("#inspector")).toBeHidden();
 });
+
+test("compact desktop controls and independent panels free space for the graph", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const graph = page.locator("#graph");
+  const original = (await graph.boundingBox())!.width;
+  const filters = page.getByRole("button", { name: "Filtres", exact: true });
+  const inspector = page.getByRole("button", { name: "Inspecteur", exact: true });
+  await filters.click();
+  await expect(page.locator("#search-panel")).toBeHidden();
+  await inspector.click();
+  await expect(page.locator("#inspector")).toBeHidden();
+  await expect.poll(async () => (await graph.boundingBox())!.width).toBeGreaterThan(original);
+  await filters.click();
+  await expect(page.locator("#search-panel")).toBeVisible();
+  await page.getByText("Largeur des panneaux", { exact: true }).click();
+  await page.locator("#filter-width").selectOption("wide");
+  await expect(page.locator("#workspace")).toHaveAttribute("data-filter-width", "wide");
+  await expect(page.locator("#zoom-level")).toHaveText(/\d+ %/);
+  const height = (await page.locator("#fit").boundingBox())!.height;
+  expect(height).toBeLessThan(44);
+  await page.getByRole("button", { name: "Flux détaillés" }).click();
+  await page.locator("#table button").first().click();
+  await expect(page.locator("#inspector")).toBeVisible();
+});

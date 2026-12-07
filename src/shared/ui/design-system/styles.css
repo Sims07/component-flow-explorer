@@ -10,6 +10,9 @@
     --ds-focus: #236bc2;
     --ds-error: #a32135;
     --ds-space: 0.75rem;
+    --ds-gap: 0.5rem;
+    --ds-control-height: 44px;
+    --ds-control-padding: 0.45rem 0.7rem;
     --ds-radius: 0.5rem;
     font:
       14px/1.5 system-ui,
@@ -32,11 +35,11 @@
   button,
   select,
   input:not([type="checkbox"]) {
-    min-height: 44px;
+    min-height: var(--ds-control-height);
     border: 1px solid var(--ds-border);
     border-radius: var(--ds-radius);
     background: var(--ds-surface);
-    padding: 0.45rem 0.7rem;
+    padding: var(--ds-control-padding);
   }
   button {
     cursor: pointer;
@@ -48,6 +51,7 @@
     border-color: var(--ds-primary);
   }
   button:disabled,
+  select:disabled,
   input:disabled {
     opacity: 0.55;
     cursor: not-allowed;
@@ -128,7 +132,7 @@
   .ds-toolbar {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: var(--ds-gap);
     align-items: center;
   }
 }
@@ -139,6 +143,9 @@
     --ds-pale: #eaf2fa;
     --ds-grid: #cbd9e6;
     --ds-accent: #186961;
+    --ds-sync: #235a96;
+    --ds-async: #186961;
+    --ds-other: #94620e;
     --ds-radius: 0.7rem;
     --ds-shadow: 0 2px 6px rgb(23 46 75 / 6%);
   }
@@ -151,8 +158,8 @@
     overflow: hidden;
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
-    padding: 0.5rem 1rem;
+    min-height: var(--ds-control-height);
+    padding: var(--ds-control-padding);
     border-radius: var(--ds-radius);
     background: var(--ds-pale);
     color: var(--ds-ink);
@@ -171,10 +178,13 @@
   }
   .ds-views {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.25rem;
     border-bottom: 1px solid var(--ds-border);
   }
   .ds-views button {
+    flex: none;
     background: transparent;
     border: 0;
     border-bottom: 3px solid transparent;
@@ -199,18 +209,94 @@
     background: var(--ds-surface);
     border-radius: var(--ds-radius);
     border: 1px solid var(--ds-border);
-    padding: 0.65rem 1rem;
+    padding: 0.4rem 0.75rem;
     color: var(--ds-muted);
   }
   .ds-stats strong {
     display: block;
-    font-size: 1.65rem;
+    font-size: 1.45rem;
     line-height: 1.2;
     color: var(--ds-ink);
     font-variant-numeric: tabular-nums;
   }
-  .ds-stats > div:first-child strong {
-    color: var(--ds-accent);
+  .ds-stats > div:nth-child(3) strong {
+    color: var(--ds-sync);
+  }
+  .ds-stats > div:nth-child(4) strong {
+    color: var(--ds-async);
+  }
+  .ds-stats > div:nth-child(5) strong {
+    color: var(--ds-other);
+  }
+  .ds-distribution {
+    display: flex;
+    height: 4px;
+    overflow: hidden;
+    border-radius: var(--ds-radius);
+    background: var(--ds-border);
+  }
+  .ds-distribution > span {
+    flex-basis: 0;
+  }
+  .ds-sync {
+    background: var(--ds-sync);
+  }
+  .ds-async {
+    background: var(--ds-async);
+  }
+  .ds-other {
+    background: var(--ds-other);
+  }
+  .ds-quiet {
+    background: transparent;
+    border-color: transparent;
+    color: var(--ds-primary);
+  }
+  .ds-quiet[aria-expanded="true"],
+  .ds-quiet[aria-pressed="true"] {
+    background: var(--ds-pale);
+    color: var(--ds-primary);
+    border-color: var(--ds-border);
+  }
+  .ds-action-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ds-gap);
+  }
+  .ds-action-stack > * {
+    margin: 0;
+  }
+  .ds-action-stack > button {
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .ds-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: var(--ds-control-height);
+    white-space: nowrap;
+  }
+  .ds-zoom {
+    flex-wrap: nowrap;
+    padding-inline: 0.25rem;
+    border-inline: 1px solid var(--ds-border);
+  }
+  .ds-zoom button {
+    min-width: var(--ds-control-height);
+  }
+  .ds-zoom output {
+    min-width: 3.5rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: var(--ds-muted);
+  }
+  @media (min-width: 821px) and (hover: hover) and (pointer: fine) {
+    :root {
+      --ds-control-height: 32px;
+      --ds-control-padding: 0.25rem 0.55rem;
+    }
   }
   summary {
     cursor: pointer;

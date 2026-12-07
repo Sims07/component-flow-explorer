@@ -12,6 +12,7 @@ const renderer: GraphRenderer = {
   onSelect: (callback) => {
     selection = callback;
   },
+  onZoom: (callback) => callback(0.5),
   fit: vi.fn(),
   zoom: vi.fn(),
   png: vi.fn(async () => new Uint8Array([1, 2, 3])),
@@ -169,4 +170,28 @@ it("explores aggregated groups, DSM and cycles through native controls", () => {
   expect(node("table").textContent).toContain("1 ensembles fortement connexes");
   node("table").querySelector("button")!.click();
   expect(node("focus-controls").hidden).toBe(false);
+});
+
+it("collapses panels independently, retains filters and reopens inspection on selection", () => {
+  expect(node("zoom-level").textContent).toBe("50 %");
+  const search = node<HTMLInputElement>("search");
+  search.value = "Dossiers";
+  search.dispatchEvent(new Event("input"));
+  click("toggle-filters");
+  expect(node("search-panel").hidden).toBe(true);
+  expect(node("toggle-filters").getAttribute("aria-expanded")).toBe("false");
+  click("toggle-inspector");
+  expect(node("inspector").hidden).toBe(true);
+  selection({ kind: "node", id: "technical:DEMO_Dossiers" });
+  expect(node("inspector").hidden).toBe(false);
+  expect(node("toggle-inspector").getAttribute("aria-expanded")).toBe("true");
+  click("toggle-filters");
+  expect(search.value).toBe("Dossiers");
+  change(node<HTMLSelectElement>("filter-width"), "wide");
+  change(node<HTMLSelectElement>("inspector-width"), "wide");
+  expect(node("workspace").dataset.filterWidth).toBe("wide");
+  expect(node("workspace").dataset.inspectorWidth).toBe("wide");
+  search.value = "inexistant";
+  search.dispatchEvent(new Event("input"));
+  expect(node("exchange-distribution").getAttribute("aria-label")).toContain("Synchrones : 0 %");
 });

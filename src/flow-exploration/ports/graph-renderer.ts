@@ -25,6 +25,7 @@ export type Selection = { readonly kind: "node" | "flow"; readonly id: string };
 export interface GraphRenderer {
   update(scene: GraphScene): void;
   onSelect(callback: (selection: Selection | null) => void): void;
+  onZoom(callback: (level: number) => void): void;
   fit(): void;
   zoom(factor: number): void;
   png(): Promise<Uint8Array>;
