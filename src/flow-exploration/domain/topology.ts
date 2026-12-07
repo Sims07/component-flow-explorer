@@ -41,7 +41,11 @@ function indexes(graph: DependencyGraph) {
   return { outgoing, incoming };
 }
 
-function stronglyConnected(ids: readonly string[], outgoing: ReadonlyMap<string, Set<string>>, incoming: ReadonlyMap<string, Set<string>>) {
+function stronglyConnected(
+  ids: readonly string[],
+  outgoing: ReadonlyMap<string, Set<string>>,
+  incoming: ReadonlyMap<string, Set<string>>,
+) {
   const visited = new Set<string>();
   const finish: string[] = [];
   for (const id of ids) {
