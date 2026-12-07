@@ -15,3 +15,12 @@ Configurer protection/ruleset main : PR obligatoire, checks requis, branche à j
 
 ## Definition of Ready / Done
 Ready : objectif, critères vérifiables, non-objectifs, données et dépendances connus ou hypothèses documentées. Done : critères prouvés, tests adaptés, docs, CI verte SHA actuel, relecture complète, fusion confirmée, déploiement si demandé. Blocage = état réel indiqué ; pas de promesse de surveillance en arrière-plan. Déploiement : version visible/commit, smoke test, procédure de rollback (migrations compatibles ou restauration explicitement planifiée).
+
+## Publication GitHub Pages
+
+- Initialisation administrative : [Settings > Pages](https://github.com/Sims07/component-flow-explorer/settings/pages), sélectionner **GitHub Actions** comme source. Vérifier l’environnement `github-pages` et restreindre le déploiement à `main`. Aucun secret personnalisé nécessaire. La configuration administrative n’est pas effectuée par le workflow.
+- `Quality / quality` garde son nom et ses contrôles. Après succès, le job empaquette uniquement `dist/` (HTML autonome avec CSP, plus `commit.txt` contenant le SHA construit). Les PR testent aussi la création de cet artefact, mais ne déploient jamais. Les artefacts sont conservés sept jours.
+- `deploy` dépend de `quality` et n’est autorisé que pour un push ou un lancement manuel sur `main`. Il utilise l’artefact exact du même run, sans reconstruction, avec permissions Pages et OIDC limitées au job. Les runs d’une même référence sont annulés au profit du plus récent.
+- Le smoke test HTTPS compare le SHA de `commit.txt` et l’empreinte SHA-256 du HTML servi à ceux du build. Les tentatives sont bornées pour tolérer la propagation CDN. Une divergence rend le job rouge ; cela ne retire pas automatiquement une publication déjà effectuée. Les tests navigateur sont exécutés avant publication.
+- URL cible : https://sims07.github.io/component-flow-explorer/ ; [commit publié](https://sims07.github.io/component-flow-explorer/commit.txt). Ne considérer la publication vérifiée que si le job deploy est vert et le commit attendu accessible.
+- Première publication ou relance après activation : Actions > Quality > Run workflow > main. En cas de régression applicative, créer une PR de revert vers le dernier état valide ; après fusion, la même chaîne reconstruit, teste et publie le revert. En cas de problème de configuration, corriger la configuration puis relancer Quality sur main. Ne pas déployer un ancien SHA par contournement des checks.
