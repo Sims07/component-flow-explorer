@@ -22,7 +22,12 @@ it("keeps both axes ordered alike and preserves exact filtered flows and totals"
   expect(sync.total).toBe(2);
   const source = "technical:DEMO_Portail";
   const target = "technical:DEMO_Dossiers";
-  expect(sync.rows.get(source)?.get(target)?.map((flow) => flow.name)).toEqual(["Consultation"]);
+  expect(
+    sync.rows
+      .get(source)
+      ?.get(target)
+      ?.map((flow) => flow.name),
+  ).toEqual(["Consultation"]);
   expect(sync.cycleOf.get(source)).toBe(sync.cycleOf.get(target));
   expect(sync.cycleOf.has("technical:DEMO_Stockage")).toBe(false);
   const ranked = matrixData(graph, topology, false, "all", "volume");

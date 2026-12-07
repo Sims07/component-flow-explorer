@@ -124,7 +124,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     navigation.className = "ds-toolbar";
     navigation.append(
       previous,
-      element("span", (pair.page + 1) + "–" + Math.min(pair.page + size, pair.flows.length)),
+      element("span", pair.page + 1 + "–" + Math.min(pair.page + size, pair.flows.length)),
       next,
     );
     inspector.append(list);
