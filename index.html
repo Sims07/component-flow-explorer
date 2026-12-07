@@ -12,7 +12,7 @@
       <div class="ds-toolbar">
         <div>
           <h1>Component Flow Explorer</h1>
-          <p>Traitement local · données en mémoire · v0.2.0</p>
+          <p>Traitement local · données en mémoire · v0.3.0</p>
         </div>
         <div class="ds-toolbar">
           <label class="ds-field">Importer CSV / Excel<input id="file" type="file" accept=".csv,.xlsx" /></label>
@@ -26,6 +26,9 @@
       <p id="summary">Initialisation…</p>
       <div class="ds-toolbar" aria-label="Vues">
         <button data-view="global" aria-pressed="true">Cartographie</button>
+        <button data-view="groups" aria-pressed="false">Groupes</button>
+        <button data-view="dsm" aria-pressed="false">Matrice DSM</button>
+        <button data-view="metrics" aria-pressed="false">Cycles et métriques</button>
         <button data-view="impact" aria-pressed="false">Dépendances</button>
         <button data-view="middleware" aria-pressed="false">Middlewares</button>
         <button data-view="security" aria-pressed="false">Sécurité</button>
@@ -61,6 +64,7 @@
           </select></label
         >
       </div>
+      <div id="group-controls" class="ds-toolbar" hidden></div>
       <div id="workspace">
         <section class="ds-panel" aria-label="Cartographie et données">
           <div class="ds-toolbar" id="graph-tools">
