@@ -1,6 +1,6 @@
 # Component Flow Explorer — cadrage
 
-Statut : socle initial, fonctionnalités import et exploration à reprendre dans les lots suivants.
+Statut : lots 1 et 2 fusionnés ; lot 3 d'exploration à grande échelle en validation.
 
 | Champ | Valeur |
 |---|---|
