@@ -25,7 +25,7 @@ export function highlightSelection(core: Core, selection: Selection | null): voi
     if (!selection) return;
     const target = core.getElementById((selection.kind === "node" ? "n:" : "e:") + selection.id);
     if (!target.length) return;
-    const related = target.isNode() ? target.closedNeighborhood() : target.union(target.connectedNodes());
+    const related = selection.kind === "node" ? target.closedNeighborhood() : target.union(target.connectedNodes());
     core.elements().difference(related).addClass("dimmed");
   });
 }
