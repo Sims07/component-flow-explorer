@@ -167,6 +167,31 @@ it("explores aggregated groups, DSM and cycles through native controls", () => {
   expect(node("table").querySelectorAll("tbody tr")).toHaveLength(5);
   view("metrics");
   expect(node("table").textContent).toContain("1 ensembles fortement connexes");
-  node("table").querySelector("button")!.click();
+  node("table").querySelector("tbody button")!.click();
   expect(node("focus-controls").hidden).toBe(false);
+});
+
+it("sorts metrics numerically and alphabetically, independently of cycle sorting", () => {
+  view("metrics");
+  const [metrics, cycles] = node("table").querySelectorAll("table");
+  const metricHeaders = metrics!.querySelectorAll("th");
+  const names = () => [...metrics!.querySelectorAll("tbody button")].map((button) => button.textContent);
+  expect(names()[0]).toBe("Dossiers");
+  expect(metricHeaders[4]!.getAttribute("aria-sort")).toBe("descending");
+  metricHeaders[2]!.querySelector("button")!.click();
+  expect(names()[0]).toBe("Dossiers");
+  expect(metricHeaders[2]!.getAttribute("aria-sort")).toBe("descending");
+  metricHeaders[2]!.querySelector("button")!.click();
+  expect(metricHeaders[2]!.getAttribute("aria-sort")).toBe("ascending");
+  expect(names()[0]).toBe("Référentiel");
+  metricHeaders[0]!.querySelector("button")!.click();
+  expect(names()).toEqual(["Dossiers", "Notifications", "Portail", "Référentiel", "Stockage"]);
+  metricHeaders[0]!.querySelector("button")!.click();
+  expect(names()[0]).toBe("Stockage");
+  const cycleHeaders = cycles!.querySelectorAll("th");
+  expect(cycleHeaders[1]!.getAttribute("aria-sort")).toBe("descending");
+  cycleHeaders[0]!.querySelector("button")!.click();
+  expect(cycleHeaders[0]!.getAttribute("aria-sort")).toBe("ascending");
+  expect(metricHeaders[0]!.getAttribute("aria-sort")).toBe("descending");
+  expect(cycles!.querySelector("summary")!.textContent).toBe("Dossiers");
 });
