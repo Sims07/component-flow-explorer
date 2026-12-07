@@ -42,9 +42,13 @@ export function exchangeKind(value: string): ExchangeKind {
   switch (value.trim().toLowerCase()) {
     case "s":
     case "synchrone":
+    case "sync":
+    case "synchronous":
       return "synchronous";
     case "a":
     case "asynchrone":
+    case "async":
+    case "asynchronous":
       return "asynchronous";
     default:
       return "unknown";

@@ -4,12 +4,94 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Component Flow Explorer</title>
+    <link rel="stylesheet" href="/src/shared/ui/design-system/styles.css" />
+    <link rel="stylesheet" href="/src/flow-exploration/ui/layout.css" />
   </head>
   <body>
-    <main id="app">
-      <h1>Component Flow Explorer</h1>
-      <p>Socle de cartographie locale — données fictives.</p>
-      <p id="summary" role="status">Initialisation…</p>
+    <header>
+      <div class="ds-toolbar">
+        <div>
+          <h1>Component Flow Explorer</h1>
+          <p>Traitement local · données en mémoire · v0.2.0</p>
+        </div>
+        <div class="ds-toolbar">
+          <label class="ds-field">Importer CSV / Excel<input id="file" type="file" accept=".csv,.xlsx" /></label>
+          <button id="cancel" type="button" disabled>Annuler l’import</button>
+          <button id="demo" type="button">Données fictives</button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <p id="status" role="status">Initialisation…</p>
+      <p id="summary">Initialisation…</p>
+      <div class="ds-toolbar" aria-label="Vues">
+        <button data-view="global" aria-pressed="true">Cartographie</button>
+        <button data-view="impact" aria-pressed="false">Dépendances</button>
+        <button data-view="middleware" aria-pressed="false">Middlewares</button>
+        <button data-view="security" aria-pressed="false">Sécurité</button>
+        <button data-view="volume" aria-pressed="false">Volumétrie</button>
+        <button data-view="table" aria-pressed="false">Flux détaillés</button>
+      </div>
+      <div class="ds-toolbar">
+        <label class="ds-field"
+          >Recherche<input id="search" type="search" placeholder="Composant, protocole, flux…"
+        /></label>
+        <button id="reset" type="button">Réinitialiser les filtres</button>
+        <button id="toggle-inspector" type="button" aria-expanded="true">Inspecteur</button>
+        <button id="csv" type="button">Exporter CSV filtré</button>
+      </div>
+      <details class="ds-panel" id="details">
+        <summary>Filtres avancés</summary>
+        <div id="filters"></div>
+      </details>
+      <div id="focus-controls" class="ds-toolbar" hidden>
+        <label class="ds-field">Composant de référence<select id="focus"></select></label>
+        <label class="ds-field"
+          >Sens<select id="direction">
+            <option value="both">Tous</option>
+            <option value="incoming">Entrants</option>
+            <option value="outgoing">Sortants</option>
+          </select></label
+        >
+        <label class="ds-field"
+          >Profondeur<select id="depth">
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+          </select></label
+        >
+      </div>
+      <div id="workspace">
+        <section class="ds-panel" aria-label="Cartographie et données">
+          <div class="ds-toolbar" id="graph-tools">
+            <label class="ds-field"
+              >Disposition<select id="layout">
+                <option value="cose">Force dirigée</option>
+                <option value="breadthfirst">Hiérarchique</option>
+                <option value="circle">Cercle</option>
+              </select></label
+            >
+            <label class="ds-field"
+              >Couleur<select id="color">
+                <option value="exchange">Échange</option>
+                <option value="protocol">Protocole</option>
+                <option value="middleware">Middleware</option>
+                <option value="security">Chiffrement</option>
+                <option value="state">État</option>
+              </select></label
+            >
+            <label><input id="labels" type="checkbox" /> Noms des flux</label>
+            <button id="fit" type="button">Cadrer</button>
+            <button id="zoom-in" type="button" aria-label="Agrandir">+</button>
+            <button id="zoom-out" type="button" aria-label="Réduire">−</button>
+            <button id="png" type="button">Exporter PNG</button>
+          </div>
+          <p id="legend">Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.</p>
+          <div id="graph" aria-label="Graphe des flux"></div>
+          <div id="table" hidden></div>
+        </section>
+        <aside id="inspector" class="ds-panel" aria-label="Inspecteur"></aside>
+      </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

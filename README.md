@@ -1,10 +1,10 @@
 # Component Flow Explorer
 
-Explorateur local de flux entre composants à partir d'extractions OPEX. Le socle initial affiche uniquement un résumé synthétique ; l'import et les vues du prototype restent à implémenter dans les lots suivants.
+Explorateur local de flux entre composants à partir d'extractions OPEX. L'application v0.2 importe des fichiers CSV/XLSX OPEX dans le navigateur, permet de filtrer et d'explorer les flux, et propose une alternative tabulaire au graphe. Les données restent en mémoire et ne sont jamais envoyées au serveur.
 
 ## Développement
 
-Node 22.16.0 / npm 10.9.2 (`.nvmrc`). Installation : `npm ci`. Lancement : `npm run dev`. Build statique : `npm run build` puis `npm run preview`.
+Node 22.22.2 / npm 10.9.2 (`.nvmrc`). Installation : `npm ci`. Lancement : `npm run dev`. Build statique : `npm run build` puis `npm run preview`.
 
 ## Qualité
 
@@ -12,6 +12,10 @@ Node 22.16.0 / npm 10.9.2 (`.nvmrc`). Installation : `npm ci`. Lancement : `npm 
 
 Les contrôles réellement passés sont ceux du SHA courant de la PR. Le dépôt ne contient aucune donnée OPEX réelle. Voir [cadrage](docs/PROJECT.md), [ADR initial](docs/adr/0001-web-static.md) et [AGENTS.md](AGENTS.md).
 
+## Import
+
+CSV UTF-8/Windows-1252/UTF-16 avec séparateur reconnu et XLSX (meilleure feuille OPEX). 80 Mo maximum ; fichier invalide : jeu précédent conservé. Les 25 champs sont disponibles dans l'inspecteur. Les classifications manuelles sont uniquement en mémoire. Le graphe détaillé est une première étape avant l'agrégation avancée. Storybook : `npm run storybook` / `npm run build-storybook`.
+
 ## Livraison
 
-GitHub Pages : build relatif compatible avec un sous-chemin ; publication et smoke test à réaliser dans un lot ultérieur. Ne pas publier de fichiers métier. Protection main : exiger PR et check Quality / quality, sans force push ; configuration administrative à vérifier dans Settings > Rules. Le retour arrière s'effectue par PR de revert et redéploiement de l'artefact précédent.
+GitHub Pages : build statique autonome `dist/index.html` compatible avec un sous-chemin ; publication et smoke test à réaliser dans un lot ultérieur. Pour usage local, ouvrir ce fichier HTML dans le navigateur. Ne pas publier de fichiers métier. Protection main : exiger PR et check Quality / quality, sans force push ; configuration administrative à vérifier dans Settings > Rules. Le retour arrière s'effectue par PR de revert et redéploiement de l'artefact précédent.

@@ -1,0 +1,355 @@
+import { syntheticDataset } from "../application/example";
+import { csvExport, optionsFor, project, rankVolumes } from "../application/query";
+import { summarize } from "../application/summary";
+import { COLUMN, HEADERS, getValue } from "../domain/opex";
+import type { Dataset, ImportedRow } from "../domain/opex";
+import type { Direction } from "../domain/graph";
+import type { GraphRenderer, GraphScene, Selection } from "../ports/graph-renderer";
+import type { FileImporter } from "../ports/io";
+import { action, element, field, option, status } from "../../shared/ui/design-system/controls";
+import { createScene } from "./scene";
+import type { ColorMode } from "./scene";
+
+const FILTERS = [
+  COLUMN.exchange,
+  COLUMN.protocol,
+  COLUMN.middleware,
+  COLUMN.state,
+  COLUMN.contract,
+  COLUMN.transaction,
+  COLUMN.encryption,
+  COLUMN.access,
+  COLUMN.signature,
+  COLUMN.security,
+  COLUMN.format,
+  COLUMN.cf,
+];
+const TYPES = [
+  "Non classé",
+  "Application",
+  "API / service",
+  "Base de données",
+  "Middleware",
+  "Système externe",
+  "Batch / traitement",
+  "Autre",
+];
+const VOLUME = [COLUMN.daily, COLUMN.unit, COLUMN.files, COLUMN.records, COLUMN.message];
+type View = "global" | "impact" | "middleware" | "security" | "volume" | "table";
+
+function save(name: string, data: Blob): void {
+  const url = URL.createObjectURL(data);
+  const link = element("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function mountExplorer(doc: Document, importer: FileImporter, renderer: GraphRenderer): void {
+  const get = <T extends HTMLElement>(id: string) => {
+    const node = doc.getElementById(id);
+    if (!node) throw new Error("Missing control: " + id);
+    return node as T;
+  };
+  const search = get<HTMLInputElement>("search");
+  const focus = get<HTMLSelectElement>("focus");
+  const direction = get<HTMLSelectElement>("direction");
+  const depth = get<HTMLSelectElement>("depth");
+  const layout = get<HTMLSelectElement>("layout");
+  const color = get<HTMLSelectElement>("color");
+  const labels = get<HTMLInputElement>("labels");
+  const file = get<HTMLInputElement>("file");
+  const cancel = get<HTMLButtonElement>("cancel");
+  const inspector = get("inspector");
+  const filterBox = get("filters");
+  const table = get("table");
+  const info = get("status");
+  const graphElement = get("graph");
+  let dataset = syntheticDataset();
+  let view: View = "global";
+  let selection: Selection | null = null;
+  let serial = 0;
+  let metric: number = COLUMN.daily;
+  const filters = new Map<number, string>();
+  const types = new Map<string, string>();
+  let projection = project(dataset, { search: "", filters, focus: "", depth: 1, direction: "both" });
+
+  function showSelection(next: Selection | null) {
+    selection = next;
+    inspector.replaceChildren(element("h2", "Inspecteur"));
+    if (!next) {
+      inspector.append(
+        element("p", "Sélectionner un composant ou un flux ; les flux sont aussi accessibles dans le tableau."),
+      );
+      return;
+    }
+    const detail = element("dl");
+    const add = (name: string, value: string) => detail.append(element("dt", name), element("dd", value || "—"));
+    if (next.kind === "flow") {
+      const row = dataset.rows.find((row) => row.id === next.id);
+      if (!row) return;
+      inspector.append(element("h3", getValue(row, COLUMN.name) || "Flux sans nom"));
+      HEADERS.forEach((header, i) => add(header, getValue(row, i)));
+      inspector.append(detail);
+      return;
+    }
+    const node = dataset.graph.components.find((node) => node.id === next.id);
+    if (!node) return;
+    inspector.append(element("h3", node.name || node.technicalName));
+    add("Identifiant technique", node.technicalName);
+    const ins = projection.graph.flows.filter((flow) => flow.target === node.id);
+    const outs = projection.graph.flows.filter((flow) => flow.source === node.id);
+    add("Flux entrants visibles", String(ins.length));
+    add("Flux sortants visibles", String(outs.length));
+    inspector.append(detail);
+    const classification = element("select");
+    for (const type of TYPES) classification.append(option(type, type));
+    classification.value = types.get(node.id) ?? "Non classé";
+    classification.onchange = () => {
+      types.set(node.id, classification.value);
+      render();
+    };
+    inspector.append(field("Type de composant (session)", classification));
+    inspector.append(
+      action("Explorer les dépendances", () => {
+        focus.value = node.id;
+        switchView("impact");
+      }),
+    );
+    for (const [name, flows] of [
+      ["Entrants", ins],
+      ["Sortants", outs],
+    ] as const) {
+      inspector.append(element("h3", name + " · " + flows.length));
+      for (const flow of flows)
+        inspector.append(action(flow.name || flow.id, () => showSelection({ kind: "flow", id: flow.id })));
+    }
+  }
+
+  function buildFilters() {
+    filterBox.replaceChildren();
+    for (const column of FILTERS) {
+      const select = element("select");
+      select.append(option("*", "Tous"));
+      for (const value of optionsFor(dataset, column)) select.append(option("v:" + value, value || "(Non renseigné)"));
+      select.onchange = () => {
+        if (select.value === "*") filters.delete(column);
+        else filters.set(column, select.value.slice(2));
+        render();
+      };
+      filterBox.append(field(HEADERS[column], select));
+    }
+    focus.replaceChildren(option("", "Choisir un composant"));
+    for (const node of [...dataset.graph.components].sort((a, b) =>
+      (a.name || a.technicalName).localeCompare(b.name || b.technicalName, "fr"),
+    )) {
+      focus.append(option(node.id, node.name || node.technicalName));
+    }
+  }
+
+  function flowButton(row: ImportedRow) {
+    return action(getValue(row, COLUMN.name) || row.id, () => showSelection({ kind: "flow", id: row.id }));
+  }
+
+  function renderTable() {
+    table.replaceChildren();
+    if (view === "volume") {
+      const select = element("select");
+      for (const column of VOLUME) select.append(option(String(column), HEADERS[column]));
+      select.value = String(metric);
+      select.onchange = () => {
+        metric = Number(select.value);
+        renderTable();
+      };
+      table.append(field("Métrique de volumétrie", select));
+      const ranked = rankVolumes(projection.rows, metric);
+      table.append(
+        element(
+          "p",
+          ranked.length + "/" + projection.rows.length + " flux renseignés. Les maxima ne sont pas un trafic réel.",
+        ),
+      );
+      const list = element("ol");
+      for (const item of ranked.slice(0, 100)) {
+        const li = element("li");
+        li.append(flowButton(item.row), doc.createTextNode(" — " + item.value.toLocaleString("fr")));
+        list.append(li);
+      }
+      table.append(list);
+      return;
+    }
+    const result = element("table");
+    const head = element("thead");
+    const columns = [
+      COLUMN.name,
+      COLUMN.caller,
+      COLUMN.callee,
+      COLUMN.exchange,
+      COLUMN.protocol,
+      COLUMN.middleware,
+      COLUMN.state,
+      COLUMN.security,
+    ];
+    const title = element("tr");
+    for (const column of columns) title.append(element("th", HEADERS[column]));
+    head.append(title);
+    result.append(head);
+    const body = element("tbody");
+    for (const row of projection.rows) {
+      const tr = element("tr");
+      for (const column of columns) {
+        const td = element("td", column === COLUMN.name ? "" : getValue(row, column));
+        if (column === COLUMN.name) td.append(flowButton(row));
+        tr.append(td);
+      }
+      body.append(tr);
+    }
+    result.append(body);
+    table.append(result);
+  }
+
+  function render() {
+    projection = project(dataset, {
+      search: search.value,
+      filters,
+      focus: view === "impact" ? focus.value : "",
+      depth: Number(depth.value),
+      direction: direction.value as Direction,
+    });
+    const summary = summarize(projection.graph);
+    get("summary").textContent =
+      summary.components +
+      " composants · " +
+      summary.flows +
+      " flux · " +
+      summary.synchronous +
+      " synchrones · " +
+      summary.asynchronous +
+      " asynchrones · " +
+      summary.unknown +
+      " non renseignés/autres";
+    const tabular = view === "volume" || view === "table";
+    table.hidden = !tabular;
+    graphElement.hidden = tabular;
+    get("graph-tools").hidden = tabular;
+    get("legend").hidden = tabular;
+    get("focus-controls").hidden = view !== "impact";
+    if (tabular) renderTable();
+    else
+      renderer.update(
+        createScene(projection, types, color.value as ColorMode, layout.value as GraphScene["layout"], labels.checked),
+      );
+    if (selection) showSelection(selection);
+  }
+
+  function switchView(next: View) {
+    view = next;
+    for (const button of doc.querySelectorAll<HTMLButtonElement>("[data-view]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.view === next));
+    }
+    color.value = next === "middleware" ? "middleware" : next === "security" ? "security" : "exchange";
+    render();
+  }
+
+  function replace(next: Dataset, label: string) {
+    dataset = next;
+    filters.clear();
+    types.clear();
+    search.value = "";
+    selection = null;
+    buildFilters();
+    status(
+      info,
+      label +
+        " · " +
+        next.matched +
+        "/25 colonnes reconnues · " +
+        next.skipped +
+        " lignes ignorées" +
+        (next.missing.length ? " · Absentes : " + next.missing.join(", ") : ""),
+    );
+    render();
+    showSelection(null);
+  }
+
+  function busy(value: boolean) {
+    file.disabled = value;
+    cancel.disabled = !value;
+  }
+
+  async function importFile(selected: File) {
+    const ticket = ++serial;
+    busy(true);
+    status(info, "Lecture et validation du fichier…");
+    try {
+      if (selected.size > 80_000_000) throw new Error("Fichier supérieur à 80 Mo.");
+      const result = await importer.read(selected.name, await selected.arrayBuffer());
+      if (ticket === serial) replace(result.dataset, result.label);
+    } catch (error) {
+      if (ticket === serial)
+        status(
+          info,
+          "Import impossible : " +
+            (error instanceof Error ? error.message : "format invalide") +
+            " · Jeu précédent conservé.",
+          true,
+        );
+    } finally {
+      if (ticket === serial) {
+        busy(false);
+        file.value = "";
+      }
+    }
+  }
+
+  renderer.onSelect(showSelection);
+  for (const button of doc.querySelectorAll<HTMLButtonElement>("[data-view]"))
+    button.onclick = () => switchView(button.dataset.view as View);
+  for (const control of [focus, direction, depth, layout, color, labels]) control.onchange = render;
+  search.oninput = render;
+  file.onchange = () => {
+    const selected = file.files?.[0];
+    if (selected) void importFile(selected);
+  };
+  cancel.onclick = () => {
+    serial++;
+    busy(false);
+    file.value = "";
+    status(info, "Import annulé · Jeu précédent conservé.");
+  };
+  get("demo").onclick = () => {
+    serial++;
+    busy(false);
+    replace(syntheticDataset(), "Données fictives");
+  };
+  get("reset").onclick = () => {
+    filters.clear();
+    search.value = "";
+    buildFilters();
+    render();
+  };
+  get("toggle-inspector").onclick = () => {
+    inspector.hidden = !inspector.hidden;
+    get("toggle-inspector").setAttribute("aria-expanded", String(!inspector.hidden));
+    get("workspace").style.gridTemplateColumns = inspector.hidden ? "minmax(0, 1fr)" : "";
+    renderer.fit();
+  };
+  get("fit").onclick = () => renderer.fit();
+  get("zoom-in").onclick = () => renderer.zoom(1.25);
+  get("zoom-out").onclick = () => renderer.zoom(0.8);
+  get("csv").onclick = () =>
+    save(
+      "flux-filtres.csv",
+      new Blob([csvExport([HEADERS, ...projection.rows.map((row) => row.values)])], { type: "text/csv;charset=utf-8" }),
+    );
+  get("png").onclick = async () => {
+    try {
+      const bytes = await renderer.png();
+      save("cartographie.png", new Blob([new Uint8Array(bytes).buffer], { type: "image/png" }));
+    } catch {
+      status(info, "Export PNG impossible.", true);
+    }
+  };
+  replace(dataset, "Données fictives");
+}

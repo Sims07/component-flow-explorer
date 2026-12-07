@@ -1,6 +1,7 @@
-import { demoSummary } from "./flow-exploration/api";
+import { createFileImporter } from "./flow-exploration/adapters/file-importer";
+import { createCytoscapeRenderer } from "./flow-exploration/adapters/cytoscape-renderer";
+import { mountExplorer } from "./flow-exploration/ui/explorer";
 
-const summary = demoSummary();
-const target = document.querySelector("#summary");
-if (!target) throw new Error("Missing summary element.");
-target.textContent = `${summary.components} composants · ${summary.flows} flux · ${summary.synchronous} synchrone · ${summary.asynchronous} asynchrone`;
+const container = document.getElementById("graph");
+if (!container) throw new Error("Missing graph container.");
+mountExplorer(document, createFileImporter(), createCytoscapeRenderer(container));

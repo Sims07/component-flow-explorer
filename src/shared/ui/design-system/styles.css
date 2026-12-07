@@ -1,0 +1,122 @@
+@layer design-system {
+  :root {
+    color-scheme: light;
+    --ds-bg: #f3f5f8;
+    --ds-surface: #fff;
+    --ds-text: #16263a;
+    --ds-muted: #526479;
+    --ds-border: #cbd4df;
+    --ds-primary: #235a96;
+    --ds-focus: #236bc2;
+    --ds-error: #a32135;
+    --ds-space: 0.75rem;
+    --ds-radius: 0.5rem;
+    font:
+      14px/1.5 system-ui,
+      sans-serif;
+    background: var(--ds-bg);
+    color: var(--ds-text);
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+  }
+  button,
+  select,
+  input {
+    font: inherit;
+    color: inherit;
+  }
+  button,
+  select,
+  input:not([type="checkbox"]) {
+    min-height: 44px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+    background: var(--ds-surface);
+    padding: 0.45rem 0.7rem;
+  }
+  button {
+    cursor: pointer;
+  }
+  button[aria-pressed="true"],
+  button.ds-primary {
+    background: var(--ds-primary);
+    color: white;
+    border-color: var(--ds-primary);
+  }
+  button:disabled,
+  input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ds-focus);
+    outline-offset: 2px;
+  }
+  label.ds-field {
+    display: grid;
+    gap: 0.25rem;
+    font-weight: 600;
+  }
+  [role="alert"] {
+    color: var(--ds-error);
+    font-weight: 600;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.9rem;
+  }
+  td,
+  th {
+    text-align: left;
+    padding: 0.6rem;
+    border-bottom: 1px solid var(--ds-border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--ds-bg);
+  }
+  dt {
+    color: var(--ds-muted);
+    font-weight: 600;
+  }
+  dd {
+    margin: 0 0 0.7rem;
+    overflow-wrap: anywhere;
+  }
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0 0 0.6rem;
+  }
+  h1 {
+    font-size: 1.25rem;
+  }
+  h2 {
+    font-size: 1rem;
+  }
+  h3 {
+    font-size: 0.95rem;
+  }
+  .ds-panel {
+    background: var(--ds-surface);
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+    padding: var(--ds-space);
+    min-width: 0;
+  }
+  .ds-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+  }
+}
