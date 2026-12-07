@@ -181,3 +181,17 @@ main {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+#search {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .ds-stats {
+    display: flex;
+    overflow-x: auto;
+  }
+  .ds-stats > div {
+    flex: 0 0 auto;
+    min-width: 7rem;
+  }
+}
