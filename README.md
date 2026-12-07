@@ -1,6 +1,6 @@
 # Component Flow Explorer
 
-Explorateur local de flux entre composants à partir d'extractions OPEX. L'application v0.2 importe des fichiers CSV/XLSX OPEX dans le navigateur, permet de filtrer et d'explorer les flux, et propose une alternative tabulaire au graphe. Les données restent en mémoire et ne sont jamais envoyées au serveur.
+Explorateur local de flux entre composants à partir d'extractions OPEX. L'application v0.3 importe des fichiers CSV/XLSX OPEX dans le navigateur, permet de filtrer et d'explorer les flux, et propose une alternative tabulaire au graphe. Les données restent en mémoire et ne sont jamais envoyées au serveur.
 
 ## Développement
 
@@ -14,7 +14,7 @@ Les contrôles réellement passés sont ceux du SHA courant de la PR. Le dépôt
 
 ## Import
 
-CSV UTF-8/Windows-1252/UTF-16 avec séparateur reconnu et XLSX (meilleure feuille OPEX). 80 Mo maximum ; fichier invalide : jeu précédent conservé. Les 25 champs sont disponibles dans l'inspecteur. Les classifications manuelles sont uniquement en mémoire. Le graphe détaillé est une première étape avant l'agrégation avancée. Storybook : `npm run storybook` / `npm run build-storybook`.
+CSV UTF-8/Windows-1252/UTF-16 avec séparateur reconnu et XLSX (meilleure feuille OPEX). 80 Mo maximum ; fichier invalide : jeu précédent conservé. Les 25 champs sont disponibles dans l'inspecteur. Les classifications manuelles sont uniquement en mémoire. Les vues Groupes, Matrice DSM et Cycles et métriques facilitent l'exploration de grands graphes. Au-delà de 100 composants, la vue Groupes est ouverte par défaut. Les groupes topologiques, limités à 24 membres, sont indicatifs et recalculés après filtrage. La DSM est orientée appelant → appelé, paginée par 20 lignes et colonnes. Les cycles sont des ensembles fortement connexes et non une preuve d'impact réel. L'export CSV conserve tous les flux filtrés, même lors d'un zoom sur un groupe. Storybook : `npm run storybook` / `npm run build-storybook`.
 
 ## Livraison
 
