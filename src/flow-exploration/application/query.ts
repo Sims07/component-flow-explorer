@@ -1,7 +1,7 @@
 import { neighborhood } from "../domain/graph";
-import { COLUMN, getValue, numericValue } from "../domain/opex";
+import { COLUMN, getValue, numericValue } from "../domain/flow-import";
 import type { Direction } from "../domain/graph";
-import type { Dataset, ImportedRow } from "../domain/opex";
+import type { Dataset, ImportedRow } from "../domain/flow-import";
 import type { DependencyGraph } from "../domain/model";
 
 export interface Query {

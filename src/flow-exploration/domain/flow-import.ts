@@ -105,10 +105,10 @@ export function findHeader(matrix: readonly (readonly string[])[]) {
 
 export function importMatrix(matrix: readonly (readonly string[])[]): Dataset {
   const { index, matched, columns } = findHeader(matrix);
-  if (index < 0 || matched < 2) throw new Error("En-têtes OPEX introuvables.");
+  if (index < 0 || matched < 2) throw new Error("En-têtes de flux introuvables.");
   const header = matrix[index] ?? [];
   const recognized = header.map(headerKey).filter((key) => keys.includes(key));
-  if (new Set(recognized).size !== recognized.length) throw new Error("Colonnes OPEX dupliquées.");
+  if (new Set(recognized).size !== recognized.length) throw new Error("Colonnes de flux dupliquées.");
   const present = (column: number) => (columns[column] ?? -1) >= 0;
   if (
     (!present(COLUMN.caller) && !present(COLUMN.callerTech)) ||

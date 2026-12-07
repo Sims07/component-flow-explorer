@@ -1,4 +1,4 @@
-import type { Dataset } from "../domain/opex";
+import type { Dataset } from "../domain/flow-import";
 
 export interface ImportResult {
   readonly dataset: Dataset;

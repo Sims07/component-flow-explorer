@@ -6,7 +6,7 @@ Statut : lots 1 à 3 fusionnés ; lot 4 de déploiement continu en validation.
 |---|---|
 | Dépôt | Sims07/component-flow-explorer |
 | Utilisateur | Architecte solution |
-| Problème | Explorer des centaines de composants et les échanges orientés issus d'OPEX |
+| Problème | Explorer des centaines de composants et les échanges orientés issus de fichiers d'échanges |
 | Données | CSV / XLSX, 25 colonnes ; fichiers professionnels confidentiels |
 | Volumes représentatifs | 426 composants, 889 flux ; stress synthétique cible 2 000 / 10 000 |
 | Plateforme | Web statique, Edge/Chrome et WebKit ; GitHub Pages compatible |

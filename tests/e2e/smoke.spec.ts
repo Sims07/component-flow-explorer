@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { HEADERS } from "../../src/flow-exploration/domain/opex";
+import { HEADERS } from "../../src/flow-exploration/domain/flow-import";
 import { workbookBytes } from "../fixtures/workbook";
 
 test("local import, filters, inspection and exports without external requests", async ({ page }) => {
