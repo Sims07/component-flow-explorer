@@ -488,8 +488,8 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     buildFilters();
     render();
   };
-  get("toggle-inspector").onclick = () => setPanel(inspector, "toggle-inspector", inspector.hidden);
-  get("toggle-filters").onclick = () => setPanel(searchPanel, "toggle-filters", searchPanel.hidden);
+  get("toggle-inspector").onclick = () => setPanel(inspector, "toggle-inspector", Boolean(inspector.hidden));
+  get("toggle-filters").onclick = () => setPanel(searchPanel, "toggle-filters", Boolean(searchPanel.hidden));
   for (const [id, key] of [
     ["filter-width", "filterWidth"],
     ["inspector-width", "inspectorWidth"],
