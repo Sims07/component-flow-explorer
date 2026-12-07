@@ -87,12 +87,21 @@ it("navigates, filters, inspects, classifies and focuses with native controls", 
 });
 
 it("retains the validated dataset on failure and ignores a cancelled response", async () => {
+  expect(node("import-progress").hidden).toBe(true);
   chooseFile("ok.csv");
+  expect(node("import-progress").hidden).toBe(false);
+  expect(node("workspace").getAttribute("aria-busy")).toBe("true");
+  expect(node<HTMLInputElement>("file").disabled).toBe(true);
+  expect(node("status").textContent).toContain("Lecture du fichier");
   await vi.waitFor(() => expect(node("status").textContent).toContain("Fichier fictif"));
   expect(node<HTMLButtonElement>("cancel").disabled).toBe(true);
+  expect(node("import-progress").hidden).toBe(true);
+  expect(node("workspace").getAttribute("aria-busy")).toBe("false");
   vi.mocked(importer.read).mockRejectedValueOnce(new Error("format"));
   chooseFile("invalid.csv");
   await vi.waitFor(() => expect(node("status").getAttribute("role")).toBe("alert"));
+  expect(node("import-progress").hidden).toBe(true);
+  expect(node<HTMLInputElement>("file").disabled).toBe(false);
   expect(node("summary").textContent).toContain("5 flux");
   let resolve!: (value: Awaited<ReturnType<FileImporter["read"]>>) => void;
   vi.mocked(importer.read).mockImplementationOnce(
@@ -103,13 +112,25 @@ it("retains the validated dataset on failure and ignores a cancelled response", 
   );
   chooseFile("slow.csv");
   await vi.waitFor(() => expect(importer.read).toHaveBeenCalledTimes(3));
+  expect(node("import-progress").hidden).toBe(false);
+  expect(node("status").textContent).toContain("Analyse et validation");
   click("cancel");
+  expect(node("import-progress").hidden).toBe(true);
   resolve({ dataset: syntheticDataset(), label: "Résultat tardif" });
   await Promise.resolve();
   expect(node("status").textContent).toContain("annulé");
   expect(node("status").textContent).not.toContain("tardif");
   click("demo");
   expect(node("status").textContent).toContain("Données fictives");
+});
+
+it("cancels before parsing and prevents duplicate imports", async () => {
+  chooseFile("slow.csv");
+  chooseFile("duplicate.csv");
+  click("cancel");
+  await vi.waitFor(() => expect(node("status").textContent).toContain("annulé"));
+  expect(importer.read).not.toHaveBeenCalled();
+  expect(node("import-progress").hidden).toBe(true);
 });
 
 it("exports CSV and PNG and surfaces a PNG error", async () => {

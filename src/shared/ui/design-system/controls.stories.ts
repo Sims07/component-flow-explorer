@@ -18,6 +18,19 @@ export const Field = {
   render: () => field("Rechercher un composant", element("input")),
 };
 
+export const Loading = {
+  render: () => {
+    const container = element("div");
+    const message = element("p");
+    status(message, "Analyse et validation des flux…");
+    const progress = element("progress");
+    progress.className = "ds-progress";
+    progress.setAttribute("aria-label", "Import en cours");
+    container.append(message, progress);
+    return container;
+  },
+};
+
 export const Error = {
   render: () => {
     const target = element("p");
