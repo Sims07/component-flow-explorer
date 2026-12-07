@@ -1,12 +1,17 @@
 import { expect, it } from "vitest";
-import { createFileImporter, decodeCsv, parseCsv, validateWorkbook } from "../../src/flow-exploration/adapters/file-importer";
+import {
+  createFileImporter,
+  decodeCsv,
+  parseCsv,
+  validateWorkbook,
+} from "../../src/flow-exploration/adapters/file-importer";
 import { workbookBytes } from "../fixtures/workbook";
 
 const bytes = (text: string) => new TextEncoder().encode(text).buffer;
 
 it("imports semicolon, comma, tab and declared separators; handles multiline quoted cells", async () => {
   for (const delimiter of [";", ",", "\t", "|"]) {
-    const csv = ["Nom", "Appelant", "Appelé"].join(delimiter) + "\n\"multi\nligne\"" + delimiter + "A" + delimiter + "B";
+    const csv = ["Nom", "Appelant", "Appelé"].join(delimiter) + '\n"multi\nligne"' + delimiter + "A" + delimiter + "B";
     const result = await createFileImporter().read("fictif.csv", bytes(csv));
     expect(result.dataset.rows[0]?.values[0]).toBe("multi\nligne");
   }

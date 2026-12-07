@@ -6,7 +6,10 @@ test("local import, filters, inspection and exports without external requests", 
   const external: string[] = [];
   await page.route("**/*", async (route) => {
     if (new URL(route.request().url()).origin === "http://127.0.0.1:4173") await route.continue();
-    else { external.push(route.request().url()); await route.abort(); }
+    else {
+      external.push(route.request().url());
+      await route.abort();
+    }
   });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Component Flow Explorer" })).toBeVisible();
@@ -18,7 +21,9 @@ test("local import, filters, inspection and exports without external requests", 
   values[5] = "Cible";
   values[10] = "S";
   await page.locator("#file").setInputFiles({
-    name: "fictif.csv", mimeType: "text/csv", buffer: Buffer.from(HEADERS.join(";") + "\n" + values.join(";")),
+    name: "fictif.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(HEADERS.join(";") + "\n" + values.join(";")),
   });
   await expect(page.locator("#status")).toContainText("25/25");
   await expect(page.locator("#summary")).toContainText("2 composants · 1 flux");
@@ -32,7 +37,13 @@ test("local import, filters, inspection and exports without external requests", 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exporter CSV filtré" }).click();
   expect((await download).suggestedFilename()).toBe("flux-filtres.csv");
-  await page.locator("#file").setInputFiles({ name: "fictif.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from(workbookBytes()) });
+  await page
+    .locator("#file")
+    .setInputFiles({
+      name: "fictif.xlsx",
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer: Buffer.from(workbookBytes()),
+    });
   await expect(page.locator("#status")).toContainText("Echanges");
   await expect(page.locator("#summary")).toContainText("1 flux");
   await page.locator("#file").setInputFiles({ name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from("invalid") });

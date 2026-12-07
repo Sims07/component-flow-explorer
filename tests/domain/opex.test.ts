@@ -1,5 +1,13 @@
 import { expect, it } from "vitest";
-import { COLUMN, HEADERS, findHeader, getValue, headerKey, importMatrix, numericValue } from "../../src/flow-exploration/domain/opex";
+import {
+  COLUMN,
+  HEADERS,
+  findHeader,
+  getValue,
+  headerKey,
+  importMatrix,
+  numericValue,
+} from "../../src/flow-exploration/domain/opex";
 
 it("recognizes all 25 columns with accents, spacing and mojibake, preserving raw values", () => {
   const header = HEADERS.map((value) => "  " + value.replaceAll("é", "Ã©").replaceAll("ô", "Ã´") + " ");
@@ -15,7 +23,12 @@ it("recognizes all 25 columns with accents, spacing and mojibake, preserving raw
 });
 
 it("reports missing columns and skipped incomplete endpoints without treating blanks as data", () => {
-  const data = importMatrix([["Nom", "Appelant", "Appelé"], ["A", "a", "b"], ["", "", ""], ["bad", "a", ""]]);
+  const data = importMatrix([
+    ["Nom", "Appelant", "Appelé"],
+    ["A", "a", "b"],
+    ["", "", ""],
+    ["bad", "a", ""],
+  ]);
   expect(data.rows).toHaveLength(1);
   expect(data.skipped).toBe(1);
   expect(data.matched).toBe(3);
@@ -25,11 +38,33 @@ it("reports missing columns and skipped incomplete endpoints without treating bl
 
 it("rejects ambiguous duplicate columns, missing endpoints and empty datasets", () => {
   expect(() => importMatrix([])).toThrow("En-têtes");
-  expect(() => importMatrix([["Appelant", "Appelé", "Appelé"], ["a", "b", "c"]])).toThrow("dupliquées");
-  expect(() => importMatrix([["Nom", "Appelant"], ["a", "b"]])).toThrow("appelé");
-  expect(() => importMatrix([["Appelant", "Appelé"], ["a", ""]])).toThrow("Aucun flux");
+  expect(() =>
+    importMatrix([
+      ["Appelant", "Appelé", "Appelé"],
+      ["a", "b", "c"],
+    ]),
+  ).toThrow("dupliquées");
+  expect(() =>
+    importMatrix([
+      ["Nom", "Appelant"],
+      ["a", "b"],
+    ]),
+  ).toThrow("appelé");
+  expect(() =>
+    importMatrix([
+      ["Appelant", "Appelé"],
+      ["a", ""],
+    ]),
+  ).toThrow("Aucun flux");
 });
 
-it.each([["0", 0], ["1 000,5", 1000.5], ["", null], ["n/a", null], ["-1", null], ["1e9", null]])(
-  "preserves missing versus numerical value %s", (value, expected) => expect(numericValue(String(value))).toBe(expected),
+it.each([
+  ["0", 0],
+  ["1 000,5", 1000.5],
+  ["", null],
+  ["n/a", null],
+  ["-1", null],
+  ["1e9", null],
+])("preserves missing versus numerical value %s", (value, expected) =>
+  expect(numericValue(String(value))).toBe(expected),
 );

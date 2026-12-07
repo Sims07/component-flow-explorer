@@ -6,10 +6,16 @@ import type { GraphScene } from "../../src/flow-exploration/ports/graph-renderer
 it("updates nodes and parallel edges incrementally without replacing retained nodes", () => {
   const core = cytoscape({ headless: true });
   const scene: GraphScene = {
-    nodes: [{ id: "a", label: "A", type: "Application" }, { id: "b", label: "B", type: "Service" }],
-    edges: [{ id: "x", source: "a", target: "b", label: "X", exchange: "asynchronous", category: "asynchronous" },
-      { id: "y", source: "a", target: "b", label: "Y", exchange: "synchronous", category: "synchronous" }],
-    layout: "cose", labels: true,
+    nodes: [
+      { id: "a", label: "A", type: "Application" },
+      { id: "b", label: "B", type: "Service" },
+    ],
+    edges: [
+      { id: "x", source: "a", target: "b", label: "X", exchange: "asynchronous", category: "asynchronous" },
+      { id: "y", source: "a", target: "b", label: "Y", exchange: "synchronous", category: "synchronous" },
+    ],
+    layout: "cose",
+    labels: true,
   };
   expect(synchronize(core, scene)).toBe(true);
   const retained = core.getElementById("n:a");

@@ -24,7 +24,14 @@ export function createScene(
       let category: string = flow.exchange;
       if (row && color === "security") category = securityCategory(row);
       else if (row && color !== "exchange") category = getValue(row, COLUMN[color]) || "Non renseigné";
-      return { id: flow.id, source: flow.source, target: flow.target, label: flow.name, exchange: flow.exchange, category };
+      return {
+        id: flow.id,
+        source: flow.source,
+        target: flow.target,
+        label: flow.name,
+        exchange: flow.exchange,
+        category,
+      };
     }),
     layout,
     labels,

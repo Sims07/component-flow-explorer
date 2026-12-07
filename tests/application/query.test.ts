@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 import { syntheticDataset } from "../../src/flow-exploration/application/example";
-import { csvExport, optionsFor, project, rankVolumes, securityCategory } from "../../src/flow-exploration/application/query";
+import {
+  csvExport,
+  optionsFor,
+  project,
+  rankVolumes,
+  securityCategory,
+} from "../../src/flow-exploration/application/query";
 import { COLUMN } from "../../src/flow-exploration/domain/opex";
 import { createScene } from "../../src/flow-exploration/ui/scene";
 
@@ -12,7 +18,9 @@ it("combines text, exact filters and a bounded graph without losing rows", () =>
   expect(project(data, { ...query, search: "portail" }).rows).toHaveLength(2);
   expect(project(data, { ...query, filters: new Map([[COLUMN.exchange, "A"]]) }).rows).toHaveLength(3);
   expect(project(data, { ...query, search: "inexistant" }).graph.components).toHaveLength(0);
-  expect(project(data, { ...query, focus: "technical:DEMO_Portail", direction: "outgoing" }).graph.components).toHaveLength(2);
+  expect(
+    project(data, { ...query, focus: "technical:DEMO_Portail", direction: "outgoing" }).graph.components,
+  ).toHaveLength(2);
   expect(project(data, { ...query, focus: "invalid" }).rows).toHaveLength(5);
   expect(optionsFor(data, COLUMN.middleware)).toContain("");
 });
@@ -20,7 +28,12 @@ it("combines text, exact filters and a bounded graph without losing rows", () =>
 it("ranks numeric values, retains zeros and classifies declared encryption", () => {
   expect(rankVolumes(data.rows, COLUMN.daily)).toHaveLength(5);
   expect(rankVolumes(data.rows, COLUMN.unit)).toEqual([]);
-  for (const [value, expected] of [["Oui", "Chiffré déclaré"], ["non", "Non chiffré déclaré"], ["TLS", "À qualifier"], ["", "Non renseigné"]]) {
+  for (const [value, expected] of [
+    ["Oui", "Chiffré déclaré"],
+    ["non", "Non chiffré déclaré"],
+    ["TLS", "À qualifier"],
+    ["", "Non renseigné"],
+  ]) {
     const values = Array.from({ length: 25 }, () => "");
     values[COLUMN.encryption] = value ?? "";
     expect(securityCategory({ id: "x", values })).toBe(expected);
@@ -29,7 +42,7 @@ it("ranks numeric values, retains zeros and classifies declared encryption", () 
 
 it("escapes quotes and formula-like fields for CSV export", () => {
   expect(csvExport([["a;b", 'a"b', "=SUM(A1)", " +1", "\tformula"]])).toBe(
-    "\ufeff\"a;b\";\"a\"\"b\";\"'=SUM(A1)\";\"' +1\";\"'\tformula\"",
+    '\ufeff"a;b";"a""b";"\'=SUM(A1)";"\' +1";"\'\tformula"',
   );
 });
 

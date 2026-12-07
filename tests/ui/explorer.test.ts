@@ -9,7 +9,9 @@ import { mountExplorer } from "../../src/flow-exploration/ui/explorer";
 let selection: (value: Selection | null) => void;
 const renderer: GraphRenderer = {
   update: vi.fn(),
-  onSelect: (callback) => { selection = callback; },
+  onSelect: (callback) => {
+    selection = callback;
+  },
   fit: vi.fn(),
   zoom: vi.fn(),
   png: vi.fn(async () => new Uint8Array([1, 2, 3])),
@@ -18,7 +20,10 @@ const importer: FileImporter = { read: vi.fn(async () => ({ dataset: syntheticDa
 const node = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const view = (name: string) => document.querySelector<HTMLButtonElement>('[data-view="' + name + '"]')!.click();
 const click = (id: string) => node<HTMLButtonElement>(id).click();
-const change = (control: HTMLSelectElement, value: string) => { control.value = value; control.dispatchEvent(new Event("change")); };
+const change = (control: HTMLSelectElement, value: string) => {
+  control.value = value;
+  control.dispatchEvent(new Event("change"));
+};
 const chooseFile = (name: string) => {
   const file = new File(["fictif"], name);
   Object.defineProperty(file, "arrayBuffer", { value: async () => new ArrayBuffer(6) });
@@ -28,7 +33,10 @@ const chooseFile = (name: string) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  document.body.innerHTML = new DOMParser().parseFromString(readFileSync("index.html", "utf8"), "text/html").body.innerHTML;
+  document.body.innerHTML = new DOMParser().parseFromString(
+    readFileSync("index.html", "utf8"),
+    "text/html",
+  ).body.innerHTML;
   mountExplorer(document, importer, renderer);
 });
 
@@ -56,7 +64,9 @@ it("navigates, filters, inspects, classifies and focuses with native controls", 
   selection({ kind: "node", id: "technical:DEMO_Dossiers" });
   expect(node("inspector").textContent).toContain("Flux entrants");
   change(node("inspector").querySelector<HTMLSelectElement>("select")!, "Application");
-  const explore = [...node("inspector").querySelectorAll("button")].find((button) => button.textContent === "Explorer les dépendances")!;
+  const explore = [...node("inspector").querySelectorAll("button")].find(
+    (button) => button.textContent === "Explorer les dépendances",
+  )!;
   explore.click();
   expect(node("focus-controls").hidden).toBe(false);
   change(node<HTMLSelectElement>("direction"), "outgoing");
@@ -85,7 +95,12 @@ it("retains the validated dataset on failure and ignores a cancelled response", 
   await vi.waitFor(() => expect(node("status").getAttribute("role")).toBe("alert"));
   expect(node("summary").textContent).toContain("5 flux");
   let resolve!: (value: Awaited<ReturnType<FileImporter["read"]>>) => void;
-  vi.mocked(importer.read).mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
+  vi.mocked(importer.read).mockImplementationOnce(
+    () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  );
   chooseFile("slow.csv");
   await vi.waitFor(() => expect(importer.read).toHaveBeenCalledTimes(3));
   click("cancel");
