@@ -1,0 +1,109 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { syntheticDataset } from "../../src/flow-exploration/application/example";
+import type { GraphRenderer, Selection } from "../../src/flow-exploration/ports/graph-renderer";
+import type { FileImporter } from "../../src/flow-exploration/ports/io";
+import { mountExplorer } from "../../src/flow-exploration/ui/explorer";
+
+let selection: (value: Selection | null) => void;
+const renderer: GraphRenderer = {
+  update: vi.fn(),
+  onSelect: (callback) => { selection = callback; },
+  fit: vi.fn(),
+  zoom: vi.fn(),
+  png: vi.fn(async () => new Uint8Array([1, 2, 3])),
+};
+const importer: FileImporter = { read: vi.fn(async () => ({ dataset: syntheticDataset(), label: "Fichier fictif" })) };
+const node = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const view = (name: string) => document.querySelector<HTMLButtonElement>('[data-view="' + name + '"]')!.click();
+const click = (id: string) => node<HTMLButtonElement>(id).click();
+const change = (control: HTMLSelectElement, value: string) => { control.value = value; control.dispatchEvent(new Event("change")); };
+const chooseFile = (name: string) => {
+  const file = new File(["fictif"], name);
+  Object.defineProperty(file, "arrayBuffer", { value: async () => new ArrayBuffer(6) });
+  Object.defineProperty(node("file"), "files", { configurable: true, value: [file] });
+  node("file").dispatchEvent(new Event("change"));
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  document.body.innerHTML = new DOMParser().parseFromString(readFileSync("index.html", "utf8"), "text/html").body.innerHTML;
+  mountExplorer(document, importer, renderer);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it("navigates, filters, inspects, classifies and focuses with native controls", () => {
+  expect(node("summary").textContent).toContain("5 flux");
+  const filters = node("filters").querySelectorAll<HTMLSelectElement>("select");
+  change(filters[0]!, "v:A");
+  expect(node("summary").textContent).toContain("3 flux");
+  change(filters[0]!, "*");
+  view("middleware");
+  view("security");
+  view("table");
+  expect(node("table").hidden).toBe(false);
+  node("table").querySelector<HTMLButtonElement>("button")!.click();
+  expect(node("inspector").textContent).toContain("CF Référencé");
+  view("volume");
+  change(node("table").querySelector<HTMLSelectElement>("select")!, "19");
+  expect(node("table").textContent).toContain("0/5");
+  view("global");
+  selection({ kind: "node", id: "technical:DEMO_Dossiers" });
+  expect(node("inspector").textContent).toContain("Flux entrants");
+  change(node("inspector").querySelector<HTMLSelectElement>("select")!, "Application");
+  const explore = [...node("inspector").querySelectorAll("button")].find((button) => button.textContent === "Explorer les dépendances")!;
+  explore.click();
+  expect(node("focus-controls").hidden).toBe(false);
+  change(node<HTMLSelectElement>("direction"), "outgoing");
+  change(node<HTMLSelectElement>("depth"), "2");
+  selection(null);
+  selection({ kind: "node", id: "missing" });
+  selection({ kind: "flow", id: "missing" });
+  selection(null);
+  click("toggle-inspector");
+  expect(node("inspector").hidden).toBe(true);
+  click("toggle-inspector");
+  click("fit");
+  click("zoom-in");
+  click("zoom-out");
+  expect(renderer.zoom).toHaveBeenCalledWith(1.25);
+  click("reset");
+  expect(node("summary").textContent).toContain("5 flux");
+});
+
+it("retains the validated dataset on failure and ignores a cancelled response", async () => {
+  chooseFile("ok.csv");
+  await vi.waitFor(() => expect(node("status").textContent).toContain("Fichier fictif"));
+  expect(node<HTMLButtonElement>("cancel").disabled).toBe(true);
+  vi.mocked(importer.read).mockRejectedValueOnce(new Error("format"));
+  chooseFile("invalid.csv");
+  await vi.waitFor(() => expect(node("status").getAttribute("role")).toBe("alert"));
+  expect(node("summary").textContent).toContain("5 flux");
+  let resolve!: (value: Awaited<ReturnType<FileImporter["read"]>>) => void;
+  vi.mocked(importer.read).mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
+  chooseFile("slow.csv");
+  await vi.waitFor(() => expect(importer.read).toHaveBeenCalledTimes(3));
+  click("cancel");
+  resolve({ dataset: syntheticDataset(), label: "Résultat tardif" });
+  await Promise.resolve();
+  expect(node("status").textContent).toContain("annulé");
+  expect(node("status").textContent).not.toContain("tardif");
+  click("demo");
+  expect(node("status").textContent).toContain("Données fictives");
+});
+
+it("exports CSV and PNG and surfaces a PNG error", async () => {
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:fictif"), revokeObjectURL: vi.fn() }));
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+  click("csv");
+  click("png");
+  await vi.waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(2));
+  vi.mocked(renderer.png).mockRejectedValueOnce(new Error("png"));
+  click("png");
+  await vi.waitFor(() => expect(node("status").textContent).toContain("Export PNG impossible"));
+});

@@ -22,7 +22,13 @@ jobs:
           cache: npm
       - run: npm install --global npm@10.9.2
       - run: npm ci
-      - run: npm run format:check
+      - name: Check formatting (diff on failure)
+        run: |
+          if ! npm run format:check; then
+            npm run format
+            git diff --no-color
+            exit 1
+          fi
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run check:test-discovery

@@ -32,7 +32,10 @@ export function synchronize(core: Core, scene: GraphScene): boolean {
     core.elements().filter((element) => !next.has(element.id())).remove();
     for (const [id, definition] of next) {
       const current = core.getElementById(id);
-      if (current.length) current.data(definition.data);
+      if (current.length && current.isEdge() && (current.source().id() !== definition.data.source || current.target().id() !== definition.data.target)) {
+        current.remove();
+        core.add(definition);
+      } else if (current.length) current.data(definition.data);
       else {
         core.add(definition);
         if (definition.group === "nodes") added = true;
