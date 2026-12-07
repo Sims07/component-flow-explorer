@@ -95,8 +95,18 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     const add = (name: string, value: string) => detail.append(element("dt", name), element("dd", value || "—"));
     const group = topology?.groups.find((item) => item.id === next.id);
     if (group && next.kind === "node") {
-      inspector.append(element("h3", group.label), element("p", group.members.length + " composants · groupe topologique indicatif"));
-      inspector.append(action("Ouvrir le groupe", () => { groupId = group.id; selection = null; render(); showSelection(null); }));
+      inspector.append(
+        element("h3", group.label),
+        element("p", group.members.length + " composants · groupe topologique indicatif"),
+      );
+      inspector.append(
+        action("Ouvrir le groupe", () => {
+          groupId = group.id;
+          selection = null;
+          render();
+          showSelection(null);
+        }),
+      );
       for (const id of group.members) {
         const node = dataset.graph.components.find((item) => item.id === id);
         inspector.append(action(node?.name || node?.technicalName || id, () => focusOn(id)));
@@ -109,7 +119,10 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       for (const flow of aggregate.flows.slice(0, 100)) {
         inspector.append(action(flow.name || flow.id, () => showSelection({ kind: "flow", id: flow.id })));
       }
-      if (aggregate.flows.length > 100) inspector.append(element("p", "100 premiers flux ; utiliser les filtres ou le tableau détaillé pour les autres."));
+      if (aggregate.flows.length > 100)
+        inspector.append(
+          element("p", "100 premiers flux ; utiliser les filtres ou le tableau détaillé pour les autres."),
+        );
       return;
     }
     if (next.kind === "flow") {
@@ -271,25 +284,61 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     get("focus-controls").hidden = view !== "impact";
     const groupControls = get("group-controls");
     groupControls.hidden = view !== "groups";
+    const overview = view === "groups" && !topology?.groups.some((group) => group.id === groupId);
+    layout.disabled = overview;
+    color.disabled = overview;
+    labels.disabled = overview;
     if (view === "groups" && topology) {
       const select = element("select");
       select.append(option("", "Tous les groupes"));
-      for (const group of topology.groups) select.append(option(group.id, group.label + " (" + group.members.length + ")"));
+      for (const group of topology.groups)
+        select.append(option(group.id, group.label + " (" + group.members.length + ")"));
       const active = topology.groups.find((group) => group.id === groupId);
       groupId = active?.id ?? "";
       select.value = groupId;
-      select.onchange = () => { groupId = select.value; selection = null; render(); showSelection(null); };
-      groupControls.replaceChildren(field("Niveau de cartographie", select), element("p", topology.groups.length + " groupes · " + topology.edges.length + " liaisons agrégées. Groupes indicatifs, non métier."));
-      get("legend").textContent = active ? "Détail des flux internes au groupe ; revenir aux groupes pour les échanges externes." : "Chaque liaison agrège les flux orientés entre groupes, y compris les flux internes en boucle.";
-      renderer.update(active ? createScene({ ...projection, graph: groupGraph(projection.graph, active) }, types, color.value as ColorMode, layout.value as GraphScene["layout"], labels.checked) : aggregateScene(topology, "circle", true));
+      select.onchange = () => {
+        groupId = select.value;
+        selection = null;
+        render();
+        showSelection(null);
+      };
+      groupControls.replaceChildren(
+        field("Niveau de cartographie", select),
+        element(
+          "p",
+          topology.groups.length +
+            " groupes · " +
+            topology.edges.length +
+            " liaisons agrégées. Groupes indicatifs, non métier.",
+        ),
+      );
+      get("legend").textContent = active
+        ? "Détail des flux internes au groupe ; revenir aux groupes pour les échanges externes."
+        : "Chaque liaison agrège les flux orientés entre groupes, y compris les flux internes en boucle.";
+      renderer.update(
+        active
+          ? createScene(
+              { ...projection, graph: groupGraph(projection.graph, active) },
+              types,
+              color.value as ColorMode,
+              layout.value as GraphScene["layout"],
+              labels.checked,
+            )
+          : aggregateScene(topology, "circle", true),
+      );
     } else if (view === "dsm" && topology) {
-      renderMatrix(table, projection.graph, topology, matrix, (next) => { matrix = next; render(); });
+      renderMatrix(table, projection.graph, topology, matrix, (next) => {
+        matrix = next;
+        render();
+      });
     } else if (view === "metrics" && topology) {
       renderMetrics(table, projection.graph, topology, focusOn);
     } else if (tabular) renderTable();
     else {
       get("legend").textContent = "Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.";
-      renderer.update(createScene(projection, types, color.value as ColorMode, layout.value as GraphScene["layout"], labels.checked));
+      renderer.update(
+        createScene(projection, types, color.value as ColorMode, layout.value as GraphScene["layout"], labels.checked),
+      );
     }
     if (selection) showSelection(selection);
   }
