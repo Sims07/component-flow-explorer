@@ -42,6 +42,7 @@ main {
 #workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(220px, 24%);
+  align-items: start;
   gap: var(--ds-space);
   min-height: 65vh;
 }

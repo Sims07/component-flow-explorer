@@ -294,8 +294,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       segment.style.flexGrow = String(counts[index] ?? 0);
     }
     const description = counts.map(percent);
-    const distributionLabel =
-      `Synchrones : ${description[0]} % · Asynchrones : ${description[1]} % · Autres : ${description[2]} %`;
+    const distributionLabel = `Synchrones : ${description[0]} % · Asynchrones : ${description[1]} % · Autres : ${description[2]} %`;
     distribution.setAttribute("aria-label", distributionLabel);
     distribution.title = distributionLabel;
     const advanced = view === "groups" || view === "dsm" || view === "metrics";

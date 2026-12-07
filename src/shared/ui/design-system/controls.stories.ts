@@ -85,7 +85,11 @@ export const CompactToolbar = {
     filters.setAttribute("aria-expanded", "true");
     const reset = action("Réinitialiser", () => undefined);
     reset.className = "ds-quiet";
-    toolbar.append(filters, reset, action("Cadrer", () => undefined));
+    toolbar.append(
+      filters,
+      reset,
+      action("Cadrer", () => undefined),
+    );
     return toolbar;
   },
 };
