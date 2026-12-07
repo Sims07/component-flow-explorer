@@ -168,7 +168,7 @@ it("explores aggregated groups, DSM and cycles through native controls", () => {
   expect(node("table").querySelectorAll("tbody tr")).toHaveLength(5);
   view("metrics");
   expect(node("table").textContent).toContain("1 ensembles fortement connexes");
-  node("table").querySelector("tbody button")!.click();
+  node("table").querySelector<HTMLButtonElement>("tbody button")!.click();
   expect(node("focus-controls").hidden).toBe(false);
 });
 
