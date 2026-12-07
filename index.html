@@ -10,7 +10,10 @@
   <body>
     <header>
       <div class="ds-toolbar">
-        <div><h1>Component Flow Explorer</h1><p>Traitement local · données en mémoire · v0.2.0</p></div>
+        <div>
+          <h1>Component Flow Explorer</h1>
+          <p>Traitement local · données en mémoire · v0.2.0</p>
+        </div>
         <div class="ds-toolbar">
           <label class="ds-field">Importer CSV / Excel<input id="file" type="file" accept=".csv,.xlsx" /></label>
           <button id="cancel" type="button" disabled>Annuler l’import</button>
@@ -30,22 +33,53 @@
         <button data-view="table" aria-pressed="false">Flux détaillés</button>
       </div>
       <div class="ds-toolbar">
-        <label class="ds-field">Recherche<input id="search" type="search" placeholder="Composant, protocole, flux…" /></label>
+        <label class="ds-field"
+          >Recherche<input id="search" type="search" placeholder="Composant, protocole, flux…"
+        /></label>
         <button id="reset" type="button">Réinitialiser les filtres</button>
         <button id="toggle-inspector" type="button" aria-expanded="true">Inspecteur</button>
         <button id="csv" type="button">Exporter CSV filtré</button>
       </div>
-      <details class="ds-panel" id="details"><summary>Filtres avancés</summary><div id="filters"></div></details>
+      <details class="ds-panel" id="details">
+        <summary>Filtres avancés</summary>
+        <div id="filters"></div>
+      </details>
       <div id="focus-controls" class="ds-toolbar" hidden>
         <label class="ds-field">Composant de référence<select id="focus"></select></label>
-        <label class="ds-field">Sens<select id="direction"><option value="both">Tous</option><option value="incoming">Entrants</option><option value="outgoing">Sortants</option></select></label>
-        <label class="ds-field">Profondeur<select id="depth"><option>1</option><option>2</option><option>3</option></select></label>
+        <label class="ds-field"
+          >Sens<select id="direction">
+            <option value="both">Tous</option>
+            <option value="incoming">Entrants</option>
+            <option value="outgoing">Sortants</option>
+          </select></label
+        >
+        <label class="ds-field"
+          >Profondeur<select id="depth">
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+          </select></label
+        >
       </div>
       <div id="workspace">
         <section class="ds-panel" aria-label="Cartographie et données">
           <div class="ds-toolbar" id="graph-tools">
-            <label class="ds-field">Disposition<select id="layout"><option value="cose">Force dirigée</option><option value="breadthfirst">Hiérarchique</option><option value="circle">Cercle</option></select></label>
-            <label class="ds-field">Couleur<select id="color"><option value="exchange">Échange</option><option value="protocol">Protocole</option><option value="middleware">Middleware</option><option value="security">Chiffrement</option><option value="state">État</option></select></label>
+            <label class="ds-field"
+              >Disposition<select id="layout">
+                <option value="cose">Force dirigée</option>
+                <option value="breadthfirst">Hiérarchique</option>
+                <option value="circle">Cercle</option>
+              </select></label
+            >
+            <label class="ds-field"
+              >Couleur<select id="color">
+                <option value="exchange">Échange</option>
+                <option value="protocol">Protocole</option>
+                <option value="middleware">Middleware</option>
+                <option value="security">Chiffrement</option>
+                <option value="state">État</option>
+              </select></label
+            >
             <label><input id="labels" type="checkbox" /> Noms des flux</label>
             <button id="fit" type="button">Cadrer</button>
             <button id="zoom-in" type="button" aria-label="Agrandir">+</button>

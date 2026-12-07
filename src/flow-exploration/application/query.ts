@@ -27,7 +27,8 @@ export function project(dataset: Dataset, query: Query): Projection {
   const ids = new Set(rows.map((row) => row.id));
   const flows = dataset.graph.flows.filter((flow) => ids.has(flow.id));
   const endpoints = new Set(flows.flatMap((flow) => [flow.source, flow.target]));
-  if (query.focus && dataset.graph.components.some((component) => component.id === query.focus)) endpoints.add(query.focus);
+  if (query.focus && dataset.graph.components.some((component) => component.id === query.focus))
+    endpoints.add(query.focus);
   let graph = { components: dataset.graph.components.filter((component) => endpoints.has(component.id)), flows };
   if (query.focus && endpoints.has(query.focus)) {
     const local = neighborhood(graph, query.focus, query.depth, query.direction);
@@ -58,10 +59,17 @@ export function securityCategory(row: ImportedRow): string {
 }
 
 export function csvExport(rows: readonly (readonly string[])[]): string {
-  return "\ufeff" + rows
-    .map((row) => row.map((value) => {
-      const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;
-      return '"' + safe.replaceAll('"', '""') + '"';
-    }).join(";"))
-    .join("\r\n");
+  return (
+    "\ufeff" +
+    rows
+      .map((row) =>
+        row
+          .map((value) => {
+            const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;
+            return '"' + safe.replaceAll('"', '""') + '"';
+          })
+          .join(";"),
+      )
+      .join("\r\n")
+  );
 }

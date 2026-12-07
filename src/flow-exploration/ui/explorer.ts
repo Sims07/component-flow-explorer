@@ -10,9 +10,30 @@ import { action, element, field, option, status } from "../../shared/ui/design-s
 import { createScene } from "./scene";
 import type { ColorMode } from "./scene";
 
-const FILTERS = [COLUMN.exchange, COLUMN.protocol, COLUMN.middleware, COLUMN.state, COLUMN.contract,
-  COLUMN.transaction, COLUMN.encryption, COLUMN.access, COLUMN.signature, COLUMN.security, COLUMN.format, COLUMN.cf];
-const TYPES = ["Non classé", "Application", "API / service", "Base de données", "Middleware", "Système externe", "Batch / traitement", "Autre"];
+const FILTERS = [
+  COLUMN.exchange,
+  COLUMN.protocol,
+  COLUMN.middleware,
+  COLUMN.state,
+  COLUMN.contract,
+  COLUMN.transaction,
+  COLUMN.encryption,
+  COLUMN.access,
+  COLUMN.signature,
+  COLUMN.security,
+  COLUMN.format,
+  COLUMN.cf,
+];
+const TYPES = [
+  "Non classé",
+  "Application",
+  "API / service",
+  "Base de données",
+  "Middleware",
+  "Système externe",
+  "Batch / traitement",
+  "Autre",
+];
 const VOLUME = [COLUMN.daily, COLUMN.unit, COLUMN.files, COLUMN.records, COLUMN.message];
 type View = "global" | "impact" | "middleware" | "security" | "volume" | "table";
 
@@ -58,7 +79,9 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     selection = next;
     inspector.replaceChildren(element("h2", "Inspecteur"));
     if (!next) {
-      inspector.append(element("p", "Sélectionner un composant ou un flux ; les flux sont aussi accessibles dans le tableau."));
+      inspector.append(
+        element("p", "Sélectionner un composant ou un flux ; les flux sont aussi accessibles dans le tableau."),
+      );
       return;
     }
     const detail = element("dl");
@@ -83,12 +106,24 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     const classification = element("select");
     for (const type of TYPES) classification.append(option(type, type));
     classification.value = types.get(node.id) ?? "Non classé";
-    classification.onchange = () => { types.set(node.id, classification.value); render(); };
+    classification.onchange = () => {
+      types.set(node.id, classification.value);
+      render();
+    };
     inspector.append(field("Type de composant (session)", classification));
-    inspector.append(action("Explorer les dépendances", () => { focus.value = node.id; switchView("impact"); }));
-    for (const [name, flows] of [["Entrants", ins], ["Sortants", outs]] as const) {
+    inspector.append(
+      action("Explorer les dépendances", () => {
+        focus.value = node.id;
+        switchView("impact");
+      }),
+    );
+    for (const [name, flows] of [
+      ["Entrants", ins],
+      ["Sortants", outs],
+    ] as const) {
       inspector.append(element("h3", name + " · " + flows.length));
-      for (const flow of flows) inspector.append(action(flow.name || flow.id, () => showSelection({ kind: "flow", id: flow.id })));
+      for (const flow of flows)
+        inspector.append(action(flow.name || flow.id, () => showSelection({ kind: "flow", id: flow.id })));
     }
   }
 
@@ -106,7 +141,9 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       filterBox.append(field(HEADERS[column], select));
     }
     focus.replaceChildren(option("", "Choisir un composant"));
-    for (const node of [...dataset.graph.components].sort((a, b) => (a.name || a.technicalName).localeCompare(b.name || b.technicalName, "fr"))) {
+    for (const node of [...dataset.graph.components].sort((a, b) =>
+      (a.name || a.technicalName).localeCompare(b.name || b.technicalName, "fr"),
+    )) {
       focus.append(option(node.id, node.name || node.technicalName));
     }
   }
@@ -121,10 +158,18 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       const select = element("select");
       for (const column of VOLUME) select.append(option(String(column), HEADERS[column]));
       select.value = String(metric);
-      select.onchange = () => { metric = Number(select.value); renderTable(); };
+      select.onchange = () => {
+        metric = Number(select.value);
+        renderTable();
+      };
       table.append(field("Métrique de volumétrie", select));
       const ranked = rankVolumes(projection.rows, metric);
-      table.append(element("p", ranked.length + "/" + projection.rows.length + " flux renseignés. Les maxima ne sont pas un trafic réel."));
+      table.append(
+        element(
+          "p",
+          ranked.length + "/" + projection.rows.length + " flux renseignés. Les maxima ne sont pas un trafic réel.",
+        ),
+      );
       const list = element("ol");
       for (const item of ranked.slice(0, 100)) {
         const li = element("li");
@@ -136,7 +181,16 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     }
     const result = element("table");
     const head = element("thead");
-    const columns = [COLUMN.name, COLUMN.caller, COLUMN.callee, COLUMN.exchange, COLUMN.protocol, COLUMN.middleware, COLUMN.state, COLUMN.security];
+    const columns = [
+      COLUMN.name,
+      COLUMN.caller,
+      COLUMN.callee,
+      COLUMN.exchange,
+      COLUMN.protocol,
+      COLUMN.middleware,
+      COLUMN.state,
+      COLUMN.security,
+    ];
     const title = element("tr");
     for (const column of columns) title.append(element("th", HEADERS[column]));
     head.append(title);
@@ -157,12 +211,24 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
 
   function render() {
     projection = project(dataset, {
-      search: search.value, filters, focus: view === "impact" ? focus.value : "",
-      depth: Number(depth.value), direction: direction.value as Direction,
+      search: search.value,
+      filters,
+      focus: view === "impact" ? focus.value : "",
+      depth: Number(depth.value),
+      direction: direction.value as Direction,
     });
     const summary = summarize(projection.graph);
-    get("summary").textContent = summary.components + " composants · " + summary.flows + " flux · " +
-      summary.synchronous + " synchrones · " + summary.asynchronous + " asynchrones · " + summary.unknown + " non renseignés/autres";
+    get("summary").textContent =
+      summary.components +
+      " composants · " +
+      summary.flows +
+      " flux · " +
+      summary.synchronous +
+      " synchrones · " +
+      summary.asynchronous +
+      " asynchrones · " +
+      summary.unknown +
+      " non renseignés/autres";
     const tabular = view === "volume" || view === "table";
     table.hidden = !tabular;
     graphElement.hidden = tabular;
@@ -170,7 +236,10 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     get("legend").hidden = tabular;
     get("focus-controls").hidden = view !== "impact";
     if (tabular) renderTable();
-    else renderer.update(createScene(projection, types, color.value as ColorMode, layout.value as GraphScene["layout"], labels.checked));
+    else
+      renderer.update(
+        createScene(projection, types, color.value as ColorMode, layout.value as GraphScene["layout"], labels.checked),
+      );
     if (selection) showSelection(selection);
   }
 
@@ -190,8 +259,16 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     search.value = "";
     selection = null;
     buildFilters();
-    status(info, label + " · " + next.matched + "/25 colonnes reconnues · " + next.skipped + " lignes ignorées" +
-      (next.missing.length ? " · Absentes : " + next.missing.join(", ") : ""));
+    status(
+      info,
+      label +
+        " · " +
+        next.matched +
+        "/25 colonnes reconnues · " +
+        next.skipped +
+        " lignes ignorées" +
+        (next.missing.length ? " · Absentes : " + next.missing.join(", ") : ""),
+    );
     render();
     showSelection(null);
   }
@@ -210,20 +287,48 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       const result = await importer.read(selected.name, await selected.arrayBuffer());
       if (ticket === serial) replace(result.dataset, result.label);
     } catch (error) {
-      if (ticket === serial) status(info, "Import impossible : " + (error instanceof Error ? error.message : "format invalide") + " · Jeu précédent conservé.", true);
+      if (ticket === serial)
+        status(
+          info,
+          "Import impossible : " +
+            (error instanceof Error ? error.message : "format invalide") +
+            " · Jeu précédent conservé.",
+          true,
+        );
     } finally {
-      if (ticket === serial) { busy(false); file.value = ""; }
+      if (ticket === serial) {
+        busy(false);
+        file.value = "";
+      }
     }
   }
 
   renderer.onSelect(showSelection);
-  for (const button of doc.querySelectorAll<HTMLButtonElement>("[data-view]")) button.onclick = () => switchView(button.dataset.view as View);
+  for (const button of doc.querySelectorAll<HTMLButtonElement>("[data-view]"))
+    button.onclick = () => switchView(button.dataset.view as View);
   for (const control of [focus, direction, depth, layout, color, labels]) control.onchange = render;
   search.oninput = render;
-  file.onchange = () => { const selected = file.files?.[0]; if (selected) void importFile(selected); };
-  cancel.onclick = () => { serial++; busy(false); file.value = ""; status(info, "Import annulé · Jeu précédent conservé."); };
-  get("demo").onclick = () => { serial++; busy(false); replace(syntheticDataset(), "Données fictives"); };
-  get("reset").onclick = () => { filters.clear(); search.value = ""; buildFilters(); render(); };
+  file.onchange = () => {
+    const selected = file.files?.[0];
+    if (selected) void importFile(selected);
+  };
+  cancel.onclick = () => {
+    serial++;
+    busy(false);
+    file.value = "";
+    status(info, "Import annulé · Jeu précédent conservé.");
+  };
+  get("demo").onclick = () => {
+    serial++;
+    busy(false);
+    replace(syntheticDataset(), "Données fictives");
+  };
+  get("reset").onclick = () => {
+    filters.clear();
+    search.value = "";
+    buildFilters();
+    render();
+  };
   get("toggle-inspector").onclick = () => {
     inspector.hidden = !inspector.hidden;
     get("toggle-inspector").setAttribute("aria-expanded", String(!inspector.hidden));
@@ -233,7 +338,11 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   get("fit").onclick = () => renderer.fit();
   get("zoom-in").onclick = () => renderer.zoom(1.25);
   get("zoom-out").onclick = () => renderer.zoom(0.8);
-  get("csv").onclick = () => save("flux-filtres.csv", new Blob([csvExport([HEADERS, ...projection.rows.map((row) => row.values)])], { type: "text/csv;charset=utf-8" }));
+  get("csv").onclick = () =>
+    save(
+      "flux-filtres.csv",
+      new Blob([csvExport([HEADERS, ...projection.rows.map((row) => row.values)])], { type: "text/csv;charset=utf-8" }),
+    );
   get("png").onclick = async () => {
     try {
       const bytes = await renderer.png();

@@ -20,10 +20,12 @@ export function parseCsv(text: string): string[][] {
   const declared = text.match(/^sep=(.)\r?\n/i);
   const input = declared ? text.slice(declared[0].length) : text;
   const delimiters = declared ? [declared[1] ?? ";"] : [";", ",", "\t", "|"];
-  const candidates = delimiters.map((delimiter) => {
-    const result = Papa.parse<string[]>(input, { delimiter, skipEmptyLines: "greedy" });
-    return { result, score: findHeader(result.data).matched };
-  }).sort((a, b) => b.score - a.score);
+  const candidates = delimiters
+    .map((delimiter) => {
+      const result = Papa.parse<string[]>(input, { delimiter, skipEmptyLines: "greedy" });
+      return { result, score: findHeader(result.data).matched };
+    })
+    .sort((a, b) => b.score - a.score);
   const best = candidates[0];
   if (!best || !best.score || best.result.errors.length) throw new Error("CSV invalide ou en-têtes non reconnus.");
   return best.result.data;
@@ -49,7 +51,8 @@ export function validateWorkbook(bytes: ArrayBuffer): void {
     if (view.getUint16(offset + 8, true) & 1) throw new Error("Archive XLSX chiffrée.");
     total += view.getUint32(offset + 24, true);
     if (total > 200_000_000) throw new Error("Archive XLSX décompressée trop volumineuse.");
-    offset += 46 + view.getUint16(offset + 28, true) + view.getUint16(offset + 30, true) + view.getUint16(offset + 32, true);
+    offset +=
+      46 + view.getUint16(offset + 28, true) + view.getUint16(offset + 30, true) + view.getUint16(offset + 32, true);
   }
   if (offset > end) throw new Error("Archive XLSX invalide.");
 }
@@ -62,10 +65,14 @@ export function createFileImporter(): FileImporter {
       if (!/\.xlsx$/i.test(name)) throw new Error("Format non pris en charge : choisir CSV ou XLSX.");
       validateWorkbook(bytes);
       const sheets = await readExcelFile(new Blob([bytes]), { worker: false, trim: false });
-      const candidates = sheets.map((sheet) => {
-        const matrix = sheet.data.map((row) => row.map((cell) => cell instanceof Date ? cell.toISOString() : String(cell ?? "")));
-        return { label: name + " / " + sheet.sheet, matrix, score: findHeader(matrix).matched };
-      }).sort((a, b) => b.score - a.score);
+      const candidates = sheets
+        .map((sheet) => {
+          const matrix = sheet.data.map((row) =>
+            row.map((cell) => (cell instanceof Date ? cell.toISOString() : String(cell ?? ""))),
+          );
+          return { label: name + " / " + sheet.sheet, matrix, score: findHeader(matrix).matched };
+        })
+        .sort((a, b) => b.score - a.score);
       const best = candidates[0];
       if (!best) throw new Error("Aucune feuille Excel lisible.");
       return { dataset: importMatrix(best.matrix), label: best.label };

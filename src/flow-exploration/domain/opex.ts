@@ -110,7 +110,10 @@ export function importMatrix(matrix: readonly (readonly string[])[]): Dataset {
   const recognized = header.map(headerKey).filter((key) => keys.includes(key));
   if (new Set(recognized).size !== recognized.length) throw new Error("Colonnes OPEX dupliquées.");
   const present = (column: number) => (columns[column] ?? -1) >= 0;
-  if ((!present(COLUMN.caller) && !present(COLUMN.callerTech)) || (!present(COLUMN.callee) && !present(COLUMN.calleeTech))) {
+  if (
+    (!present(COLUMN.caller) && !present(COLUMN.callerTech)) ||
+    (!present(COLUMN.callee) && !present(COLUMN.calleeTech))
+  ) {
     throw new Error("Colonnes appelant ou appelé manquantes.");
   }
   const rows: ImportedRow[] = [];
@@ -145,7 +148,10 @@ export function getValue(row: ImportedRow, column: number): string {
 }
 
 export function numericValue(value: string): number | null {
-  const normalized = value.trim().replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
+  const normalized = value
+    .trim()
+    .replace(/[\s\u00a0\u202f]/g, "")
+    .replace(",", ".");
   if (!normalized || !/^\d+(\.\d+)?$/.test(normalized)) return null;
   const number = Number(normalized);
   return Number.isFinite(number) ? number : null;

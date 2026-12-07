@@ -1,19 +1,68 @@
-header { padding: 0.8rem 1rem; background: var(--ds-surface); border-bottom: 1px solid var(--ds-border); }
-header h1 { margin: 0; }
-header .ds-toolbar { justify-content: space-between; }
-main { padding: var(--ds-space); display: grid; gap: var(--ds-space); }
-#summary { font-weight: 600; }
-#workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 23%); gap: var(--ds-space); min-height: 65vh; }
-#filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.5rem; }
-#graph { height: min(68vh, 760px); min-height: 400px; }
-#table, #inspector { overflow: auto; max-height: 70vh; }
-#inspector button { text-align: left; max-width: 100%; overflow-wrap: anywhere; }
-#legend { color: var(--ds-muted); margin: 0.4rem 0; }
-#file { max-width: 100%; }
-#focus { max-width: 260px; }
-#details { max-width: 100%; }
+header {
+  padding: 0.8rem 1rem;
+  background: var(--ds-surface);
+  border-bottom: 1px solid var(--ds-border);
+}
+header h1 {
+  margin: 0;
+}
+header .ds-toolbar {
+  justify-content: space-between;
+}
+main {
+  padding: var(--ds-space);
+  display: grid;
+  gap: var(--ds-space);
+}
+#summary {
+  font-weight: 600;
+}
+#workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 23%);
+  gap: var(--ds-space);
+  min-height: 65vh;
+}
+#filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.5rem;
+}
+#graph {
+  height: min(68vh, 760px);
+  min-height: 400px;
+}
+#table,
+#inspector {
+  overflow: auto;
+  max-height: 70vh;
+}
+#inspector button {
+  text-align: left;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#legend {
+  color: var(--ds-muted);
+  margin: 0.4rem 0;
+}
+#file {
+  max-width: 100%;
+}
+#focus {
+  max-width: 260px;
+}
+#details {
+  max-width: 100%;
+}
 @media (max-width: 820px) {
-  #workspace { grid-template-columns: 1fr; }
-  #graph { min-height: 320px; }
-  #inspector { max-height: none; }
+  #workspace {
+    grid-template-columns: 1fr;
+  }
+  #graph {
+    min-height: 320px;
+  }
+  #inspector {
+    max-height: none;
+  }
 }

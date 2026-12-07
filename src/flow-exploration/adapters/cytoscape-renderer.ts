@@ -15,24 +15,37 @@ export function categoryColor(category: string): string {
 
 export function synchronize(core: Core, scene: GraphScene): boolean {
   const next = new Map<string, ElementDefinition>();
-  for (const node of scene.nodes) next.set("n:" + node.id, {
-    group: "nodes",
-    data: { id: "n:" + node.id, key: node.id, label: node.label, color: categoryColor(node.type) },
-  });
-  for (const edge of scene.edges) next.set("e:" + edge.id, {
-    group: "edges",
-    data: {
-      id: "e:" + edge.id, key: edge.id, source: "n:" + edge.source, target: "n:" + edge.target,
-      label: scene.labels ? edge.label : "", color: categoryColor(edge.category),
-      line: edge.exchange === "asynchronous" ? "dashed" : "solid",
-    },
-  });
+  for (const node of scene.nodes)
+    next.set("n:" + node.id, {
+      group: "nodes",
+      data: { id: "n:" + node.id, key: node.id, label: node.label, color: categoryColor(node.type) },
+    });
+  for (const edge of scene.edges)
+    next.set("e:" + edge.id, {
+      group: "edges",
+      data: {
+        id: "e:" + edge.id,
+        key: edge.id,
+        source: "n:" + edge.source,
+        target: "n:" + edge.target,
+        label: scene.labels ? edge.label : "",
+        color: categoryColor(edge.category),
+        line: edge.exchange === "asynchronous" ? "dashed" : "solid",
+      },
+    });
   let added = false;
   core.batch(() => {
-    core.elements().filter((element) => !next.has(element.id())).remove();
+    core
+      .elements()
+      .filter((element) => !next.has(element.id()))
+      .remove();
     for (const [id, definition] of next) {
       const current = core.getElementById(id);
-      if (current.length && current.isEdge() && (current.source().id() !== definition.data.source || current.target().id() !== definition.data.target)) {
+      if (
+        current.length &&
+        current.isEdge() &&
+        (current.source().id() !== definition.data.source || current.target().id() !== definition.data.target)
+      ) {
         current.remove();
         core.add(definition);
       } else if (current.length) current.data(definition.data);
@@ -52,25 +65,51 @@ export function createCytoscapeRenderer(container: HTMLElement): GraphRenderer {
     minZoom: 0.03,
     maxZoom: 4,
     style: [
-      { selector: "node", style: {
-        label: "data(label)", "background-color": "data(color)", shape: "round-rectangle",
-        width: 100, height: 36, color: "#ffffff", "font-size": 10,
-        "text-wrap": "ellipsis", "text-max-width": "92px", "text-valign": "center", "text-halign": "center",
-      } },
-      { selector: "edge", style: {
-        label: "data(label)", width: 1.5, "line-color": "data(color)", "target-arrow-color": "data(color)",
-        "target-arrow-shape": "triangle", "line-style": "data(line)", "curve-style": "bezier",
-        "font-size": 9, "text-background-color": "#ffffff", "text-background-opacity": 0.85,
-      } },
+      {
+        selector: "node",
+        style: {
+          label: "data(label)",
+          "background-color": "data(color)",
+          shape: "round-rectangle",
+          width: 100,
+          height: 36,
+          color: "#ffffff",
+          "font-size": 10,
+          "text-wrap": "ellipsis",
+          "text-max-width": "92px",
+          "text-valign": "center",
+          "text-halign": "center",
+        },
+      },
+      {
+        selector: "edge",
+        style: {
+          label: "data(label)",
+          width: 1.5,
+          "line-color": "data(color)",
+          "target-arrow-color": "data(color)",
+          "target-arrow-shape": "triangle",
+          "line-style": "data(line)",
+          "curve-style": "bezier",
+          "font-size": 9,
+          "text-background-color": "#ffffff",
+          "text-background-opacity": 0.85,
+        },
+      },
       { selector: ":selected", style: { "overlay-color": "#24476c", "overlay-opacity": 0.2, "overlay-padding": 5 } },
     ],
   });
   let lastLayout = "";
   let select: (selection: Selection | null) => void = () => undefined;
-  core.on("tap", "node, edge", (event) => select({
-    kind: event.target.isNode() ? "node" : "flow", id: String(event.target.data("key")),
-  }));
-  core.on("tap", (event) => { if (event.target === core) select(null); });
+  core.on("tap", "node, edge", (event) =>
+    select({
+      kind: event.target.isNode() ? "node" : "flow",
+      id: String(event.target.data("key")),
+    }),
+  );
+  core.on("tap", (event) => {
+    if (event.target === core) select(null);
+  });
   return {
     update(scene) {
       core.resize();
@@ -80,8 +119,13 @@ export function createCytoscapeRenderer(container: HTMLElement): GraphRenderer {
       }
       lastLayout = scene.layout;
     },
-    onSelect(callback) { select = callback; },
-    fit() { core.resize(); core.fit(undefined, 25); },
+    onSelect(callback) {
+      select = callback;
+    },
+    fit() {
+      core.resize();
+      core.fit(undefined, 25);
+    },
     zoom(factor) {
       const level = Math.min(4, Math.max(0.03, core.zoom() * factor));
       core.zoom({ level, renderedPosition: { x: core.width() / 2, y: core.height() / 2 } });

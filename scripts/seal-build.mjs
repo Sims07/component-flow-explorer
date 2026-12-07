@@ -17,4 +17,7 @@ const policy = [
   "base-uri 'none'",
   "form-action 'none'",
 ].join("; ");
-writeFileSync(filename, html.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '">'));
+writeFileSync(
+  filename,
+  html.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '">'),
+);
