@@ -5,6 +5,7 @@ import { syntheticDataset } from "../../src/flow-exploration/application/example
 import type { GraphRenderer, Selection } from "../../src/flow-exploration/ports/graph-renderer";
 import type { FileImporter } from "../../src/flow-exploration/ports/io";
 import { mountExplorer } from "../../src/flow-exploration/ui/explorer";
+import { sortableTable } from "../../src/shared/ui/design-system/controls";
 
 let selection: (value: Selection | null) => void;
 const renderer: GraphRenderer = {
@@ -194,4 +195,29 @@ it("sorts metrics numerically and alphabetically, independently of cycle sorting
   expect(cycleHeaders[0]!.getAttribute("aria-sort")).toBe("ascending");
   expect(metricHeaders[0]!.getAttribute("aria-sort")).toBe("descending");
   expect(cycles!.querySelector("summary")!.textContent).toBe("Dossiers");
+});
+
+it("ranks the full input before limiting rows, using numeric rather than text order", () => {
+  const values = Array.from({ length: 60 }, (_, i) => i);
+  const number = { label: "Nombre", value: (item: number) => item, descending: true };
+  const table = sortableTable(
+    "Exemple",
+    values,
+    [number],
+    number,
+    (item) => {
+      const row = document.createElement("tr");
+      row.insertCell().textContent = String(item);
+      return row;
+    },
+    50,
+  );
+  const rows = () => [...table.querySelectorAll("tbody tr")].map((row) => row.textContent);
+  expect(rows()).toHaveLength(50);
+  expect(rows()[0]).toBe("59");
+  expect(rows()[49]).toBe("10");
+  table.querySelector("button")!.click();
+  expect(rows()[0]).toBe("0");
+  expect(rows()[49]).toBe("49");
+  expect(values[0]).toBe(0);
 });
