@@ -120,3 +120,93 @@
     align-items: center;
   }
 }
+
+@layer design-system {
+  :root {
+    --ds-ink: #172e4b;
+    --ds-pale: #eaf2fa;
+    --ds-grid: #cbd9e6;
+    --ds-accent: #186961;
+    --ds-radius: 0.7rem;
+    --ds-shadow: 0 2px 6px rgb(23 46 75 / 6%);
+  }
+  .ds-panel,
+  .ds-stats > div {
+    box-shadow: var(--ds-shadow);
+  }
+  .ds-upload {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+    border-radius: var(--ds-radius);
+    background: var(--ds-pale);
+    color: var(--ds-ink);
+    font-weight: 700;
+  }
+  .ds-upload input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .ds-upload:focus-within {
+    outline: 3px solid currentColor;
+    outline-offset: -4px;
+  }
+  .ds-views {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--ds-border);
+  }
+  .ds-views button {
+    background: transparent;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    font-weight: 600;
+    color: var(--ds-muted);
+  }
+  button:not(:disabled):hover,
+  .ds-views button[aria-pressed="true"] {
+    background: var(--ds-pale);
+    color: var(--ds-primary);
+  }
+  .ds-views button[aria-pressed="true"] {
+    border-bottom-color: var(--ds-primary);
+  }
+  .ds-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: var(--ds-space);
+  }
+  .ds-stats > div {
+    background: var(--ds-surface);
+    border-radius: var(--ds-radius);
+    border: 1px solid var(--ds-border);
+    padding: 0.65rem 1rem;
+    color: var(--ds-muted);
+  }
+  .ds-stats strong {
+    display: block;
+    font-size: 1.65rem;
+    line-height: 1.2;
+    color: var(--ds-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .ds-stats > div:first-child strong {
+    color: var(--ds-accent);
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}

@@ -263,17 +263,19 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       direction: direction.value as Direction,
     });
     const summary = summarize(projection.graph);
-    get("summary").textContent =
-      summary.components +
-      " composants · " +
-      summary.flows +
-      " flux · " +
-      summary.synchronous +
-      " synchrones · " +
-      summary.asynchronous +
-      " asynchrones · " +
-      summary.unknown +
-      " non renseignés/autres";
+    const indicators = [
+      [summary.components, "composants"],
+      [summary.flows, "flux"],
+      [summary.synchronous, "synchrones"],
+      [summary.asynchronous, "asynchrones"],
+      [summary.unknown, "non renseignés/autres"],
+    ] as const;
+    get("summary").replaceChildren();
+    for (const [value, label] of indicators) {
+      const card = element("div");
+      card.append(element("strong", String(value)), " ", element("span", label));
+      get("summary").append(card);
+    }
     const advanced = view === "groups" || view === "dsm" || view === "metrics";
     topology = advanced ? analyzeTopology(projection.graph) : null;
     const tabular = view === "volume" || view === "table" || view === "dsm" || view === "metrics";
@@ -349,6 +351,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     showSelection(null);
     for (const button of doc.querySelectorAll<HTMLButtonElement>("[data-view]")) {
       button.setAttribute("aria-pressed", String(button.dataset.view === next));
+      if (button.dataset.view === next) get("view-title").textContent = button.textContent;
     }
     color.value = next === "middleware" ? "middleware" : next === "security" ? "security" : "exchange";
     render();
@@ -381,6 +384,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   function busy(value: boolean) {
     file.disabled = value;
     cancel.disabled = !value;
+    cancel.hidden = !value;
   }
 
   async function importFile(selected: File) {

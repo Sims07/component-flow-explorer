@@ -17,3 +17,5 @@ Objectif WCAG 2.2 AA pour les interfaces web ; contraste texte normal >= 4,5:1, 
 
 ## Storybook et régression
 Stories des composants et variantes significatives (actif, disabled, erreur, loading), vrais styles dans le même ordre de cascade que l'app. Données synthétiques, pas de réseau. Build Storybook en CI. Tests composants et E2E desktop/mobile des parcours critiques ; captures/trace sur échec. Captures seules = preuves, pas comparaison visuelle automatique ; si snapshots retenus, baselines versionnées, environnement stable et revue des changements. Un changement UI inclut les stories et tests concernés. Vérifier le rendu réel, pas seulement la présence de CSS.
+
+La navigation des vues utilise un soulignement pour la sélection et défile horizontalement sur petit écran. Les indicateurs présentent les totaux de la projection filtrée. Le canevas quadrillé et son pied de légende distinguent le graphe des commandes et de l’inspecteur.
