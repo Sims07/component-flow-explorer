@@ -7,7 +7,7 @@ import {
   rankVolumes,
   securityCategory,
 } from "../../src/flow-exploration/application/query";
-import { COLUMN } from "../../src/flow-exploration/domain/opex";
+import { COLUMN } from "../../src/flow-exploration/domain/flow-import";
 import { createScene } from "../../src/flow-exploration/ui/scene";
 
 const data = syntheticDataset();

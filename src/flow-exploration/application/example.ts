@@ -1,4 +1,4 @@
-import { HEADERS, importMatrix } from "../domain/opex";
+import { HEADERS, importMatrix } from "../domain/flow-import";
 
 export function syntheticDataset() {
   const make = (

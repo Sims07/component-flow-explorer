@@ -7,7 +7,7 @@ import {
   headerKey,
   importMatrix,
   numericValue,
-} from "../../src/flow-exploration/domain/opex";
+} from "../../src/flow-exploration/domain/flow-import";
 
 it("recognizes all 25 columns with accents, spacing and mojibake, preserving raw values", () => {
   const header = HEADERS.map((value) => "  " + value.replaceAll("é", "Ã©").replaceAll("ô", "Ã´") + " ");
@@ -37,13 +37,13 @@ it("reports missing columns and skipped incomplete endpoints without treating bl
 });
 
 it("rejects ambiguous duplicate columns, missing endpoints and empty datasets", () => {
-  expect(() => importMatrix([])).toThrow("En-têtes");
+  expect(() => importMatrix([])).toThrow("En-têtes de flux introuvables.");
   expect(() =>
     importMatrix([
       ["Appelant", "Appelé", "Appelé"],
       ["a", "b", "c"],
     ]),
-  ).toThrow("dupliquées");
+  ).toThrow("Colonnes de flux dupliquées.");
   expect(() =>
     importMatrix([
       ["Nom", "Appelant"],

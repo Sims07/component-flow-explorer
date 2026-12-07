@@ -1,4 +1,4 @@
-import { COLUMN, getValue } from "../domain/opex";
+import { COLUMN, getValue } from "../domain/flow-import";
 import { securityCategory } from "../application/query";
 import type { Projection } from "../application/query";
 import type { GraphScene } from "../ports/graph-renderer";
