@@ -8,7 +8,7 @@ import {
   securityCategory,
 } from "../../src/flow-exploration/application/query";
 import { COLUMN } from "../../src/flow-exploration/domain/flow-import";
-import { createScene } from "../../src/flow-exploration/ui/scene";
+import { createScene, resolveLayout } from "../../src/flow-exploration/ui/scene";
 
 const data = syntheticDataset();
 const query = { search: "", filters: new Map<number, string>(), focus: "", depth: 1, direction: "both" as const };
@@ -54,5 +54,14 @@ it("keeps every projected edge, supports color modes and labels", () => {
     expect(scene.edges).toHaveLength(projected.rows.length);
     expect(scene.nodes[0]?.type).toBe("Application");
     expect(scene.labels).toBe(true);
+  }
+});
+
+it("chooses a bounded automatic layout and honors explicit choices", () => {
+  expect(resolveLayout("auto", 107, 257)).toBe("cose");
+  expect(resolveLayout("auto", 121, 100)).toBe("grid");
+  expect(resolveLayout("auto", 50, 601)).toBe("grid");
+  for (const layout of ["circle", "breadthfirst", "cose", "grid"] as const) {
+    expect(resolveLayout(layout, 2000, 10000)).toBe(layout);
   }
 });
