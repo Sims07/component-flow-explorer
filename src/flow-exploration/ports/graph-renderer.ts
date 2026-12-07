@@ -11,12 +11,13 @@ export interface RenderEdge {
   readonly label: string;
   readonly exchange: string;
   readonly category: string;
+  readonly count?: number;
 }
 
 export interface GraphScene {
   readonly nodes: readonly RenderNode[];
   readonly edges: readonly RenderEdge[];
-  readonly layout: "cose" | "breadthfirst" | "circle";
+  readonly layout: "cose" | "breadthfirst" | "circle" | "grid";
   readonly labels: boolean;
 }
 
@@ -26,6 +27,8 @@ export interface GraphRenderer {
   update(scene: GraphScene): void;
   onSelect(callback: (selection: Selection | null) => void): void;
   onZoom(callback: (level: number) => void): void;
+  highlight(selection: Selection | null): void;
+  resize(): void;
   fit(): void;
   zoom(factor: number): void;
   png(): Promise<Uint8Array>;

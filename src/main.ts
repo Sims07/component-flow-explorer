@@ -3,5 +3,6 @@ import { createCytoscapeRenderer } from "./flow-exploration/adapters/cytoscape-r
 import { mountExplorer } from "./flow-exploration/ui/explorer";
 
 const container = document.getElementById("graph");
-if (!container) throw new Error("Missing graph container.");
-mountExplorer(document, createFileImporter(), createCytoscapeRenderer(container));
+const overview = document.getElementById("overview");
+if (!container || !(overview instanceof HTMLCanvasElement)) throw new Error("Missing graph container or overview.");
+mountExplorer(document, createFileImporter(), createCytoscapeRenderer(container, overview));

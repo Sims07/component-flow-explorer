@@ -170,3 +170,34 @@ test("compact desktop controls and independent panels free space for the graph",
   await page.locator("#table button").first().click();
   await expect(page.locator("#inspector")).toBeVisible();
 });
+
+test("zooms quickly with the wheel, supports precision and navigates the overview", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Groupes", exact: true }).click();
+  await page.getByLabel("Disposition").selectOption("grid");
+  await expect(page.getByLabel("Disposition")).toHaveValue("grid");
+  await page.getByRole("button", { name: "Cartographie", exact: true }).click();
+  const graph = page.locator("#graph");
+  const zoom = page.locator("#zoom-level");
+  const level = async () => Number.parseInt((await zoom.textContent()) ?? "0", 10);
+  await graph.hover();
+  await page.mouse.wheel(0, 100);
+  await expect.poll(level).toBeLessThan(400);
+  const start = await level();
+  await page.mouse.wheel(0, -40);
+  await expect.poll(level).toBeGreaterThan(start);
+  const fast = await level();
+  await page.mouse.wheel(0, 40);
+  await expect.poll(level).toBeLessThan(fast);
+  const preciseStart = await level();
+  await page.keyboard.down("Shift");
+  await page.mouse.wheel(0, -40);
+  await page.keyboard.up("Shift");
+  await expect.poll(level).toBeGreaterThan(preciseStart);
+  expect((await level()) / preciseStart).toBeLessThan(fast / start);
+  await page.getByRole("button", { name: "Mini-carte : recentrer la vue" }).click();
+  await expect(zoom).toBeVisible();
+  await page.getByRole("button", { name: "Flux détaillés" }).click();
+  await expect(page.locator("#minimap")).toBeHidden();
+});

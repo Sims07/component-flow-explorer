@@ -1,6 +1,7 @@
 import cytoscape from "cytoscape";
 import type { Core, ElementDefinition } from "cytoscape";
 import type { GraphRenderer, GraphScene, Selection } from "../ports/graph-renderer";
+import { attachOverview } from "./graph-overview";
 
 const COLORS = ["#2563a6", "#a46a23", "#517f63", "#7655a8", "#a84251", "#527984"];
 
@@ -11,6 +12,22 @@ export function categoryColor(category: string): string {
   let hash = 0;
   for (const char of category) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return COLORS[hash % COLORS.length]!;
+}
+
+export function wheelFactor(delta: number, mode: number, precision: boolean, viewportHeight: number): number {
+  const pixels = delta * (mode === 1 ? 16 : mode === 2 ? viewportHeight : 1);
+  return Math.exp(-Math.max(-240, Math.min(240, pixels)) * (precision ? 0.0023 : 0.0069));
+}
+
+export function highlightSelection(core: Core, selection: Selection | null): void {
+  core.batch(() => {
+    core.elements().removeClass("dimmed");
+    if (!selection) return;
+    const target = core.getElementById((selection.kind === "node" ? "n:" : "e:") + selection.id);
+    if (!target.length) return;
+    const related = target.isNode() ? target.closedNeighborhood() : target.union(target.connectedNodes());
+    core.elements().difference(related).addClass("dimmed");
+  });
 }
 
 export function synchronize(core: Core, scene: GraphScene): boolean {
@@ -30,6 +47,7 @@ export function synchronize(core: Core, scene: GraphScene): boolean {
         target: "n:" + edge.target,
         label: scene.labels ? edge.label : "",
         color: categoryColor(edge.category),
+        width: Math.min(8, 1.5 + Math.log2(Math.max(1, edge.count ?? 1)) * 1.5),
         line: edge.exchange === "asynchronous" ? "dashed" : "solid",
       },
     });
@@ -58,7 +76,7 @@ export function synchronize(core: Core, scene: GraphScene): boolean {
   return added;
 }
 
-export function createCytoscapeRenderer(container: HTMLElement): GraphRenderer {
+export function createCytoscapeRenderer(container: HTMLElement, overview: HTMLCanvasElement): GraphRenderer {
   const core = cytoscape({
     container,
     elements: [],
@@ -75,6 +93,7 @@ export function createCytoscapeRenderer(container: HTMLElement): GraphRenderer {
           height: 36,
           color: "#ffffff",
           "font-size": 10,
+          "min-zoomed-font-size": 8,
           "text-wrap": "ellipsis",
           "text-max-width": "92px",
           "text-valign": "center",
@@ -85,20 +104,45 @@ export function createCytoscapeRenderer(container: HTMLElement): GraphRenderer {
         selector: "edge",
         style: {
           label: "data(label)",
-          width: 1.5,
+          width: "data(width)",
           "line-color": "data(color)",
           "target-arrow-color": "data(color)",
           "target-arrow-shape": "triangle",
           "line-style": "solid",
           "curve-style": "bezier",
           "font-size": 9,
+          "min-zoomed-font-size": 7,
           "text-background-color": "#ffffff",
           "text-background-opacity": 0.85,
         },
       },
       { selector: 'edge[line = "dashed"]', style: { "line-style": "dashed" } },
+      { selector: ".dimmed", style: { opacity: 0.12 } },
       { selector: ":selected", style: { "overlay-color": "#24476c", "overlay-opacity": 0.2, "overlay-padding": 5 } },
     ],
+  });
+  const refreshOverview = attachOverview(core, overview);
+  const zoomAt = (factor: number, position: { x: number; y: number }) => {
+    const level = Math.min(4, Math.max(0.03, core.zoom() * factor));
+    core.zoom({ level, renderedPosition: position });
+  };
+  container.addEventListener(
+    "wheel",
+    (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const bounds = container.getBoundingClientRect();
+      zoomAt(wheelFactor(event.deltaY, event.deltaMode, event.shiftKey || event.ctrlKey, bounds.height), {
+        x: event.clientX - bounds.left,
+        y: event.clientY - bounds.top,
+      });
+    },
+    { capture: true, passive: false },
+  );
+  core.on("dbltap", "node", (event) => {
+    const node = event.target;
+    core.zoom({ level: Math.max(core.zoom(), 1), position: node.position() });
+    core.center(node);
   });
   let lastLayout = "";
   let select: (selection: Selection | null) => void = () => undefined;
@@ -119,6 +163,7 @@ export function createCytoscapeRenderer(container: HTMLElement): GraphRenderer {
         core.layout({ name: scene.layout, animate: false, fit: true, padding: 28 }).run();
       }
       lastLayout = scene.layout;
+      refreshOverview();
     },
     onSelect(callback) {
       select = callback;
@@ -127,13 +172,19 @@ export function createCytoscapeRenderer(container: HTMLElement): GraphRenderer {
       core.on("zoom", () => callback(core.zoom()));
       callback(core.zoom());
     },
+    highlight(selection) {
+      highlightSelection(core, selection);
+    },
+    resize() {
+      core.resize();
+      refreshOverview();
+    },
     fit() {
       core.resize();
       core.fit(undefined, 25);
     },
     zoom(factor) {
-      const level = Math.min(4, Math.max(0.03, core.zoom() * factor));
-      core.zoom({ level, renderedPosition: { x: core.width() / 2, y: core.height() / 2 } });
+      zoomAt(factor, { x: core.width() / 2, y: core.height() / 2 });
     },
     async png() {
       const blob = await core.png({ output: "blob-promise", full: true, bg: "#ffffff", scale: 2 });

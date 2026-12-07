@@ -4,10 +4,10 @@ import { summarize } from "../application/summary";
 import { COLUMN, HEADERS, getValue } from "../domain/flow-import";
 import type { Dataset, ImportedRow } from "../domain/flow-import";
 import type { Direction } from "../domain/graph";
-import type { GraphRenderer, GraphScene, Selection } from "../ports/graph-renderer";
+import type { GraphRenderer, Selection } from "../ports/graph-renderer";
 import type { FileImporter } from "../ports/io";
 import { action, element, field, option, status } from "../../shared/ui/design-system/controls";
-import { createScene } from "./scene";
+import { createScene, resolveLayout } from "./scene";
 import { analyzeTopology, groupGraph } from "../domain/topology";
 import type { Topology } from "../domain/topology";
 import { aggregateScene, renderMatrix, renderMetrics } from "./topology";
@@ -63,6 +63,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   const layout = get<HTMLSelectElement>("layout");
   const color = get<HTMLSelectElement>("color");
   const labels = get<HTMLInputElement>("labels");
+  const focusMode = get<HTMLInputElement>("graph-focus");
   const file = get<HTMLInputElement>("file");
   const cancel = get<HTMLButtonElement>("cancel");
   const progress = get<HTMLProgressElement>("import-progress");
@@ -89,11 +90,12 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   function setPanel(panel: HTMLElement, toggle: string, visible: boolean) {
     panel.hidden = !visible;
     get(toggle).setAttribute("aria-expanded", String(visible));
-    if (!graphElement.hidden) renderer.fit();
+    if (!graphElement.hidden) renderer.resize();
   }
 
   function showSelection(next: Selection | null, reveal = true) {
     selection = next;
+    renderer.highlight(focusMode.checked ? next : null);
     inspector.replaceChildren(element("h2", "Inspecteur"));
     if (!next) {
       inspector.append(
@@ -302,15 +304,15 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     const tabular = view === "volume" || view === "table" || view === "dsm" || view === "metrics";
     table.hidden = !tabular;
     graphElement.hidden = tabular;
+    get("graph-frame").hidden = tabular;
     get("graph-tools").hidden = tabular;
     get("legend").hidden = tabular;
+    get("graph-hint").hidden = tabular;
     get("focus-controls").hidden = view !== "impact";
     const groupControls = get("group-controls");
     groupControls.hidden = view !== "groups";
     const overview = view === "groups" && !topology?.groups.some((group) => group.id === groupId);
-    layout.disabled = overview;
     color.disabled = overview;
-    labels.disabled = overview;
     if (view === "groups" && topology) {
       const select = element("select");
       select.append(option("", "Tous les groupes"));
@@ -337,17 +339,17 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       );
       get("legend").textContent = active
         ? "Détail des flux internes au groupe ; revenir aux groupes pour les échanges externes."
-        : "Chaque liaison agrège les flux orientés entre groupes, y compris les flux internes en boucle.";
+        : "Épaisseur des liaisons : nombre de flux agrégés (échelle logarithmique), y compris les boucles internes.";
       renderer.update(
         active
           ? createScene(
               { ...projection, graph: groupGraph(projection.graph, active) },
               types,
               color.value as ColorMode,
-              layout.value as GraphScene["layout"],
+              resolveLayout(layout.value, active.members.length, projection.graph.flows.length),
               labels.checked,
             )
-          : aggregateScene(topology, "circle", true),
+          : aggregateScene(topology, resolveLayout(layout.value, topology.groups.length, topology.edges.length), labels.checked),
       );
     } else if (view === "dsm" && topology) {
       renderMatrix(table, projection.graph, topology, matrix, (next) => {
@@ -360,7 +362,13 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     else {
       get("legend").textContent = "Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.";
       renderer.update(
-        createScene(projection, types, color.value as ColorMode, layout.value as GraphScene["layout"], labels.checked),
+        createScene(
+          projection,
+          types,
+          color.value as ColorMode,
+          resolveLayout(layout.value, projection.graph.components.length, projection.graph.flows.length),
+          labels.checked,
+        ),
       );
     }
     if (selection) showSelection(selection, false);
@@ -459,6 +467,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   }
 
   renderer.onSelect(showSelection);
+  focusMode.onchange = () => renderer.highlight(focusMode.checked ? selection : null);
   renderer.onZoom((level) => {
     get("zoom-level").textContent = Math.round(level * 100) + " %";
   });
