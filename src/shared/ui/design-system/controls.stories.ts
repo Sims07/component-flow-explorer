@@ -60,9 +60,19 @@ export const Scorecard = {
     const table = element("table");
     table.className = "ds-scorecard";
     table.append(element("caption", "Nombre de flux fictifs"));
+    const values = [0, 1, 2, 4, 5, 9, 10, 125];
+    const head = element("thead");
+    const headings = element("tr");
+    for (const [index] of values.entries()) {
+      const th = element("th", "Cible " + (index + 1));
+      th.scope = "col";
+      headings.append(th);
+    }
+    head.append(headings);
+    table.append(head);
     const body = element("tbody");
     const row = element("tr");
-    for (const value of [0, 1, 2, 4, 5, 9, 10, 125]) row.append(scoreCell(value));
+    for (const value of values) row.append(scoreCell(value));
     body.append(row);
     table.append(body);
     container.append(scoreLegend(), table);
