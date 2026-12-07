@@ -9,31 +9,25 @@ it("checks all actual source modules", () => {
 });
 
 it("allows application to import its domain and rejects the opposite, including type imports", () => {
-  expect(validateArchitecture({ [domain]: "", [application]: 'import type { Model } from "../domain/model";' })).toEqual(
-    [],
-  );
-  expect(
-    validateArchitecture({ [domain]: 'type T = import("../application/use-case").T;', [application]: "" }),
-  ).toContainEqual(expect.stringContaining("Forbidden dependency"));
+  const valid = { [domain]: "", [application]: 'import type { Model } from "../domain/model";' };
+  const invalid = { [domain]: 'type T = import("../application/use-case").T;', [application]: "" };
+  expect(validateArchitecture(valid)).toEqual([]);
+  expect(validateArchitecture(invalid)).toContainEqual(expect.stringContaining("Forbidden dependency"));
 });
 
 it("rejects external imports and dependency cycles", () => {
-  expect(validateArchitecture({ [domain]: 'import "react";' })).toContainEqual(
-    expect.stringContaining("External import"),
-  );
-  expect(
-    validateArchitecture({
-      [domain]: 'export * from "./other";',
-      "src/flow-exploration/domain/other.ts": 'export * from "./model";',
-    }),
-  ).toContainEqual(expect.stringContaining("Dependency cycle"));
+  const external = { [domain]: 'import "react";' };
+  const cyclic = {
+    [domain]: 'export * from "./other";',
+    "src/flow-exploration/domain/other.ts": 'export * from "./model";',
+  };
+  expect(validateArchitecture(external)).toContainEqual(expect.stringContaining("External import"));
+  expect(validateArchitecture(cyclic)).toContainEqual(expect.stringContaining("Dependency cycle"));
 });
 
 it("rejects unresolved and non-static imports", () => {
-  expect(validateArchitecture({ [domain]: 'import "./missing";' })).toContainEqual(
-    expect.stringContaining("Unresolved import"),
-  );
-  expect(validateArchitecture({ [domain]: "import(variable);" })).toContainEqual(
-    expect.stringContaining("Non-static import"),
-  );
+  const unresolved = { [domain]: 'import "./missing";' };
+  const dynamic = { [domain]: "import(variable);" };
+  expect(validateArchitecture(unresolved)).toContainEqual(expect.stringContaining("Unresolved import"));
+  expect(validateArchitecture(dynamic)).toContainEqual(expect.stringContaining("Non-static import"));
 });
