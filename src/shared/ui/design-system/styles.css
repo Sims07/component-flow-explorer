@@ -296,6 +296,9 @@
     z-index: 2;
     min-width: 9rem;
   }
+  .ds-scorecard tbody th {
+    top: auto;
+  }
   .ds-scorecard thead th:first-child {
     z-index: 3;
   }
