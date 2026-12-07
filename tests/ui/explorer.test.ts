@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { syntheticDataset } from "../../src/flow-exploration/application/example";
 import type { GraphRenderer, Selection } from "../../src/flow-exploration/ports/graph-renderer";
 import type { FileImporter } from "../../src/flow-exploration/ports/io";
+import { scoreCell, scoreLegend } from "../../src/shared/ui/design-system/controls";
 import { mountExplorer } from "../../src/flow-exploration/ui/explorer";
 
 let selection: (value: Selection | null) => void;
@@ -163,10 +164,28 @@ it("explores aggregated groups, DSM and cycles through native controls", () => {
   expect(node("inspector").textContent).toContain("CF Référencé");
   view("dsm");
   expect(node("table").textContent).toContain("lignes = appelants");
+  expect(node("table").querySelector('td[data-score="5"]')?.textContent).toBe("5");
+  expect(node("table").querySelector(".ds-score-legend")?.textContent).toContain("pas criticité");
   change(node("table").querySelector("select")!, "components");
+  expect(node("table").querySelector('td[data-score="0"]')?.textContent).toBe("0");
+  expect(node("table").querySelector('td[data-score="1"]')?.textContent).toBe("1");
   expect(node("table").querySelectorAll("tbody tr")).toHaveLength(5);
   view("metrics");
   expect(node("table").textContent).toContain("1 ensembles fortement connexes");
   node("table").querySelector("button")!.click();
   expect(node("focus-controls").hidden).toBe(false);
+});
+
+it("uses fixed scorecard bands and preserves exact counts", () => {
+  const values = [0, 1, 2, 4, 5, 9, 10, 125];
+  const cells = values.map(scoreCell);
+  expect(cells.map((cell) => cell.dataset.score)).toEqual(["0", "1", "2", "2", "5", "5", "10", "10"]);
+  expect(cells.map((cell) => cell.textContent)).toEqual(values.map(String));
+  expect([...scoreLegend().querySelectorAll(".ds-score")].map((cell) => cell.textContent)).toEqual([
+    "0",
+    "1",
+    "2–4",
+    "5–9",
+    "10+",
+  ]);
 });
