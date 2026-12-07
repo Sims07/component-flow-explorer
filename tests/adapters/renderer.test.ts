@@ -1,6 +1,11 @@
 import { expect, it } from "vitest";
 import cytoscape from "cytoscape";
-import { categoryColor, highlightSelection, synchronize, wheelFactor } from "../../src/flow-exploration/adapters/cytoscape-renderer";
+import {
+  categoryColor,
+  highlightSelection,
+  synchronize,
+  wheelFactor,
+} from "../../src/flow-exploration/adapters/cytoscape-renderer";
 import { overviewTransform } from "../../src/flow-exploration/adapters/graph-overview";
 import type { GraphScene } from "../../src/flow-exploration/ports/graph-renderer";
 

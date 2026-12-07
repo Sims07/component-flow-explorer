@@ -340,16 +340,21 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       get("legend").textContent = active
         ? "Détail des flux internes au groupe ; revenir aux groupes pour les échanges externes."
         : "Épaisseur des liaisons : nombre de flux agrégés (échelle logarithmique), y compris les boucles internes.";
+      const detailGraph = active ? groupGraph(projection.graph, active) : null;
       renderer.update(
-        active
+        detailGraph
           ? createScene(
-              { ...projection, graph: groupGraph(projection.graph, active) },
+              { ...projection, graph: detailGraph },
               types,
               color.value as ColorMode,
-              resolveLayout(layout.value, active.members.length, projection.graph.flows.length),
+              resolveLayout(layout.value, detailGraph.components.length, detailGraph.flows.length),
               labels.checked,
             )
-          : aggregateScene(topology, resolveLayout(layout.value, topology.groups.length, topology.edges.length), labels.checked),
+          : aggregateScene(
+              topology,
+              resolveLayout(layout.value, topology.groups.length, topology.edges.length),
+              labels.checked,
+            ),
       );
     } else if (view === "dsm" && topology) {
       renderMatrix(table, projection.graph, topology, matrix, (next) => {

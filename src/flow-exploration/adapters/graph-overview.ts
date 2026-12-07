@@ -31,7 +31,8 @@ export function attachOverview(core: Core, canvas: HTMLCanvasElement): () => voi
     const bounds = nodes.boundingBox({ includeLabels: false });
     transform = overviewTransform(bounds, width, height);
     const { scale, x, y } = transform;
-    context.fillStyle = "#64748b";
+    const theme = getComputedStyle(canvas);
+    context.fillStyle = theme.getPropertyValue("--ds-muted").trim();
     for (const node of nodes) {
       const position = node.position();
       context.fillRect(position.x * scale + x - 1, position.y * scale + y - 1, 3, 3);
@@ -42,9 +43,12 @@ export function attachOverview(core: Core, canvas: HTMLCanvasElement): () => voi
     const top = (-pan.y / zoom) * scale + y;
     const viewWidth = (core.width() / zoom) * scale;
     const viewHeight = (core.height() / zoom) * scale;
-    context.fillStyle = "rgba(35, 90, 150, 0.12)";
+    const primary = theme.getPropertyValue("--ds-primary").trim();
+    context.fillStyle = primary;
+    context.globalAlpha = 0.12;
     context.fillRect(left, top, viewWidth, viewHeight);
-    context.strokeStyle = "#235a96";
+    context.globalAlpha = 1;
+    context.strokeStyle = primary;
     context.lineWidth = 2;
     context.strokeRect(left, top, viewWidth, viewHeight);
   };
