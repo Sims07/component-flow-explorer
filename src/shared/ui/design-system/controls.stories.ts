@@ -1,4 +1,4 @@
-import { action, element, field, status } from "./controls";
+import { action, element, field, scoreCell, scoreLegend, status } from "./controls";
 
 export default { title: "Design System/Contrôles" };
 
@@ -51,5 +51,21 @@ export const Navigation = {
       nav.append(button);
     }
     return nav;
+  },
+};
+
+export const Scorecard = {
+  render: () => {
+    const container = element("div");
+    const table = element("table");
+    table.className = "ds-scorecard";
+    table.append(element("caption", "Nombre de flux fictifs"));
+    const body = element("tbody");
+    const row = element("tr");
+    for (const value of [0, 1, 2, 4, 5, 9, 10, 125]) row.append(scoreCell(value));
+    body.append(row);
+    table.append(body);
+    container.append(scoreLegend(), table);
+    return container;
   },
 };
