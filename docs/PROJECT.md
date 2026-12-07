@@ -1,25 +1,32 @@
-# Cadrage du projet — à compléter avant le premier lot
+# Component Flow Explorer — cadrage
 
-Statut : brouillon. Ne pas inventer les choix métier manquants.
+Statut : socle initial, fonctionnalités import et exploration à reprendre dans les lots suivants.
 
 | Champ | Valeur |
 |---|---|
-| Nom et dépôt GitHub | À renseigner |
-| Problème à résoudre | À renseigner |
-| Utilisateurs et parcours prioritaires | À renseigner |
-| Résultats attendus / indicateurs | À renseigner |
-| MVP et exclusions explicites | À renseigner |
-| Données et classification | À renseigner |
-| Contraintes légales, sécurité et confidentialité | À renseigner |
-| Plateformes et navigateurs | À renseigner |
-| Hébergement, offline et coûts | À renseigner |
-| Responsabilités et validation | À renseigner |
+| Dépôt | Sims07/component-flow-explorer |
+| Utilisateur | Architecte solution |
+| Problème | Explorer des centaines de composants et les échanges orientés issus d'OPEX |
+| Données | CSV / XLSX, 25 colonnes ; fichiers professionnels confidentiels |
+| Volumes représentatifs | 426 composants, 889 flux ; stress synthétique cible 2 000 / 10 000 |
+| Plateforme | Web statique, Edge/Chrome et WebKit ; GitHub Pages compatible |
+| Hébergement | Assets publics uniquement ; import et calculs en mémoire locale |
+| Exclusions | Backend, IA, télémétrie, persistance automatique, données réelles dans le dépôt |
 
 ## Modèle métier
-Lister les termes métier et leurs définitions ; identifier les acteurs, capacités, invariants et décisions humaines. Cartographier les contextes uniquement lorsque le besoin est compris. Décrire leurs interactions et propriétaires de données.
+
+Un composant est une extrémité d'échange, identifié de préférence par son nom technique exact (espaces extérieurs supprimés). À défaut, son nom lisible est utilisé dans un espace d'identité distinct. Les ambiguïtés doivent être diagnostiquées à l'import ; ne pas fusionner automatiquement les homonymes. Un flux est un enregistrement orienté appelant → appelé, identifié indépendamment : les flux parallèles, réciproques et réflexifs sont préservés. Un type d'échange inconnu reste inconnu.
+
+Un contexte initial Flow Exploration contient le graphe, les dépendances, les filtres et projections. Les groupes topologiques ne sont pas des domaines métier validés. Un chemin de dépendances n'est pas une preuve de propagation réelle d'une panne.
+
+## Parcours et lots
+
+1. Socle strict, modèle et tranche synthétique, contrôles qualité.
+2. Design System, import CSV/XLSX et reprise du prototype (cartographie, dépendances, middleware, sécurité, volumétrie, détail et exports).
+3. Exploration à grande échelle : regroupement automatique, flux agrégés, navigation multiniveau, focalisation, matrice DSM, cycles et métriques.
+
+Les imports doivent reconnaître Nom, Etat, Type de contrat, Appelant, Nom technique Appelant, Appelé, Nom technique Appelé, Protocole et nature, Complément Protocole, Middleware, Type d'échange (A/S), Transactionnel (O/N), Contrôle d'accès, Chiffrement données, Signature, Fréquence et Volumétrie, Format, Commentaire, Niveau de Sécurité, Volume Unitaire max des Fichiers en Mo, Volume max des fichiers transférés sur 24h en Mo, Nombre de fichiers Traités quotidiennement, Nombre d enregistrement traités, Taille Unitaire des messages en Ko, CF Référencé. Préserver valeurs brutes, distinguer manquant et zéro.
 
 ## Exigences non fonctionnelles
-Définir des objectifs mesurables adaptés : latence, volumes, disponibilité, accessibilité, sauvegarde/restauration, compatibilité, coût, sécurité. Pour chaque objectif, préciser la méthode de mesure et les conditions. Ne pas inventer de SLA.
 
-## Choix initiaux
-Les standards du starter kit sont des propositions tant que ce cadrage et les ADR initiaux ne sont pas validés. Tracer les écarts et motifs. En cas de projet web simple, commencer avec un seul contexte métier et faire émerger les autres au besoin.
+Tests Chromium/WebKit, données fictives, aucune transmission des fichiers, contrôles d'encodage/format/volume et exports explicites. Mesurer import, calcul et rendu sur jeux synthétiques déterministes avant de fixer un budget de latence ; aucun SLA inventé. Objectif WCAG 2.2 AA, navigation clavier et alternative tabulaire au graphe.

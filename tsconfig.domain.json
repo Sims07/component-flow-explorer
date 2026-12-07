@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2022"
+    ],
+    "types": []
+  },
+  "include": [
+    "src/flow-exploration/domain",
+    "src/flow-exploration/application",
+    "src/flow-exploration/ports"
+  ]
+}
