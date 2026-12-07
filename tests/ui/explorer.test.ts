@@ -5,7 +5,7 @@ import { syntheticDataset } from "../../src/flow-exploration/application/example
 import type { GraphRenderer, Selection } from "../../src/flow-exploration/ports/graph-renderer";
 import type { FileImporter } from "../../src/flow-exploration/ports/io";
 import { mountExplorer } from "../../src/flow-exploration/ui/explorer";
-import { sortableTable } from "../../src/shared/ui/design-system/controls";
+import { scoreCell, scoreLegend, sortableTable } from "../../src/shared/ui/design-system/controls";
 
 let selection: (value: Selection | null) => void;
 const renderer: GraphRenderer = {
@@ -165,7 +165,11 @@ it("explores aggregated groups, DSM and cycles through native controls", () => {
   expect(node("inspector").textContent).toContain("CF Référencé");
   view("dsm");
   expect(node("table").textContent).toContain("lignes = appelants");
+  expect(node("table").querySelector('td[data-score="5"]')?.textContent).toBe("5");
+  expect(node("table").querySelector(".ds-score-legend")?.textContent).toContain("pas criticité");
   change(node("table").querySelector("select")!, "components");
+  expect(node("table").querySelector('td[data-score="0"]')?.textContent).toBe("0");
+  expect(node("table").querySelector('td[data-score="1"]')?.textContent).toBe("1");
   expect(node("table").querySelectorAll("tbody tr")).toHaveLength(5);
   view("metrics");
   expect(node("table").textContent).toContain("1 ensembles fortement connexes");
@@ -221,6 +225,20 @@ it("ranks the full input before limiting rows, using numeric rather than text or
   expect(rows()[0]).toBe("0");
   expect(rows()[49]).toBe("49");
   expect(values[0]).toBe(0);
+});
+
+it("uses fixed scorecard bands and preserves exact counts", () => {
+  const values = [0, 1, 2, 4, 5, 9, 10, 125];
+  const cells = values.map(scoreCell);
+  expect(cells.map((cell) => cell.dataset.score)).toEqual(["0", "1", "2", "2", "5", "5", "10", "10"]);
+  expect(cells.map((cell) => cell.textContent)).toEqual(values.map(String));
+  expect([...scoreLegend().querySelectorAll(".ds-score")].map((cell) => cell.textContent)).toEqual([
+    "0",
+    "1",
+    "2–4",
+    "5–9",
+    "10+",
+  ]);
 });
 
 it("collapses panels independently, retains filters and reopens inspection on selection", () => {
