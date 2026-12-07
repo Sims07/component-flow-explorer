@@ -21,3 +21,5 @@ Stories des composants et variantes significatives (actif, disabled, erreur, loa
 La navigation des vues utilise un soulignement pour la sélection et défile horizontalement sur petit écran. Les indicateurs présentent les totaux de la projection filtrée. Le canevas quadrillé et son pied de légende distinguent le graphe des commandes et de l’inspecteur.
 
 L’import CSV/XLSX affiche une progression indéterminée et annonce les étapes de lecture, validation et construction de la cartographie. Le navigateur a une occasion de rendre l’état de chargement avant les traitements synchrones ; l’animation peut toutefois s’interrompre pendant un calcul synchrone. L’annulation conserve le jeu précédent et ignore les résultats tardifs. Aucun pourcentage non mesuré n’est affiché.
+
+Les tableaux triables utilisent des boutons natifs dans les en-têtes, des flèches visibles et `aria-sort` sur la colonne active. Le tri est numérique pour les mesures et alphabétique (français) pour les noms. Une nouvelle activation inverse le sens sans recréer les en-têtes ni déplacer le focus clavier.
