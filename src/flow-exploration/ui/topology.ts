@@ -119,7 +119,9 @@ export function renderMetrics(
     cycles.append(group);
   }
   const metrics = element("table");
-  metrics.append(element("caption", "Composants les plus connectés · " + Math.min(50, ranked.length) + "/" + ranked.length));
+  metrics.append(
+    element("caption", "Composants les plus connectés · " + Math.min(50, ranked.length) + "/" + ranked.length),
+  );
   const head = element("thead");
   const headings = element("tr");
   for (const label of ["Composant", "Entrants", "Sortants", "Voisins distincts"]) headings.append(element("th", label));
@@ -130,7 +132,12 @@ export function renderMetrics(
     const row = element("tr");
     const cell = element("td");
     cell.append(action(labels.get(item.id) ?? item.id, () => focus(item.id)));
-    row.append(cell, element("td", String(item.incoming)), element("td", String(item.outgoing)), element("td", String(item.neighbors)));
+    row.append(
+      cell,
+      element("td", String(item.incoming)),
+      element("td", String(item.outgoing)),
+      element("td", String(item.neighbors)),
+    );
     body.append(row);
   }
   metrics.append(body);
