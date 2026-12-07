@@ -1,6 +1,6 @@
 # Component Flow Explorer — cadrage
 
-Statut : lots 1 et 2 fusionnés ; lot 3 d'exploration à grande échelle en validation.
+Statut : lots 1 à 3 fusionnés ; lot 4 de déploiement continu en validation.
 
 | Champ | Valeur |
 |---|---|
@@ -24,6 +24,7 @@ Un contexte initial Flow Exploration contient le graphe, les dépendances, les f
 1. Socle strict, modèle et tranche synthétique, contrôles qualité.
 2. Design System, import CSV/XLSX et reprise du prototype (cartographie, dépendances, middleware, sécurité, volumétrie, détail et exports).
 3. Exploration à grande échelle : regroupement automatique, flux agrégés, navigation multiniveau, focalisation, matrice DSM, cycles et métriques.
+4. Livraison continue GitHub Pages : artefact validé, publication sur main, vérification du commit et du HTML publié.
 
 Les imports doivent reconnaître Nom, Etat, Type de contrat, Appelant, Nom technique Appelant, Appelé, Nom technique Appelé, Protocole et nature, Complément Protocole, Middleware, Type d'échange (A/S), Transactionnel (O/N), Contrôle d'accès, Chiffrement données, Signature, Fréquence et Volumétrie, Format, Commentaire, Niveau de Sécurité, Volume Unitaire max des Fichiers en Mo, Volume max des fichiers transférés sur 24h en Mo, Nombre de fichiers Traités quotidiennement, Nombre d enregistrement traités, Taille Unitaire des messages en Ko, CF Référencé. Préserver valeurs brutes, distinguer manquant et zéro.
 
