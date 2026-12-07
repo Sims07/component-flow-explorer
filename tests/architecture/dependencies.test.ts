@@ -31,3 +31,11 @@ it("rejects unresolved and non-static imports", () => {
   expect(validateArchitecture(unresolved)).toContainEqual(expect.stringContaining("Unresolved import"));
   expect(validateArchitecture(dynamic)).toContainEqual(expect.stringContaining("Non-static import"));
 });
+
+it("rejects unknown layers and contexts even when they have no imports", () => {
+  const unknown = { "src/flow-exploration/misc/file.ts": "", "src/other/domain/file.ts": "" };
+  expect(validateArchitecture(unknown)).toEqual([
+    "Unclassified source: src/flow-exploration/misc/file.ts",
+    "Unclassified source: src/other/domain/file.ts",
+  ]);
+});
