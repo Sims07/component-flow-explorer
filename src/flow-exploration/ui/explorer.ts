@@ -4,13 +4,14 @@ import { summarize } from "../application/summary";
 import { COLUMN, HEADERS, getValue } from "../domain/flow-import";
 import type { Dataset, ImportedRow } from "../domain/flow-import";
 import type { Direction } from "../domain/graph";
+import type { Flow } from "../domain/model";
 import type { GraphRenderer, Selection } from "../ports/graph-renderer";
 import type { FileImporter } from "../ports/io";
 import { action, element, field, option, status } from "../../shared/ui/design-system/controls";
 import { createScene, resolveLayout } from "./scene";
 import { analyzeTopology, groupGraph } from "../domain/topology";
 import type { Topology } from "../domain/topology";
-import { aggregateScene, renderMatrix, renderMetrics } from "./topology";
+import { aggregateScene, initialMatrix, renderMatrix, renderMetrics } from "./topology";
 import type { MatrixState } from "./topology";
 import type { ColorMode } from "./scene";
 
@@ -82,7 +83,8 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   let metric: number = COLUMN.daily;
   let topology: Topology | null = null;
   let groupId = "";
-  let matrix: MatrixState = { grouped: true, row: 0, column: 0 };
+  let matrix: MatrixState = initialMatrix;
+  let matrixPair: { label: string; flows: readonly Flow[]; page: number } | null = null;
   const filters = new Map<number, string>();
   const types = new Map<string, string>();
   let projection = project(dataset, { search: "", filters, focus: "", depth: 1, direction: "both" });
@@ -91,6 +93,43 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     panel.hidden = !visible;
     get(toggle).setAttribute("aria-expanded", String(visible));
     if (!graphElement.hidden) renderer.resize();
+  }
+
+  function showMatrixPair() {
+    if (!matrixPair) return;
+    selection = null;
+    const pair = matrixPair;
+    if (inspector.hidden) setPanel(inspector, "toggle-inspector", true);
+    inspector.replaceChildren(
+      element("h2", "Inspecteur"),
+      element("h3", pair.label),
+      element("p", pair.flows.length + " flux dans cette cellule DSM"),
+    );
+    const size = 50;
+    const list = element("div");
+    list.className = "ds-action-stack";
+    for (const flow of pair.flows.slice(pair.page, pair.page + size)) {
+      list.append(action(flow.name || flow.id, () => showSelection({ kind: "flow", id: flow.id })));
+    }
+    const previous = action("Précédents", () => {
+      pair.page = Math.max(0, pair.page - size);
+      showMatrixPair();
+    });
+    const next = action("Suivants", () => {
+      pair.page += size;
+      showMatrixPair();
+    });
+    previous.disabled = pair.page === 0;
+    next.disabled = pair.page + size >= pair.flows.length;
+    const navigation = element("div");
+    navigation.className = "ds-toolbar";
+    navigation.append(
+      previous,
+      element("span", pair.page + 1 + "–" + Math.min(pair.page + size, pair.flows.length)),
+      next,
+    );
+    inspector.append(list);
+    if (pair.flows.length > size) inspector.append(navigation);
   }
 
   function showSelection(next: Selection | null, reveal = true) {
@@ -141,6 +180,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     if (next.kind === "flow") {
       const row = dataset.rows.find((row) => row.id === next.id);
       if (!row) return;
+      if (matrixPair) inspector.append(action("Retour aux flux de la cellule", showMatrixPair));
       inspector.append(element("h3", getValue(row, COLUMN.name) || "Flux sans nom"));
       HEADERS.forEach((header, i) => add(header, getValue(row, i)));
       inspector.append(detail);
@@ -268,6 +308,10 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   }
 
   function render() {
+    if (matrixPair) {
+      matrixPair = null;
+      showSelection(null, false);
+    }
     projection = project(dataset, {
       search: search.value,
       filters,
@@ -357,10 +401,22 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
             ),
       );
     } else if (view === "dsm" && topology) {
-      renderMatrix(table, projection.graph, topology, matrix, (next) => {
-        matrix = next;
-        render();
-      });
+      renderMatrix(
+        table,
+        projection.graph,
+        topology,
+        matrix,
+        (next) => {
+          matrix = next;
+          const active = doc.activeElement?.id;
+          render();
+          if (active) doc.getElementById(active)?.focus({ preventScroll: true });
+        },
+        (label, flows) => {
+          matrixPair = { label, flows, page: 0 };
+          showMatrixPair();
+        },
+      );
     } else if (view === "metrics" && topology) {
       renderMetrics(table, projection.graph, topology, focusOn);
     } else if (tabular) renderTable();
@@ -382,6 +438,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
 
   function switchView(next: View) {
     view = next;
+    matrixPair = null;
     selection = null;
     showSelection(null);
     for (const button of doc.querySelectorAll<HTMLButtonElement>("[data-view]")) {
@@ -395,7 +452,8 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   function replace(next: Dataset, label: string) {
     dataset = next;
     groupId = "";
-    matrix = { grouped: true, row: 0, column: 0 };
+    matrix = initialMatrix;
+    matrixPair = null;
     filters.clear();
     types.clear();
     search.value = "";

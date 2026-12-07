@@ -281,3 +281,26 @@ it("toggles visual focus without changing filters or losing the selected compone
   expect(renderer.highlight).toHaveBeenLastCalledWith(target);
   expect(node("summary").textContent).toContain("5 flux");
 });
+
+it("jumps to a DSM component, aligns pages, and inspects filtered flow details", () => {
+  view("dsm");
+  change(node<HTMLSelectElement>("dsm-level"), "components");
+  change(node<HTMLSelectElement>("dsm-order"), "name");
+  change(node<HTMLSelectElement>("dsm-jump"), "technical:DEMO_Dossiers");
+  expect(node("table").querySelectorAll(".ds-matrix-anchor")).toHaveLength(2);
+  expect(node("table").querySelector("tfoot td:last-child")?.textContent).toBe("5");
+  const button = node("table").querySelector<HTMLButtonElement>(
+    'button[aria-label="Portail → Dossiers : 1 flux · Cycle structurel"]',
+  )!;
+  button.click();
+  expect(node("inspector").textContent).toContain("1 flux dans cette cellule DSM");
+  node("inspector").querySelector("button")!.click();
+  expect(node("inspector").textContent).toContain("CF Référencé");
+  node("inspector").querySelector("button")!.click();
+  expect(node("inspector").textContent).toContain("Consultation");
+  change(node<HTMLSelectElement>("dsm-measure"), "synchronous");
+  expect(node("table").querySelector("tfoot td:last-child")?.textContent).toBe("2");
+  expect(node("inspector").textContent).not.toContain("Consultation");
+  change(node<HTMLSelectElement>("dsm-measure"), "unknown");
+  expect(node("table").querySelectorAll(".ds-score-action")).toHaveLength(0);
+});

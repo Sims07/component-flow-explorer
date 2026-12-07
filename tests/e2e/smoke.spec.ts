@@ -106,12 +106,18 @@ test("large synthetic import opens grouped view and keeps DSM bounded", async ({
   const one = page.locator('#table td[data-score="1"]').first();
   await expect(zero).toHaveCSS("background-color", "rgb(241, 245, 249)");
   await expect(one).toHaveCSS("background-color", "rgb(220, 252, 231)");
-  await expect(page.locator("#table tbody tr").first().locator("td")).toHaveCount(20);
+  await expect(page.locator("#table tbody tr").first().locator("td.ds-score")).toHaveCount(20);
   const firstHeading = await page.locator("#table thead th").nth(1).textContent();
   await page.getByLabel("Appelés", { exact: true }).selectOption("20");
   await expect(page.getByLabel("Appelés", { exact: true })).toHaveValue("20");
   await expect(page.locator("#table thead th").nth(1)).not.toHaveText(firstHeading ?? "");
   await expect(page.locator("#table tbody tr")).toHaveCount(20);
+  await expect(page.locator("#table tfoot td").last()).toHaveText("10000");
+  await page.getByRole("button", { name: "Aligner les axes" }).click();
+  await expect(page.getByLabel("Appelés", { exact: true })).toHaveValue("0");
+  await page.getByLabel("Aller à", { exact: true }).selectOption("name:Composant 1999");
+  await expect(page.locator("#table .ds-matrix-anchor")).toHaveCount(2);
+  await expect(page.locator("#table tbody tr").first().locator("td.ds-score")).toHaveCount(20);
   console.info("Synthetic paged DSM (ms):", Date.now() - matrixStart);
   await page.getByRole("button", { name: "Cycles et métriques" }).click();
   await expect(page.locator("#table")).toContainText("2000 composant(s)");
@@ -200,4 +206,24 @@ test("zooms quickly with the wheel, supports precision and navigates the overvie
   await expect(zoom).toBeVisible();
   await page.getByRole("button", { name: "Flux détaillés" }).click();
   await expect(page.locator("#minimap")).toBeHidden();
+});
+
+test("explores a DSM cell with keyboard, totals and exchange selection", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Matrice DSM" }).click();
+  await page.getByLabel("Niveau DSM").selectOption("components");
+  await page.getByLabel("Ordre des axes").selectOption("name");
+  const cell = page.getByRole("button", { name: "Portail → Dossiers : 1 flux · Cycle structurel" });
+  await cell.focus();
+  await cell.press("Enter");
+  const inspector = page.getByRole("complementary", { name: "Inspecteur" });
+  await expect(inspector).toContainText("1 flux dans cette cellule DSM");
+  await inspector.getByRole("button", { name: "Consultation" }).click();
+  await expect(inspector).toContainText("CF Référencé");
+  await inspector.getByRole("button", { name: "Retour aux flux de la cellule" }).click();
+  await expect(inspector.getByRole("button", { name: "Consultation" })).toBeVisible();
+  await page.getByLabel("Type de flux").selectOption("asynchronous");
+  await expect(cell).toHaveCount(0);
+  await expect(page.locator("#table tfoot td").last()).toHaveText("3");
+  await expect(inspector).not.toContainText("1 flux dans cette cellule DSM");
 });

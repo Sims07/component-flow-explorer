@@ -396,3 +396,61 @@
     }
   }
 }
+
+@layer design-system {
+  .ds-matrix-toolbar {
+    align-items: end;
+    margin-bottom: var(--ds-gap);
+  }
+  .ds-matrix-toolbar select {
+    max-width: min(18rem, 75vw);
+  }
+  .ds-scorecard .ds-score {
+    position: relative;
+    padding: 0;
+  }
+  .ds-scorecard .ds-score-action {
+    display: block;
+    width: 100%;
+    min-width: 3rem;
+    min-height: var(--ds-control-height);
+    padding: 0.3rem 0.8rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-weight: inherit;
+  }
+  .ds-scorecard .ds-score-action:hover,
+  .ds-scorecard .ds-score-action:focus-visible {
+    background: transparent;
+    color: inherit;
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+  .ds-scorecard .ds-score[data-mark]::after {
+    content: attr(data-mark);
+    position: absolute;
+    top: 0;
+    right: 0.2rem;
+    font-size: 0.75rem;
+    pointer-events: none;
+  }
+  .ds-scorecard .ds-matrix-diagonal {
+    border: 1px dashed var(--ds-muted);
+  }
+  .ds-scorecard .ds-matrix-anchor {
+    box-shadow: inset 0 0 0 2px var(--ds-primary);
+    background: var(--ds-pale);
+  }
+  .ds-scorecard .ds-matrix-total {
+    background: var(--ds-pale);
+    text-align: center;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
+  }
+  .ds-scorecard tfoot th {
+    top: auto;
+  }
+}
