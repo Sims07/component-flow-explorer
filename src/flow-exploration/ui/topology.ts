@@ -1,5 +1,6 @@
-import { dependencyMatrix } from "../domain/topology";
-import type { DependencyGraph } from "../domain/model";
+import { matrixData } from "../domain/matrix";
+import type { MatrixMeasure, MatrixOrder } from "../domain/matrix";
+import type { DependencyGraph, Flow } from "../domain/model";
 import type { ComponentMetric, Topology } from "../domain/topology";
 import type { GraphScene } from "../ports/graph-renderer";
 import {
@@ -36,12 +37,25 @@ export interface MatrixState {
   readonly grouped: boolean;
   readonly row: number;
   readonly column: number;
+  readonly order: MatrixOrder;
+  readonly measure: MatrixMeasure;
+  readonly anchor: string;
 }
+
+export const initialMatrix: MatrixState = {
+  grouped: true,
+  row: 0,
+  column: 0,
+  order: "topology",
+  measure: "all",
+  anchor: "",
+};
 
 const PAGE = 20;
 
 function paging(label: string, page: number, count: number, change: (page: number) => void) {
   const select = element("select");
+  select.id = "dsm-page-" + label;
   select.setAttribute("aria-label", label);
   for (let start = 0; start < Math.max(count, 1); start += PAGE) {
     select.append(option(String(start), count ? String(start + 1) + "–" + Math.min(start + PAGE, count) : "0"));
@@ -57,56 +71,150 @@ export function renderMatrix(
   topology: Topology,
   state: MatrixState,
   change: (next: MatrixState) => void,
+  inspect: (label: string, flows: readonly Flow[]) => void,
 ): void {
-  const nodes = state.grouped
-    ? topology.groups.map((group) => ({ id: group.id, label: group.label + " (" + group.members.length + ")" }))
-    : graph.components.map((node) => ({ id: node.id, label: node.name || node.technicalName }));
-  const counts = dependencyMatrix(
-    state.grouped
-      ? topology.edges.map((edge) => ({ ...edge, count: edge.flows.length }))
-      : graph.flows.map((flow) => ({ ...flow, count: 1 })),
+  const { nodes, rows, incoming, outgoing, total, cycleOf } = matrixData(
+    graph,
+    topology,
+    state.grouped,
+    state.measure,
+    state.order,
   );
-  const row = Math.min(state.row, Math.max(0, Math.floor((nodes.length - 1) / PAGE) * PAGE));
-  const column = Math.min(state.column, Math.max(0, Math.floor((nodes.length - 1) / PAGE) * PAGE));
+  const last = Math.max(0, Math.floor((nodes.length - 1) / PAGE) * PAGE);
+  const row = Math.min(state.row, last);
+  const column = Math.min(state.column, last);
+  const reset = (next: Partial<MatrixState>) => change({ ...state, row: 0, column: 0, anchor: "", ...next });
   const mode = element("select");
+  mode.id = "dsm-level";
   mode.append(option("groups", "Groupes"), option("components", "Composants"));
   mode.value = state.grouped ? "groups" : "components";
-  mode.onchange = () => change({ grouped: mode.value === "groups", row: 0, column: 0 });
+  mode.onchange = () => reset({ grouped: mode.value === "groups" });
+  const order = element("select");
+  order.id = "dsm-order";
+  order.append(option("topology", "Topologique"), option("name", "Alphabétique"), option("volume", "Total des flux"));
+  order.value = state.order;
+  order.onchange = () => reset({ order: order.value as MatrixOrder });
+  const measure = element("select");
+  measure.id = "dsm-measure";
+  measure.append(
+    option("all", "Tous les flux"),
+    option("synchronous", "Synchrones"),
+    option("asynchronous", "Asynchrones"),
+    option("unknown", "Autres / inconnus"),
+  );
+  measure.value = state.measure;
+  measure.onchange = () => reset({ measure: measure.value as MatrixMeasure });
+  const jump = element("select");
+  jump.id = "dsm-jump";
+  jump.append(option("", "Choisir…"));
+  for (const node of nodes) jump.append(option(node.id, node.label));
+  jump.value = nodes.some((node) => node.id === state.anchor) ? state.anchor : "";
+  jump.disabled = nodes.length === 0;
+  jump.onchange = () => {
+    const index = nodes.findIndex((node) => node.id === jump.value);
+    const page = index < 0 ? 0 : Math.floor(index / PAGE) * PAGE;
+    change({ ...state, row: page, column: page, anchor: jump.value });
+  };
   const toolbar = element("div");
-  toolbar.className = "ds-toolbar";
+  toolbar.className = "ds-toolbar ds-matrix-toolbar";
   toolbar.append(
     field("Niveau DSM", mode),
-    paging("Appelants", row, nodes.length, (next) => change({ ...state, row: next, column })),
-    paging("Appelés", column, nodes.length, (next) => change({ ...state, row, column: next })),
+    field("Ordre des axes", order),
+    field("Type de flux", measure),
+    field("Aller à", jump),
+    paging("Appelants", row, nodes.length, (next) => change({ ...state, row: next, column, anchor: "" })),
+    paging("Appelés", column, nodes.length, (next) => change({ ...state, row, column: next, anchor: "" })),
+  );
+  const diagonal = action("Aligner les axes", () => change({ ...state, row, column: row, anchor: "" }));
+  diagonal.id = "dsm-align";
+  diagonal.disabled = row === column;
+  toolbar.append(diagonal);
+  const help = element(
+    "p",
+    "Cliquer sur un nombre non nul pour consulter les flux. Totaux sur tous les axes, pas seulement la page.",
+  );
+  const legend = scoreLegend();
+  legend.append(
+    element(
+      "span",
+      state.grouped
+        ? "↔ Échanges réciproques entre groupes (pas une preuve de cycle)."
+        : "↔ Réciprocité directe · ⟳ Cycle structurel (tous types de flux filtrés globalement).",
+    ),
   );
   const table = element("table");
   table.className = "ds-scorecard";
-  const caption = element("caption", "DSM : lignes = appelants ; colonnes = appelés ; nombre de flux.");
-  table.append(caption);
+  table.append(
+    element(
+      "caption",
+      "DSM : lignes = appelants ; colonnes = appelés ; nombre de flux. " +
+        nodes.length +
+        " éléments · " +
+        total +
+        " flux.",
+    ),
+  );
   const head = element("thead");
   const headings = element("tr");
   headings.append(element("th", "Appelant → appelé"));
   const columns = nodes.slice(column, column + PAGE);
-  for (const node of columns) {
+  const header = (node: (typeof nodes)[number], scope: "row" | "col") => {
     const th = element("th", node.label);
-    th.scope = "col";
-    headings.append(th);
-  }
+    th.scope = scope;
+    if (node.id === state.anchor) th.classList.add("ds-matrix-anchor");
+    return th;
+  };
+  for (const node of columns) headings.append(header(node, "col"));
+  const totalHeading = element("th", "Σ Sortants");
+  totalHeading.scope = "col";
+  headings.append(totalHeading);
   head.append(headings);
   table.append(head);
+  const totalCell = (value: number) => {
+    const cell = element("td", String(value));
+    cell.className = "ds-matrix-total";
+    return cell;
+  };
   const body = element("tbody");
   for (const node of nodes.slice(row, row + PAGE)) {
     const tr = element("tr");
-    const th = element("th", node.label);
-    th.scope = "row";
-    tr.append(th);
+    tr.append(header(node, "row"));
     for (const target of columns) {
-      tr.append(scoreCell(counts.get(node.id)?.get(target.id) ?? 0));
+      const flows = rows.get(node.id)?.get(target.id) ?? [];
+      const reciprocal = node.id !== target.id && (rows.get(target.id)?.get(node.id)?.length ?? 0) > 0;
+      const cyclic = cycleOf.has(node.id) && cycleOf.get(node.id) === cycleOf.get(target.id);
+      const mark = flows.length ? (reciprocal ? "↔" : cyclic ? "⟳" : "") : "";
+      const label = node.label + " → " + target.label;
+      const cell = scoreCell(flows.length);
+      if (flows.length) {
+        const button = action(String(flows.length), () => inspect(label, flows));
+        button.className = "ds-score-action";
+        const detail = mark === "↔" ? " · Échange réciproque" : mark === "⟳" ? " · Cycle structurel" : "";
+        button.setAttribute("aria-label", label + " : " + flows.length + " flux" + detail);
+        button.title = button.getAttribute("aria-label") ?? "";
+        cell.replaceChildren(button);
+        if (mark) cell.dataset.mark = mark;
+      }
+      if (node.id === target.id) cell.classList.add("ds-matrix-diagonal");
+      tr.append(cell);
     }
+    tr.append(totalCell(outgoing.get(node.id) ?? 0));
     body.append(tr);
   }
   table.append(body);
-  container.replaceChildren(toolbar, scoreLegend(), table);
+  const foot = element("tfoot");
+  const totals = element("tr");
+  const incomingHeading = element("th", "Σ Entrants");
+  incomingHeading.scope = "row";
+  totals.append(incomingHeading);
+  for (const node of columns) totals.append(totalCell(incoming.get(node.id) ?? 0));
+  totals.append(totalCell(total));
+  foot.append(totals);
+  table.append(foot);
+  const empty = element("p", "Aucun composant ne correspond aux filtres.");
+  empty.hidden = nodes.length > 0;
+  container.replaceChildren(toolbar, help, legend, empty, table);
+  table.hidden = nodes.length === 0;
 }
 
 export function renderMetrics(

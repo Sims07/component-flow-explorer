@@ -81,6 +81,8 @@ export const Scorecard = {
     table.className = "ds-scorecard";
     table.append(element("caption", "Nombre de flux fictifs"));
     const values = [0, 1, 2, 4, 5, 9, 10, 125];
+    const detail = element("p", "Sélectionner la cellule interactive.");
+    detail.setAttribute("role", "status");
     const head = element("thead");
     const headings = element("tr");
     for (const [index] of values.entries()) {
@@ -92,10 +94,23 @@ export const Scorecard = {
     table.append(head);
     const body = element("tbody");
     const row = element("tr");
-    for (const value of values) row.append(scoreCell(value));
+    for (const value of values) {
+      const cell = scoreCell(value);
+      if (value === 5) {
+        const button = action(String(value), () => {
+          detail.textContent = "5 flux fictifs sélectionnés";
+        });
+        button.className = "ds-score-action";
+        button.setAttribute("aria-label", "5 flux fictifs, échange réciproque");
+        cell.replaceChildren(button);
+        cell.dataset.mark = "↔";
+      }
+      if (value === 0) cell.classList.add("ds-matrix-diagonal");
+      row.append(cell);
+    }
     body.append(row);
     table.append(body);
-    container.append(scoreLegend(), table);
+    container.append(scoreLegend(), table, detail);
     return container;
   },
 };
