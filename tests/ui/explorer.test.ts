@@ -122,3 +122,28 @@ it("exports CSV and PNG and surfaces a PNG error", async () => {
   click("png");
   await vi.waitFor(() => expect(node("status").textContent).toContain("Export PNG impossible"));
 });
+
+it("explores aggregated groups, DSM and cycles through native controls", () => {
+  view("groups");
+  const scene = vi.mocked(renderer.update).mock.calls.at(-1)![0];
+  expect(scene.nodes).toHaveLength(1);
+  expect(scene.edges[0]?.label).toBe("5 flux");
+  selection({ kind: "node", id: scene.nodes[0]!.id });
+  expect(node("inspector").textContent).toContain("groupe topologique");
+  node("inspector").querySelector("button")!.click();
+  expect(vi.mocked(renderer.update).mock.calls.at(-1)![0].nodes).toHaveLength(5);
+  const group = node("group-controls").querySelector("select")!;
+  change(group, "");
+  selection({ kind: "flow", id: scene.edges[0]!.id });
+  expect(node("inspector").textContent).toContain("5 flux agrégés");
+  node("inspector").querySelector("button")!.click();
+  expect(node("inspector").textContent).toContain("CF Référencé");
+  view("dsm");
+  expect(node("table").textContent).toContain("lignes = appelants");
+  change(node("table").querySelector("select")!, "components");
+  expect(node("table").querySelectorAll("tbody tr")).toHaveLength(5);
+  view("metrics");
+  expect(node("table").textContent).toContain("1 ensembles fortement connexes");
+  node("table").querySelector("button")!.click();
+  expect(node("focus-controls").hidden).toBe(false);
+});
