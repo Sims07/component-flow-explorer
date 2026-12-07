@@ -123,6 +123,24 @@ test("navigates the workspace on a narrow screen", async ({ page }) => {
   await expect(page.locator("#inspector")).toBeHidden();
 });
 
+test("sorts metrics using the keyboard and keeps component navigation available", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Cycles et métriques" }).click();
+  const metrics = page.getByRole("table", { name: "Composants · 5/5" });
+  const heading = metrics.getByRole("columnheader", { name: "Sortants" });
+  const button = heading.getByRole("button");
+  await button.focus();
+  await button.press("Enter");
+  await expect(heading).toHaveAttribute("aria-sort", "descending");
+  await expect(metrics.locator("tbody tr").first()).toContainText("Dossiers");
+  await button.press("Space");
+  await expect(heading).toHaveAttribute("aria-sort", "ascending");
+  await expect(button).toBeFocused();
+  await expect(metrics.locator("tbody tr").first()).toContainText("Référentiel");
+  await metrics.getByRole("button", { name: "Référentiel" }).click();
+  await expect(page.locator("#focus-controls")).toBeVisible();
+});
+
 test("compact desktop controls and independent panels free space for the graph", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");

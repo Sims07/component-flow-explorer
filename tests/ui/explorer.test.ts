@@ -5,6 +5,7 @@ import { syntheticDataset } from "../../src/flow-exploration/application/example
 import type { GraphRenderer, Selection } from "../../src/flow-exploration/ports/graph-renderer";
 import type { FileImporter } from "../../src/flow-exploration/ports/io";
 import { mountExplorer } from "../../src/flow-exploration/ui/explorer";
+import { sortableTable } from "../../src/shared/ui/design-system/controls";
 
 let selection: (value: Selection | null) => void;
 const renderer: GraphRenderer = {
@@ -168,8 +169,58 @@ it("explores aggregated groups, DSM and cycles through native controls", () => {
   expect(node("table").querySelectorAll("tbody tr")).toHaveLength(5);
   view("metrics");
   expect(node("table").textContent).toContain("1 ensembles fortement connexes");
-  node("table").querySelector("button")!.click();
+  node("table").querySelector<HTMLButtonElement>("tbody button")!.click();
   expect(node("focus-controls").hidden).toBe(false);
+});
+
+it("sorts metrics numerically and alphabetically, independently of cycle sorting", () => {
+  view("metrics");
+  const [metrics, cycles] = node("table").querySelectorAll("table");
+  const metricHeaders = metrics!.querySelectorAll("th");
+  const names = () => [...metrics!.querySelectorAll("tbody button")].map((button) => button.textContent);
+  expect(names()[0]).toBe("Dossiers");
+  expect(metricHeaders[4]!.getAttribute("aria-sort")).toBe("descending");
+  metricHeaders[2]!.querySelector("button")!.click();
+  expect(names()[0]).toBe("Dossiers");
+  expect(metricHeaders[2]!.getAttribute("aria-sort")).toBe("descending");
+  metricHeaders[2]!.querySelector("button")!.click();
+  expect(metricHeaders[2]!.getAttribute("aria-sort")).toBe("ascending");
+  expect(names()[0]).toBe("Référentiel");
+  metricHeaders[0]!.querySelector("button")!.click();
+  expect(names()).toEqual(["Dossiers", "Notifications", "Portail", "Référentiel", "Stockage"]);
+  metricHeaders[0]!.querySelector("button")!.click();
+  expect(names()[0]).toBe("Stockage");
+  const cycleHeaders = cycles!.querySelectorAll("th");
+  expect(cycleHeaders[1]!.getAttribute("aria-sort")).toBe("descending");
+  cycleHeaders[0]!.querySelector("button")!.click();
+  expect(cycleHeaders[0]!.getAttribute("aria-sort")).toBe("ascending");
+  expect(metricHeaders[0]!.getAttribute("aria-sort")).toBe("descending");
+  expect(cycles!.querySelector("summary")!.textContent).toBe("Dossiers");
+});
+
+it("ranks the full input before limiting rows, using numeric rather than text order", () => {
+  const values = Array.from({ length: 60 }, (_, i) => i);
+  const number = { label: "Nombre", value: (item: number) => item, descending: true };
+  const table = sortableTable(
+    "Exemple",
+    values,
+    [number],
+    number,
+    (item) => {
+      const row = document.createElement("tr");
+      row.insertCell().textContent = String(item);
+      return row;
+    },
+    50,
+  );
+  const rows = () => [...table.querySelectorAll("tbody tr")].map((row) => row.textContent);
+  expect(rows()).toHaveLength(50);
+  expect(rows()[0]).toBe("59");
+  expect(rows()[49]).toBe("10");
+  table.querySelector("button")!.click();
+  expect(rows()[0]).toBe("0");
+  expect(rows()[49]).toBe("49");
+  expect(values[0]).toBe(0);
 });
 
 it("collapses panels independently, retains filters and reopens inspection on selection", () => {
