@@ -51,6 +51,31 @@ test("local import, filters, inspection and exports without external requests", 
   expect(external).toEqual([]);
 });
 
+test("large XLSX imports under the sealed CSP with a visible loading state", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      document.documentElement.dataset.cspViolation = event.violatedDirective;
+    });
+  });
+  const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+  expect(policy).toContain("worker-src blob:");
+  expect(policy).toContain("connect-src 'none'");
+  const workbook = workbookBytes(1500);
+  expect(workbook.byteLength).toBeGreaterThan(320_000);
+  await page.locator("#file").setInputFiles({
+    name: "large-fictif.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(workbook),
+  });
+  await expect(page.getByRole("progressbar", { name: "Import en cours" })).toBeVisible();
+  await expect(page.locator("#summary")).toContainText("1500 flux");
+  await expect(page.locator("#status")).toContainText("Echanges");
+  await expect(page.getByRole("progressbar", { name: "Import en cours" })).toBeHidden();
+  await expect(page.locator("#file")).toBeEnabled();
+  expect(await page.locator("html").getAttribute("data-csp-violation")).toBeNull();
+});
+
 test("large synthetic import opens grouped view and keeps DSM bounded", async ({ page }) => {
   await page.goto("/");
   const rows = Array.from({ length: 10_000 }, (_, i) => {

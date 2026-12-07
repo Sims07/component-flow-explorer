@@ -13,7 +13,8 @@ const policy = [
   "style-src 'unsafe-inline'",
   "img-src data: blob:",
   "connect-src 'none'",
-  "worker-src 'none'",
+  // The bundled XLSX decompressor uses local Blob workers for large entries.
+  "worker-src blob:",
   "base-uri 'none'",
   "form-action 'none'",
 ].join("; ");

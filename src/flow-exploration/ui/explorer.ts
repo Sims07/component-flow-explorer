@@ -65,6 +65,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   const labels = get<HTMLInputElement>("labels");
   const file = get<HTMLInputElement>("file");
   const cancel = get<HTMLButtonElement>("cancel");
+  const progress = get<HTMLProgressElement>("import-progress");
   const inspector = get("inspector");
   const filterBox = get("filters");
   const table = get("table");
@@ -385,15 +386,40 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     file.disabled = value;
     cancel.disabled = !value;
     cancel.hidden = !value;
+    progress.hidden = !value;
+    get("workspace").setAttribute("aria-busy", String(value));
+  }
+
+  // Allow the browser to paint the loading state before synchronous parsing or rendering.
+  function afterPaint(): Promise<void> {
+    return new Promise((resolve) => {
+      const fallback = setTimeout(resolve, 100);
+      doc.defaultView?.requestAnimationFrame(() => {
+        doc.defaultView?.requestAnimationFrame(() => {
+          clearTimeout(fallback);
+          resolve();
+        });
+      });
+    });
   }
 
   async function importFile(selected: File) {
     const ticket = ++serial;
     busy(true);
-    status(info, "Lecture et validation du fichier…");
+    status(info, "Lecture du fichier…");
     try {
       if (selected.size > 80_000_000) throw new Error("Fichier supérieur à 80 Mo.");
-      const result = await importer.read(selected.name, await selected.arrayBuffer());
+      await afterPaint();
+      if (ticket !== serial) return;
+      const bytes = await selected.arrayBuffer();
+      if (ticket !== serial) return;
+      status(info, "Analyse et validation des flux…");
+      await afterPaint();
+      if (ticket !== serial) return;
+      const result = await importer.read(selected.name, bytes);
+      if (ticket !== serial) return;
+      status(info, "Construction de la cartographie…");
+      await afterPaint();
       if (ticket === serial) replace(result.dataset, result.label);
     } catch (error) {
       if (ticket === serial)
@@ -419,7 +445,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   search.oninput = render;
   file.onchange = () => {
     const selected = file.files?.[0];
-    if (selected) void importFile(selected);
+    if (selected && !file.disabled) void importFile(selected);
   };
   cancel.onclick = () => {
     serial++;
@@ -430,6 +456,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   get("demo").onclick = () => {
     serial++;
     busy(false);
+    file.value = "";
     replace(syntheticDataset(), "Données fictives");
   };
   get("reset").onclick = () => {
