@@ -15,20 +15,45 @@ function graph(pairs: readonly (readonly [string, string])[]) {
 }
 
 it("partitions components deterministically and preserves every directed and parallel flow", () => {
-  const data = graph([["A", "B"], ["A", "B"], ["B", "A"], ["B", "C"], ["C", "C"], ["D", "E"]]);
+  const data = graph([
+    ["A", "B"],
+    ["A", "B"],
+    ["B", "A"],
+    ["B", "C"],
+    ["C", "C"],
+    ["D", "E"],
+  ]);
   const result = analyzeTopology(data, 2);
   expect(result.groups.flatMap((group) => group.members).sort()).toEqual(data.components.map((node) => node.id).sort());
   expect(result.groups.every((group) => group.members.length <= 2)).toBe(true);
-  expect(result.edges.flatMap((edge) => edge.flows.map((flow) => flow.id)).sort()).toEqual(data.flows.map((flow) => flow.id).sort());
-  expect(analyzeTopology({ components: [...data.components].reverse(), flows: [...data.flows].reverse() }, 2).groups).toEqual(result.groups);
+  expect(result.edges.flatMap((edge) => edge.flows.map((flow) => flow.id)).sort()).toEqual(
+    data.flows.map((flow) => flow.id).sort(),
+  );
+  expect(
+    analyzeTopology({ components: [...data.components].reverse(), flows: [...data.flows].reverse() }, 2).groups,
+  ).toEqual(result.groups);
   const local = groupGraph(data, result.groups[0]!);
-  expect(local.flows.every((flow) => local.components.some((node) => node.id === flow.source) && local.components.some((node) => node.id === flow.target))).toBe(true);
+  expect(
+    local.flows.every(
+      (flow) =>
+        local.components.some((node) => node.id === flow.source) &&
+        local.components.some((node) => node.id === flow.target),
+    ),
+  ).toBe(true);
   expect(() => analyzeTopology(data, 0)).toThrow(RangeError);
   expect(() => analyzeTopology(data, 1.5)).toThrow(RangeError);
 });
 
 it("finds reciprocal cycles and self loops but not one-way dependencies", () => {
-  const result = analyzeTopology(graph([["A", "B"], ["B", "A"], ["B", "C"], ["C", "C"], ["D", "E"]]));
+  const result = analyzeTopology(
+    graph([
+      ["A", "B"],
+      ["B", "A"],
+      ["B", "C"],
+      ["C", "C"],
+      ["D", "E"],
+    ]),
+  );
   expect(result.cycles).toContainEqual(["technical:A", "technical:B"]);
   expect(result.cycles).toContainEqual(["technical:C"]);
   expect(result.cycles).toHaveLength(2);
