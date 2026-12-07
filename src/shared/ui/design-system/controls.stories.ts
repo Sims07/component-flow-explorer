@@ -25,3 +25,18 @@ export const Error = {
     return target;
   },
 };
+
+export const Navigation = {
+  render: () => {
+    const nav = element("nav");
+    nav.className = "ds-views";
+    for (const label of ["Cartographie", "Dépendances", "Flux détaillés"]) {
+      const button = action(label, () => {
+        for (const item of nav.children) item.setAttribute("aria-pressed", String(item === button));
+      });
+      button.setAttribute("aria-pressed", String(label === "Cartographie"));
+      nav.append(button);
+    }
+    return nav;
+  },
+};

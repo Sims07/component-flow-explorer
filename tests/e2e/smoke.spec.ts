@@ -26,7 +26,8 @@ test("local import, filters, inspection and exports without external requests", 
     buffer: Buffer.from(HEADERS.join(";") + "\n" + values.join(";")),
   });
   await expect(page.locator("#status")).toContainText("25/25");
-  await expect(page.locator("#summary")).toContainText("2 composants · 1 flux");
+  await expect(page.locator("#summary > div").nth(0)).toHaveText("2 composants");
+  await expect(page.locator("#summary > div").nth(1)).toHaveText("1 flux");
   await page.getByRole("button", { name: "Flux détaillés" }).click();
   await page.getByRole("button", { name: "Échange fictif" }).click();
   await expect(page.getByRole("complementary", { name: "Inspecteur" })).toContainText("CF Référencé");
@@ -66,7 +67,8 @@ test("large synthetic import opens grouped view and keeps DSM bounded", async ({
     mimeType: "text/csv",
     buffer: Buffer.from([HEADERS.join(";"), ...rows].join("\n")),
   });
-  await expect(page.locator("#summary")).toContainText("2000 composants · 10000 flux");
+  await expect(page.locator("#summary > div").nth(0)).toHaveText("2000 composants");
+  await expect(page.locator("#summary > div").nth(1)).toHaveText("10000 flux");
   await expect(page.getByRole("button", { name: "Groupes", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Niveau de cartographie")).toBeVisible();
   console.info("Synthetic import + grouped rendering (ms):", Date.now() - start);
@@ -83,4 +85,15 @@ test("large synthetic import opens grouped view and keeps DSM bounded", async ({
   console.info("Synthetic paged DSM (ms):", Date.now() - matrixStart);
   await page.getByRole("button", { name: "Cycles et métriques" }).click();
   await expect(page.locator("#table")).toContainText("2000 composant(s)");
+});
+
+test("navigates the workspace on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Flux détaillés" }).click();
+  await expect(page.locator("#view-title")).toHaveText("Flux détaillés");
+  await expect(page.locator("#table")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.getByRole("button", { name: "Inspecteur" }).click();
+  await expect(page.locator("#inspector")).toBeHidden();
 });
