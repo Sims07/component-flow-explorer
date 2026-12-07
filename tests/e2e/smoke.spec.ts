@@ -37,13 +37,11 @@ test("local import, filters, inspection and exports without external requests", 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exporter CSV filtré" }).click();
   expect((await download).suggestedFilename()).toBe("flux-filtres.csv");
-  await page
-    .locator("#file")
-    .setInputFiles({
-      name: "fictif.xlsx",
-      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      buffer: Buffer.from(workbookBytes()),
-    });
+  await page.locator("#file").setInputFiles({
+    name: "fictif.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(workbookBytes()),
+  });
   await expect(page.locator("#status")).toContainText("Echanges");
   await expect(page.locator("#summary")).toContainText("1 flux");
   await page.locator("#file").setInputFiles({ name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from("invalid") });
