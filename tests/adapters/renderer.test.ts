@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import cytoscape from "cytoscape";
 import { categoryColor, highlightSelection, synchronize, wheelFactor } from "../../src/flow-exploration/adapters/cytoscape-renderer";
+import { overviewTransform } from "../../src/flow-exploration/adapters/graph-overview";
 import type { GraphScene } from "../../src/flow-exploration/ports/graph-renderer";
 
 it("updates nodes and parallel edges incrementally without replacing retained nodes", () => {
@@ -58,4 +59,14 @@ it("highlights only incident edges and their nodes without changing the graph", 
   highlightSelection(core, null);
   expect(core.elements()).toHaveLength(5);
   core.destroy();
+});
+
+it("fits overview coordinates without changing aspect ratio, including a single node", () => {
+  const view = overviewTransform({ x1: -100, y1: 20, w: 200, h: 100 }, 180, 100);
+  expect(view.scale).toBeCloseTo(0.84);
+  expect(-100 * view.scale + view.x).toBeCloseTo(6);
+  expect(20 * view.scale + view.y).toBeCloseTo(8);
+  const single = overviewTransform({ x1: 5, y1: 10, w: 0, h: 0 }, 180, 100);
+  expect(5 * single.scale + single.x).toBeCloseTo(90);
+  expect(10 * single.scale + single.y).toBeCloseTo(50);
 });

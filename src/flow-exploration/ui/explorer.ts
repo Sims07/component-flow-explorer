@@ -372,6 +372,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       );
     }
     if (selection) showSelection(selection, false);
+    else renderer.highlight(null);
   }
 
   function switchView(next: View) {
