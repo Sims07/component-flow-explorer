@@ -441,7 +441,6 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   get("toggle-inspector").onclick = () => {
     inspector.hidden = !inspector.hidden;
     get("toggle-inspector").setAttribute("aria-expanded", String(!inspector.hidden));
-    get("workspace").style.gridTemplateColumns = inspector.hidden ? "minmax(0, 1fr)" : "";
     renderer.fit();
   };
   get("fit").onclick = () => renderer.fit();

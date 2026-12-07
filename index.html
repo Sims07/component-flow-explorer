@@ -35,18 +35,6 @@
         <button data-view="volume" aria-pressed="false">Volumétrie</button>
         <button data-view="table" aria-pressed="false">Flux détaillés</button>
       </nav>
-      <div class="ds-toolbar query-bar">
-        <label class="ds-field"
-          >Recherche<input id="search" type="search" placeholder="Composant, protocole, flux…"
-        /></label>
-        <button id="reset" type="button">Réinitialiser les filtres</button>
-        <button id="toggle-inspector" type="button" aria-expanded="true" aria-controls="inspector">Inspecteur</button>
-        <button id="csv" type="button">Exporter CSV filtré</button>
-      </div>
-      <details class="ds-panel" id="details">
-        <summary>Filtres avancés</summary>
-        <div id="filters"></div>
-      </details>
       <div id="focus-controls" class="ds-toolbar" hidden>
         <label class="ds-field">Composant de référence<select id="focus"></select></label>
         <label class="ds-field"
@@ -66,6 +54,22 @@
       </div>
       <div id="group-controls" class="ds-toolbar" hidden></div>
       <div id="workspace">
+        <section class="ds-panel search-panel" aria-label="Recherche et filtres">
+          <div class="ds-toolbar query-bar">
+            <label class="ds-field"
+              >Recherche<input id="search" type="search" placeholder="Composant, protocole, flux…"
+            /></label>
+            <button id="reset" type="button">Réinitialiser les filtres</button>
+            <button id="toggle-inspector" type="button" aria-expanded="true" aria-controls="inspector">
+              Inspecteur
+            </button>
+            <button id="csv" type="button">Exporter CSV filtré</button>
+          </div>
+          <details class="ds-panel" id="details">
+            <summary>Filtres avancés</summary>
+            <div id="filters"></div>
+          </details>
+        </section>
         <section class="ds-panel map-panel" aria-label="Cartographie et données">
           <h2 id="view-title">Cartographie</h2>
           <div class="ds-toolbar" id="graph-tools">
