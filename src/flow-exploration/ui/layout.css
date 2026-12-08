@@ -260,3 +260,32 @@ main {
   block-size: 1rem;
   object-fit: contain;
 }
+
+.dataset-shell {
+  display: grid;
+  gap: var(--ds-gap);
+  padding: var(--ds-gap) clamp(0.75rem, 1.5vw, 2rem) 0;
+}
+#ssa-source-status {
+  overflow-wrap: anywhere;
+  color: var(--ds-muted);
+  margin: 0;
+}
+#ssa-source-status[role="alert"] {
+  color: var(--ds-error);
+}
+[data-ssa-graph-frame] {
+  position: relative;
+}
+.ssa-minimap {
+  position: absolute;
+  right: var(--ds-space);
+  bottom: var(--ds-space);
+  max-width: 40%;
+  padding: 0.2rem;
+}
+.ssa-minimap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}

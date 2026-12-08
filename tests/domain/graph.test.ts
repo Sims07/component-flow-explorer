@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildGraph, neighborhood } from "../../src/flow-exploration/domain/graph";
+import { buildGraph, neighborhood, reachableNeighborhood } from "../../src/flow-exploration/domain/graph";
 import { componentId, exchangeKind } from "../../src/flow-exploration/domain/model";
 
 const a = { name: "A", technicalName: "a" };
@@ -70,4 +70,20 @@ describe("dependency graph", () => {
     expect(() => neighborhood(graph, "technical:a", 1.5, "both")).toThrow(RangeError);
     expect(() => neighborhood(graph, "missing", 1, "both")).toThrow();
   });
+});
+
+it("collects an entire caller chain past ten levels, deduplicating cycles and preserving direction", () => {
+  const members = Array.from({ length: 18 }, (_, index) => ({
+    name: "Synthetic " + index,
+    technicalName: String(index),
+  }));
+  const edges = members.slice(0, -1).map((member, index) => flow("chain-" + index, member, members[index + 1]!));
+  // The return edge creates a cycle without attaching anything beyond the selected chain.
+  const graph = buildGraph([...edges, flow("return", members[12]!, members[4]!)]);
+  expect(neighborhood(graph, "technical:17", 10, "incoming").components).toHaveLength(11);
+  const all = reachableNeighborhood(graph, "technical:17", "incoming");
+  expect(all.components).toHaveLength(18);
+  expect(all.flows).toHaveLength(18);
+  expect(reachableNeighborhood(graph, "technical:17", "outgoing").components).toHaveLength(1);
+  expect(reachableNeighborhood(graph, "technical:0", "outgoing").components).toHaveLength(18);
 });

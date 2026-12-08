@@ -7,7 +7,7 @@ Pour GitHub Actions : permissions minimales (lecture par défaut pour PR), sépa
 
 ## Données locales de Component Flow Explorer
 
-Seules les lignes normalisées du dernier import accepté sont mémorisées dans une base IndexedDB propre à l’application. Ni le fichier source entier, ni les autres feuilles, ni les flux importés ne passent par CacheStorage, un serveur ou des journaux. Le cache hors ligne de la PWA contient exclusivement ses ressources publiques. Le bouton **Effacer l’import mémorisé** supprime cette copie sans supprimer le fichier original. Le jeu déjà ouvert reste visible tant que la page n’est pas quittée.
+Seules les lignes ou données normalisées du dernier import accepté de chaque source sont mémorisées dans des bases IndexedDB propres à l’application. La source technique et la source SSA ne se remplacent pas mutuellement. Ni le fichier source entier, ni les autres feuilles, ni les flux importés ne passent par CacheStorage, un serveur ou des journaux. Le cache hors ligne de la PWA contient exclusivement ses ressources publiques. Le bouton **Effacer l’import mémorisé** supprime cette copie sans supprimer le fichier original. Le jeu déjà ouvert reste visible tant que la page n’est pas quittée.
 
 Le navigateur peut bloquer ou effacer son stockage (quota, navigation privée, politique d’entreprise, nettoyage). Un échec de sauvegarde est annoncé ; conserver le fichier source. Le périmètre du service worker, les noms de cache et de base et l’identité de la PWA sont distincts des autres applications. Sur une même origine, ce nommage évite les collisions accidentelles, mais ne constitue pas un cloisonnement de sécurité entre scripts : une origine dédiée est nécessaire si d’autres applications de cette origine ne sont pas de confiance.
 

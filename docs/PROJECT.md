@@ -7,7 +7,7 @@ Statut : lots 1 à 3 fusionnés ; lot 4 de déploiement continu en validation.
 | Dépôt | Sims07/component-flow-explorer |
 | Utilisateur | Architecte solution |
 | Problème | Explorer des centaines de composants et les échanges orientés issus de fichiers d'échanges |
-| Données | CSV / XLSX, 25 colonnes ; fichiers professionnels confidentiels |
+| Données | CSV / XLSX, 25 colonnes techniques ou export SSA ; données confidentielles |
 | Volumes représentatifs | 426 composants, 889 flux ; stress synthétique cible 2 000 / 10 000 |
 | Plateforme | PWA statique, Edge/Chrome et WebKit ; GitHub Pages compatible |
 | Hébergement | Assets publics uniquement ; calcul local et dernier import dans le navigateur |
@@ -27,6 +27,10 @@ Un contexte initial Flow Exploration contient le graphe, les dépendances, les f
 4. Livraison continue GitHub Pages : artefact validé, publication sur main, vérification du commit et du HTML publié.
 
 Les imports doivent reconnaître Nom, Etat, Type de contrat, Appelant, Nom technique Appelant, Appelé, Nom technique Appelé, Protocole et nature, Complément Protocole, Middleware, Type d'échange (A/S), Transactionnel (O/N), Contrôle d'accès, Chiffrement données, Signature, Fréquence et Volumétrie, Format, Commentaire, Niveau de Sécurité, Volume Unitaire max des Fichiers en Mo, Volume max des fichiers transférés sur 24h en Mo, Nombre de fichiers Traités quotidiennement, Nombre d enregistrement traités, Taille Unitaire des messages en Ko, CF Référencé. Préserver valeurs brutes, distinguer manquant et zéro.
+
+## Source applicative SSA
+
+L’export SSA a ses propres en-têtes Émetteur/Récepteur, Code SSA, Patrimoine et URL de site projet. Il complète la source technique sans l’écraser. Les vues Patrimoines et SSA reposent exclusivement sur cet export ; aucun raccord automatique aux composants n’est effectué.
 
 ## Exigences non fonctionnelles
 
