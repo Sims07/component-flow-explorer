@@ -46,6 +46,9 @@ test("local import, filters, inspection and exports without external requests", 
   await expect(page.locator("#status")).toContainText("Echanges");
   await expect(page.locator("#summary")).toContainText("1 flux");
   await page.locator("#file").setInputFiles({ name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from("invalid") });
+  const sources = page.locator("#sources-trigger");
+  await expect(sources.getByText("!", { exact: true })).toBeVisible();
+  await sources.click();
   await expect(page.getByRole("alert")).toContainText("Jeu précédent conservé");
   await expect(page.locator("#summary")).toContainText("1 flux");
   expect(external).toEqual([]);

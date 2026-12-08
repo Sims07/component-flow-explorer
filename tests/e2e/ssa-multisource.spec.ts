@@ -66,6 +66,8 @@ test("keeps an existing technical import when SSA is added or an upload is sent 
   await expect(technicalStatus).toContainText("Import restauré · " + technical.name);
   await expect(ssaStatus).toContainText("Import SSA restauré · " + ssa().name);
 
+  await page.locator("#sources-trigger").click();
+  await page.getByText("Copies locales et démonstration", { exact: true }).click();
   await page.getByRole("button", { name: "Effacer l’import SSA mémorisé", exact: true }).click();
   await expect(ssaStatus).toContainText("Import SSA mémorisé effacé");
   await page.reload();

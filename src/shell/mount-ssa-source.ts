@@ -7,6 +7,7 @@ export function mountSsaSource(
   importer: SsaFileImporter,
   store: LastSsaImportStore,
   onDataset: (dataset: SsaDataset, imported: boolean) => void,
+  onSource?: (label: string) => void,
 ): void {
   const file = doc.querySelector<HTMLInputElement>("#ssa-file");
   const cancel = doc.querySelector<HTMLButtonElement>("#ssa-cancel");
@@ -70,6 +71,7 @@ export function mountSsaSource(
       }
       stored = true;
       onDataset(previous.dataset, false);
+      onSource?.(previous.label);
       report("Import SSA restauré · " + previous.label);
     } catch {
       if (ticket !== operation) return;
@@ -97,6 +99,7 @@ export function mountSsaSource(
       await afterPaint();
       if (ticket !== operation) return;
       onDataset(result.dataset, true);
+      onSource?.(result.label);
       report("SSA chargés · " + result.label + " · mémorisation locale…");
       enqueue(async () => {
         await store.save(result);

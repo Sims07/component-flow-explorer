@@ -68,6 +68,7 @@ export function mountExplorer(
   importer: FileImporter,
   renderer: GraphRenderer,
   lastImport?: LastImportStore,
+  onSource?: (label: string | null) => void,
 ): void {
   const get = <T extends HTMLElement>(id: string) => {
     const node = doc.getElementById(id);
@@ -93,6 +94,8 @@ export function mountExplorer(
   const table = get("table");
   const info = get("status");
   const storageInfo = get("last-import-status");
+  const missingColumns = get<HTMLDetailsElement>("missing-columns");
+  const missingColumnList = get("missing-columns-list");
   const clearImport = get<HTMLButtonElement>("clear-last-import");
   const graphElement = get("graph");
   const graphHint = get("graph-hint");
@@ -581,16 +584,10 @@ export function mountExplorer(
     search.value = "";
     selection = null;
     buildFilters();
-    status(
-      info,
-      label +
-        " · " +
-        next.matched +
-        "/25 colonnes reconnues · " +
-        next.skipped +
-        " lignes ignorées" +
-        (next.missing.length ? " · Absentes : " + next.missing.join(", ") : ""),
-    );
+    status(info, label + " · " + next.matched + "/25 colonnes reconnues · " + next.skipped + " lignes ignorées");
+    missingColumns.open = false;
+    missingColumns.hidden = next.missing.length === 0;
+    missingColumnList.textContent = next.missing.join(", ");
     if (next.graph.components.length > 100) switchView("groups");
     else render();
     showSelection(null);
@@ -638,7 +635,10 @@ export function mountExplorer(
       if (revision !== storageRevision) return;
       if (restored) {
         clearImport.hidden = false;
-        if (ticket === serial) replace(restored.dataset, "Import restauré · " + restored.label);
+        if (ticket === serial) {
+          replace(restored.dataset, "Import restauré · " + restored.label);
+          onSource?.(restored.label);
+        }
         reportStorage("Dernier import mémorisé sur cet appareil.");
       } else storageInfo.hidden = true;
     } catch {
@@ -693,6 +693,7 @@ export function mountExplorer(
       await afterPaint();
       if (ticket === serial) {
         replace(result.dataset, result.label);
+        onSource?.(result.label);
         rememberImport(result);
       }
     } catch (error) {
@@ -771,6 +772,7 @@ export function mountExplorer(
     busy(false);
     file.value = "";
     replace(syntheticDataset(), "Données fictives");
+    onSource?.(null);
   };
   get("reset").onclick = () => {
     filters.clear();
@@ -822,5 +824,6 @@ export function mountExplorer(
     }
   };
   replace(dataset, "Données fictives");
+  onSource?.(null);
   if (lastImport) void restoreImport(lastImport);
 }

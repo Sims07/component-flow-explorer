@@ -3,6 +3,7 @@ import { createCytoscapeRenderer } from "./flow-exploration/adapters/cytoscape-r
 import { createIndexedDbLastImport } from "./flow-exploration/adapters/indexed-db-last-import";
 import { createSsaFileImporter } from "./flow-exploration/adapters/ssa-file-importer";
 import { createIndexedDbLastSsaImport } from "./flow-exploration/adapters/indexed-db-last-ssa-import";
+import { mountSourceMenu } from "./shell/mount-source-menu";
 import { mountGrains } from "./shell/mount-grains";
 import { mountSsaSource } from "./shell/mount-ssa-source";
 import { mountExplorer } from "./flow-exploration/ui/explorer";
@@ -12,12 +13,14 @@ import { mountPwaUpdates } from "./shell/pwa-updates";
 const container = document.getElementById("graph");
 const overview = document.getElementById("overview");
 if (!container || !(overview instanceof HTMLCanvasElement)) throw new Error("Missing graph container or overview.");
+const sourceMenu = mountSourceMenu(document);
 const technicalRenderer = createCytoscapeRenderer(container, overview);
 mountExplorer(
   document,
   createFileImporter(),
   technicalRenderer,
   createIndexedDbLastImport(() => window.indexedDB),
+  (label) => sourceMenu.showSource("technical", label),
 );
 
 const grains = mountGrains(document, technicalRenderer, () => {
@@ -31,6 +34,7 @@ mountSsaSource(
   createSsaFileImporter(),
   createIndexedDbLastSsaImport(() => window.indexedDB),
   grains.setDataset,
+  (label) => sourceMenu.showSource("ssa", label),
 );
 
 const version = document.getElementById("app-version");

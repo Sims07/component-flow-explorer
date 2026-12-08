@@ -171,3 +171,18 @@ export const GraphFocus = {
     return toolbar;
   },
 };
+
+export const CompactDisclosure = {
+  render: () => {
+    const details = element("details");
+    details.className = "ds-disclosure";
+    const summary = element("summary", "Sources ");
+    const count = element("span", "(2)");
+    count.className = "ds-counter";
+    summary.append(count);
+    const panel = element("div", "Les deux sources sont chargées.");
+    panel.className = "ds-panel";
+    details.append(summary, panel);
+    return details;
+  },
+};

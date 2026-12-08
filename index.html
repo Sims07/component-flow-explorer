@@ -14,33 +14,98 @@
   </head>
   <body>
     <header>
-      <div class="ds-toolbar">
-        <div>
-          <h1>Component Flow Explorer</h1>
-          <p>Exploration des échanges applicatifs et techniques · Traitement local</p>
-        </div>
-        <div class="ds-toolbar" aria-label="Sources de données" role="group">
-          <div class="ds-toolbar">
-            <label class="ds-upload">
-              Importer les échanges techniques<input id="file" type="file" accept=".csv,.xlsx" />
-            </label>
-            <button id="cancel" type="button" hidden disabled>Annuler l’import</button>
-            <button id="clear-last-import" type="button" hidden>Effacer l’import mémorisé</button>
-            <button id="demo" type="button">Données fictives</button>
+      <div class="app-heading">
+        <h1>Component Flow Explorer</h1>
+        <details id="sources" class="ds-disclosure">
+          <summary id="sources-trigger">
+            <svg
+              aria-hidden="true"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linejoin="round"
+            >
+              <path d="M3 7V5h7l2 2h9v12H3z" />
+            </svg>
+            Sources<span id="source-count" class="ds-counter" hidden></span>
+            <span class="source-warning" aria-label="Une source nécessite ton attention">!</span>
+          </summary>
+          <div class="ds-panel source-menu" aria-label="Gestion des sources">
+            <p class="source-caption">Fichiers CSV ou Excel, traités dans ce navigateur.</p>
+            <section class="source-row" aria-labelledby="technical-source-heading">
+              <div>
+                <h2 id="technical-source-heading">Échanges techniques</h2>
+                <p id="technical-source-label">Aucun fichier chargé</p>
+              </div>
+              <label class="ds-upload">
+                <span id="technical-source-action">Importer</span>
+                <input
+                  id="file"
+                  type="file"
+                  accept=".csv,.xlsx"
+                  aria-labelledby="technical-source-action technical-source-heading"
+                />
+              </label>
+              <div class="source-feedback">
+                <p id="status" role="status">Initialisation…</p>
+                <p id="last-import-status" role="status" hidden></p>
+                <details id="missing-columns" hidden>
+                  <summary>Colonnes absentes du fichier affiché</summary>
+                  <p id="missing-columns-list"></p>
+                </details>
+                <button id="cancel" class="ds-quiet" type="button" hidden disabled>Annuler l’import</button>
+              </div>
+            </section>
+            <section class="source-row" aria-labelledby="ssa-source-heading">
+              <div>
+                <h2 id="ssa-source-heading">Échanges applicatifs (SSA)</h2>
+                <p id="ssa-source-label">Aucun fichier chargé</p>
+              </div>
+              <label class="ds-upload">
+                <span id="ssa-source-action">Importer</span>
+                <input
+                  id="ssa-file"
+                  type="file"
+                  accept=".csv,.xlsx"
+                  aria-labelledby="ssa-source-action ssa-source-heading"
+                />
+              </label>
+              <div class="source-feedback">
+                <p id="ssa-source-status" role="status" hidden></p>
+                <button id="ssa-cancel" class="ds-quiet" type="button" hidden disabled>Annuler l’import SSA</button>
+              </div>
+            </section>
+            <details class="source-management">
+              <summary>Copies locales et démonstration</summary>
+              <p>Effacer une copie locale ne ferme pas la vue actuelle et ne supprime pas le fichier d’origine.</p>
+              <div class="ds-toolbar">
+                <button id="clear-last-import" class="ds-quiet" type="button" hidden>Effacer l’import mémorisé</button>
+                <button id="ssa-clear" class="ds-quiet" type="button" hidden disabled>
+                  Effacer l’import SSA mémorisé
+                </button>
+                <button id="demo" class="ds-quiet" type="button">Données fictives</button>
+              </div>
+            </details>
           </div>
-          <div class="ds-toolbar">
-            <label class="ds-upload">
-              Importer les échanges applicatifs (SSA)<input id="ssa-file" type="file" accept=".csv,.xlsx" />
-            </label>
-            <button id="ssa-cancel" type="button" hidden disabled>Annuler l’import SSA</button>
-            <button id="ssa-clear" type="button" hidden disabled>Effacer l’import SSA mémorisé</button>
-          </div>
-        </div>
+        </details>
       </div>
     </header>
     <div class="dataset-shell">
-      <p id="ssa-source-status" role="status" hidden></p>
-      <progress id="ssa-import-progress" class="ds-progress" aria-label="Import SSA en cours" hidden></progress>
+      <div id="source-work" aria-label="Imports en cours">
+        <div class="source-work-row">
+          <progress id="import-progress" class="ds-progress" aria-label="Import en cours" hidden></progress>
+        </div>
+        <div class="source-work-row">
+          <progress id="ssa-import-progress" class="ds-progress" aria-label="Import SSA en cours" hidden></progress>
+        </div>
+      </div>
+      <div id="source-start" class="source-start" hidden>
+        <button id="source-start-button" class="ds-primary" type="button">Importer un fichier</button>
+        <span>Échanges techniques ou applicatifs (SSA)</span>
+      </div>
       <div class="ds-toolbar dataset-navigation">
         <nav class="ds-views" aria-label="Maille d’exploration">
           <button type="button" data-grain="technical" aria-pressed="true" aria-controls="technical-app">
@@ -59,9 +124,6 @@
       <p id="app-update-status" role="status"></p>
     </div>
     <main id="technical-app">
-      <p id="status" role="status">Initialisation…</p>
-      <p id="last-import-status" role="status" hidden></p>
-      <progress id="import-progress" class="ds-progress" aria-label="Import en cours" hidden></progress>
       <div class="summary-panel">
         <div id="summary" class="ds-stats" aria-label="Indicateurs des flux visibles">Initialisation…</div>
         <div id="exchange-distribution" class="ds-distribution" role="img" aria-label="Répartition des flux">
