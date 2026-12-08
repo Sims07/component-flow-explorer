@@ -152,7 +152,13 @@ it("reuses the DSM and metrics without technical-only fields and opens original 
 it("renders one directed patrimoine link per pair while the DSM retains each underlying exchange", () => {
   explorer.setDataset(dataset);
   explorer.setMode("patrimoine");
-  expect(container.textContent).toContain("1 internes · 2 transverses · 1 indéterminés");
+  expect([...container.querySelectorAll("#ssa-summary > div")].map((item) => item.textContent)).toEqual([
+    "3 patrimoines",
+    "4 échanges",
+    "1 interne",
+    "2 transverses",
+    "1 indéterminé",
+  ]);
   const scene = lastScene();
   expect(scene?.nodes).toHaveLength(3);
   const internal = scene?.edges.find((edge) => edge.source === edge.target);

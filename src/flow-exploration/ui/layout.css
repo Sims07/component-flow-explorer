@@ -16,7 +16,7 @@ header h1 {
   justify-content: space-between;
   gap: var(--ds-gap);
 }
-.source-menu {
+.header-panel {
   position: absolute;
   z-index: 20;
   top: calc(100% + var(--ds-gap));
@@ -25,6 +25,40 @@ header h1 {
   max-height: min(32rem, calc(100dvh - 5.5rem));
   overflow: auto;
   color: var(--ds-text);
+}
+.app-utilities {
+  flex: none;
+  display: flex;
+  gap: var(--ds-gap);
+}
+.app-heading h1 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.version-panel {
+  width: min(22rem, 100%);
+}
+.version-panel > p {
+  margin-bottom: var(--ds-gap);
+}
+.version-panel #app-update-status:not(:empty) {
+  margin-top: var(--ds-gap);
+}
+#version-menu .update-ready-label {
+  display: none;
+}
+#version-menu:has([data-update-ready]) .source-warning {
+  display: inline;
+}
+#version-menu:has([data-update-ready]) .update-ready-label {
+  display: inline;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .source-menu :is(h2, p) {
   margin: 0;
@@ -94,9 +128,6 @@ main {
 .summary-panel {
   display: grid;
   gap: 0.25rem;
-}
-#summary {
-  font-weight: 600;
 }
 #workspace {
   display: grid;
@@ -261,17 +292,6 @@ main {
     max-height: none;
   }
 }
-@media (max-width: 600px) {
-  .ds-stats {
-    display: flex;
-    overflow-x: auto;
-  }
-  .ds-stats > div {
-    flex: 0 0 auto;
-    min-width: 7rem;
-  }
-}
-
 #graph-frame {
   position: relative;
 }
@@ -345,9 +365,6 @@ main {
 .dataset-navigation > nav {
   min-width: 0;
   max-width: 100%;
-}
-.app-update-controls {
-  gap: var(--ds-gap);
 }
 #app-version,
 #app-update-status {

@@ -38,8 +38,12 @@ test("checks and explicitly installs a new PWA version without dropping an impor
       .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
       .toBe(preview.appUrl + "flow-explorer-sw.js");
 
+    await page.locator("#version-trigger").click();
     await command.click();
+    await expect(feedback).toBeVisible();
     await expect(feedback).toHaveText("L’application est à jour.");
+    await page.keyboard.press("Escape");
+    await expect(feedback).toBeHidden();
     await expect(version).toHaveText(original!);
 
     const input = page.locator("#file");
@@ -49,7 +53,8 @@ test("checks and explicitly installs a new PWA version without dropping an impor
       mimeType: "text/csv",
       buffer: Buffer.from("Nom;Appelant;Appelé\nFlux fictif;Service Source;Service Cible"),
     });
-    await expect(page.locator("#last-import-status")).toContainText("Dernier import mémorisé");
+    await expect(page.locator("#clear-last-import")).not.toHaveAttribute("hidden", "");
+    await expect(page.locator("#clear-last-import")).toBeEnabled();
     await expect(page.locator("#ssa-file")).toBeEnabled();
     await page.locator("#ssa-file").setInputFiles({
       name: "avant-mise-a-jour-ssa.csv",
@@ -58,7 +63,8 @@ test("checks and explicitly installs a new PWA version without dropping an impor
         "Nom;Emetteur;Code SSA Emetteur;Récepteur;Code SSA Récepteur\nFlux fictif;SSA Source;01;SSA Cible;02",
       ),
     });
-    await expect(page.locator("#ssa-source-status")).toContainText("Import SSA mémorisé");
+    await expect(page.locator("#ssa-clear")).not.toHaveAttribute("hidden", "");
+    await expect(page.locator("#ssa-clear")).toBeEnabled();
 
     const observer = await context.newPage();
     await observer.goto(preview.appUrl);
@@ -70,6 +76,7 @@ test("checks and explicitly installs a new PWA version without dropping an impor
     const nextVersion = "1.2.3+f1c71f7";
     const next = await releaseVariant(nextVersion);
     preview.serveRelease(next.html, next.worker);
+    await page.locator("#version-trigger").click();
     await command.click();
     await expect(command).toHaveText("Installer la mise à jour");
     await expect(feedback).toHaveText("Une mise à jour est disponible.");
@@ -79,12 +86,13 @@ test("checks and explicitly installs a new PWA version without dropping an impor
 
     await command.click();
     await expect(version).toHaveText("Version " + nextVersion);
-    await expect(page.locator("#status")).toContainText("Import restauré · avant-mise-a-jour.csv");
-    await expect(page.locator("#ssa-source-status")).toContainText("Import SSA restauré · avant-mise-a-jour-ssa.csv");
+    await expect(page.locator("#status")).toContainText("avant-mise-a-jour.csv");
+    await expect(page.locator("#ssa-source-label")).toHaveText("avant-mise-a-jour-ssa.csv");
     await expect(page.locator("#summary")).toContainText("1 flux");
     await expect(observer.locator("#app-version")).toHaveText(original!);
     await expect(observer.locator("body")).toHaveAttribute("data-update-observer", "not-reloaded");
     await expect(observer.locator("#app-update")).toHaveText("Recharger pour terminer");
+    await expect(observer.locator("#version-trigger")).toContainText("Action disponible");
   } finally {
     await preview.close();
   }

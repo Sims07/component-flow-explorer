@@ -72,7 +72,7 @@ export function mountSsaSource(
       stored = true;
       onDataset(previous.dataset, false);
       onSource?.(previous.label);
-      report("Import SSA restauré · " + previous.label);
+      controls.notice.hidden = true;
     } catch {
       if (ticket !== operation) return;
       stored = true;
@@ -100,11 +100,11 @@ export function mountSsaSource(
       if (ticket !== operation) return;
       onDataset(result.dataset, true);
       onSource?.(result.label);
-      report("SSA chargés · " + result.label + " · mémorisation locale…");
+      report("Mémorisation locale…");
       enqueue(async () => {
         await store.save(result);
         stored = true;
-        if (ticket === operation) report("Import SSA mémorisé · " + result.label);
+        if (ticket === operation) controls.notice.hidden = true;
       }, "Échanges SSA chargés, mais la copie locale n’a pas pu être remplacée.");
     } catch (error) {
       if (ticket === operation)

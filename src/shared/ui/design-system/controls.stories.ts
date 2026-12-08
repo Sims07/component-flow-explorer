@@ -1,4 +1,4 @@
-import { action, element, field, scoreCell, scoreLegend, sortableTable, status } from "./controls";
+import { action, element, field, renderStats, scoreCell, scoreLegend, sortableTable, status } from "./controls";
 
 export default { title: "Design System/Contrôles" };
 
@@ -184,5 +184,20 @@ export const CompactDisclosure = {
     panel.className = "ds-panel";
     details.append(summary, panel);
     return details;
+  },
+};
+
+export const CompactStatistics = {
+  render: () => {
+    const stats = element("div");
+    stats.className = "ds-stats";
+    renderStats(stats, [
+      [4, "patrimoines"],
+      [12, "échanges"],
+      [6, "internes"],
+      [5, "transverses"],
+      [1, "indéterminés"],
+    ]);
+    return stats;
   },
 };

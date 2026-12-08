@@ -37,7 +37,13 @@ test("explores one imported SSA graph at two resolutions without mixing the view
 
   await heritage.click();
   await expect(macro.getByLabel("État de l’échange")).toHaveValue("");
-  await expect(macro.getByRole("status")).toContainText("1 internes · 1 transverses · 1 indéterminés");
+  await expect(macro.locator("#ssa-summary > div")).toHaveText([
+    "3 patrimoines",
+    "3 échanges",
+    "1 interne",
+    "1 transverse",
+    "1 indéterminé",
+  ]);
   await macro.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
   await ssa.click();
   await expect(macro.getByLabel("État de l’échange")).toHaveValue("v:Actif");
@@ -55,7 +61,7 @@ test("explores one imported SSA graph at two resolutions without mixing the view
   await expect(ssa).toHaveAttribute("aria-pressed", "true");
   await expect(macro.getByLabel("Sous-système de référence")).toHaveValue("name:Registre");
   await macro.getByLabel("Profondeur").selectOption("all");
-  await expect(macro.getByRole("status")).toContainText("2 sous-système(s) applicatif(s)");
+  await expect(macro.locator("#ssa-summary")).toContainText("2 SSA");
   await expect(inspector.getByRole("heading", { name: "Registre (001)", exact: true })).toBeVisible();
 });
 

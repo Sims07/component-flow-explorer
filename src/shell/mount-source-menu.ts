@@ -17,15 +17,31 @@ export function mountSourceMenu(doc: Document) {
     sources.open = true;
     trigger.focus();
   };
-  doc.addEventListener("click", (event) => {
-    if (event.target instanceof Node && !sources.contains(event.target) && !start.contains(event.target))
-      sources.open = false;
-  });
-  sources.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !sources.open) return;
-    sources.open = false;
-    trigger.focus();
-    event.stopPropagation();
+  const version = control("version-menu", HTMLDetailsElement);
+  const versionTrigger = control("version-trigger", HTMLElement);
+  const menus = [
+    [sources, trigger],
+    [version, versionTrigger],
+  ] as const;
+  for (const [disclosure] of menus) {
+    doc.addEventListener("click", (event) => {
+      if (!(event.target instanceof Node) || disclosure.contains(event.target)) return;
+      if (disclosure !== sources || !start.contains(event.target)) disclosure.open = false;
+    });
+    disclosure.addEventListener("toggle", () => {
+      if (disclosure.open) {
+        for (const [other] of menus) if (other !== disclosure) other.open = false;
+      }
+    });
+  }
+  doc.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.key !== "Escape") return;
+    const active = menus.find(([disclosure]) => disclosure.open);
+    if (!active) return;
+    const [disclosure, summary] = active;
+    disclosure.open = false;
+    summary.focus();
+    event.preventDefault();
   });
 
   function showSource(kind: SourceKind, label: string | null) {
