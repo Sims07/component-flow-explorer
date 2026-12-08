@@ -289,3 +289,30 @@ main {
   width: 100%;
   height: auto;
 }
+
+.dataset-navigation {
+  justify-content: space-between;
+  align-items: center;
+}
+.dataset-navigation > nav {
+  min-width: 0;
+  max-width: 100%;
+}
+.app-update-controls {
+  gap: var(--ds-gap);
+}
+#app-version,
+#app-update-status {
+  color: var(--ds-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+#app-update-status {
+  margin: 0;
+}
+#app-update-status:empty {
+  display: none;
+}
+#app-update-status[role="alert"] {
+  color: var(--ds-error);
+}

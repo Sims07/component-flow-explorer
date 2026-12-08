@@ -41,6 +41,8 @@ Dans les libellés Appelant et Appelé, un nom renseigné sans tiret désigne un
 Ouvrir [Component Flow Explorer](https://sims07.github.io/component-flow-explorer/) puis utiliser la commande d’installation du navigateur (par exemple « Installer » dans Chrome/Edge ou « Ajouter à l’écran d’accueil » dans Safari iOS). Après une première visite en ligne et l’installation en arrière-plan des fichiers de l’application, les écrans et l’import local restent utilisables hors connexion. Le cache hors ligne ne contient que les fichiers statiques de Component Flow Explorer, jamais les fichiers importés ou les exports. Ouvrir directement le HTML autonome reste possible sans installer l’application.
 
 
+La **version** affichée correspond à la page réellement chargée, y compris hors connexion. **Rechercher une mise à jour** ne modifie aucun import ; lorsqu’une nouvelle version est prête, **Installer la mise à jour** l’active puis recharge uniquement cette fenêtre. L’installation est différée si un import ou une écriture locale est en cours.
+
 ## Échanges applicatifs et patrimoines
 
 Utiliser **Importer les échanges applicatifs (SSA)** pour le fichier orienté Émetteur → Récepteur, et **Importer les échanges techniques** pour le fichier Appelant → Appelé. Aucun des fichiers n’est obligatoire pour explorer l’autre. Ils sont restaurés séparément au démarrage et le remplacement d’un fichier n’efface pas l’autre.

@@ -19,11 +19,38 @@ const policy = [
   "base-uri 'none'",
   "form-action 'none'",
 ].join("; ");
-const sealed = html.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '">');
+const worker = readFileSync("scripts/pwa-worker.mjs", "utf8");
+const assets = ["manifest.webmanifest", "flow-explorer-icon.svg", "flow-explorer-192.png", "flow-explorer-512.png"].map(
+  (name) => readFileSync("dist/" + name),
+);
+function fingerprint(...contents) {
+  const digest = createHash("sha256");
+  for (const content of contents) digest.update(content);
+  return digest.digest("hex");
+}
+
+const baseVersion = JSON.parse(readFileSync("package.json", "utf8")).version;
+if (typeof baseVersion !== "string" || !/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(baseVersion))
+  throw new Error("Invalid package version.");
+const commit = process.env.GITHUB_SHA ?? "";
+const label = /^[a-fA-F0-9]{40}$/.test(commit)
+  ? commit.slice(0, 7).toLowerCase()
+  : "local." + fingerprint(html, policy, worker, ...assets).slice(0, 7);
+const version = baseVersion + "+" + label;
+if (!html.includes("<head>")) throw new Error("Missing HTML head.");
+const sealed = html.replace(
+  "<head>",
+  '<head><meta http-equiv="Content-Security-Policy" content="' +
+    policy +
+    '">' +
+    '<meta name="component-flow-explorer-version" content="' +
+    version +
+    '">',
+);
 writeFileSync(filename, sealed);
 
-const worker = readFileSync("scripts/pwa-worker.mjs", "utf8");
-const revision = createHash("sha256").update(sealed).update(worker);
-for (const name of ["manifest.webmanifest", "flow-explorer-icon.svg", "flow-explorer-192.png", "flow-explorer-512.png"])
-  revision.update(readFileSync("dist/" + name));
-writeFileSync("dist/flow-explorer-sw.js", worker.replace("__FLOW_EXPLORER_REVISION__", revision.digest("hex")));
+const revision = fingerprint(sealed, worker, ...assets);
+writeFileSync(
+  "dist/flow-explorer-sw.js",
+  worker.replace("__FLOW_EXPLORER_REVISION__", revision).replace("__FLOW_EXPLORER_SHELL_HASH__", fingerprint(sealed)),
+);
