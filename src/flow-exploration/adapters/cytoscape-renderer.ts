@@ -56,7 +56,8 @@ export function synchronize(core: Core, scene: GraphScene): boolean {
         key: node.id,
         label: node.label,
         color:
-          scene.layout === "architecture" && node.kind ? architectureKindColor(node.kind) : categoryColor(node.type),
+          node.color ??
+          (scene.layout === "architecture" && node.kind ? architectureKindColor(node.kind) : categoryColor(node.type)),
         kind: node.kind ?? "generic",
         symbol: node.kind === "actor" ? actorSymbol : "",
       },
@@ -70,7 +71,7 @@ export function synchronize(core: Core, scene: GraphScene): boolean {
         source: "n:" + edge.source,
         target: "n:" + edge.target,
         label: scene.labels ? edge.label : "",
-        color: categoryColor(edge.category),
+        color: edge.color ?? categoryColor(edge.category),
         width: Math.min(8, 1.5 + Math.log2(Math.max(1, edge.count ?? 1)) * 1.5),
         line: edge.exchange === "asynchronous" ? "dashed" : "solid",
       },
@@ -100,12 +101,18 @@ export function synchronize(core: Core, scene: GraphScene): boolean {
   return added;
 }
 
-export function createCytoscapeRenderer(container: HTMLElement, overview: HTMLCanvasElement): GraphRenderer {
+export function createCytoscapeRenderer(
+  container: HTMLElement,
+  overview: HTMLCanvasElement,
+  presentation: "technical" | "macro" = "technical",
+): GraphRenderer {
+  const macro = presentation === "macro";
   const core = cytoscape({
     container,
     elements: [],
     minZoom: 0.03,
     maxZoom: 4,
+    ...(macro ? { pixelRatio: Math.max(1.5, container.ownerDocument.defaultView?.devicePixelRatio || 1) } : {}),
     style: [
       {
         selector: "node",
@@ -113,13 +120,14 @@ export function createCytoscapeRenderer(container: HTMLElement, overview: HTMLCa
           label: "data(label)",
           "background-color": "data(color)",
           shape: "round-rectangle",
-          width: 100,
-          height: 36,
+          width: macro ? 154 : 100,
+          height: macro ? 54 : 36,
           color: "#ffffff",
-          "font-size": 10,
+          "font-size": macro ? 15 : 10,
+          "font-weight": macro ? 600 : 400,
           "min-zoomed-font-size": 8,
-          "text-wrap": "ellipsis",
-          "text-max-width": "92px",
+          "text-wrap": macro ? "wrap" : "ellipsis",
+          "text-max-width": macro ? "136px" : "92px",
           "text-valign": "center",
           "text-halign": "center",
         },
@@ -134,7 +142,7 @@ export function createCytoscapeRenderer(container: HTMLElement, overview: HTMLCa
           "target-arrow-shape": "triangle",
           "line-style": "solid",
           "curve-style": "bezier",
-          "font-size": 9,
+          "font-size": macro ? 12 : 9,
           "min-zoomed-font-size": 7,
           "text-background-color": "#ffffff",
           "text-background-opacity": 0.85,
@@ -229,7 +237,15 @@ export function createCytoscapeRenderer(container: HTMLElement, overview: HTMLCa
         }
         lastArchitecture = key;
       } else if ((added || lastLayout !== scene.layout) && core.nodes().length) {
-        core.layout({ name: scene.layout, animate: false, fit: true, padding: 28 }).run();
+        core
+          .layout({
+            name: scene.layout,
+            animate: false,
+            fit: true,
+            padding: 28,
+            ...(macro && scene.layout === "breadthfirst" ? { directed: true } : {}),
+          })
+          .run();
       }
       lastLayout = scene.layout;
       refreshOverview();

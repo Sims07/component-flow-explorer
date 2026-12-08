@@ -5,6 +5,7 @@ export interface RenderNode {
   readonly label: string;
   readonly type: string;
   readonly kind?: ComponentKind;
+  readonly color?: string;
 }
 
 export interface RenderEdge {
@@ -15,6 +16,7 @@ export interface RenderEdge {
   readonly exchange: string;
   readonly category: string;
   readonly count?: number;
+  readonly color?: string;
 }
 
 export interface GraphScene {

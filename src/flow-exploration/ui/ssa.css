@@ -89,3 +89,41 @@
 .ssa-controls select {
   max-inline-size: min(100%, 28rem);
 }
+.ssa-color-legend > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ssa-color-legend > div {
+  display: grid;
+  gap: var(--ds-gap);
+  max-block-size: 9rem;
+  overflow: auto;
+  padding-block: 0.25rem;
+}
+.ssa-legend-group,
+.ssa-legend-group ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem var(--ds-gap);
+}
+.ssa-legend-group ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.ssa-legend-group li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  overflow-wrap: anywhere;
+}
+.ssa-legend-swatch {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 0.65rem;
+  border-radius: 0.15rem;
+}
+.ssa-legend-line {
+  block-size: 0.2rem;
+}

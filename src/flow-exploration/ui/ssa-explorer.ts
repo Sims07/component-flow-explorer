@@ -9,13 +9,23 @@ import type { GraphRenderer, GraphScene, Selection } from "../ports/graph-render
 import { action, element, field, option, status } from "../../shared/ui/design-system/controls";
 import { initialMatrix, renderMatrix, renderMetrics } from "./topology";
 import type { MatrixState, TopologyPresentation } from "./topology";
+import { legendEntries, macroColors, missingMacroColor, patrimoineLinkColors } from "./ssa-legend";
 
 type Mode = "ssa" | "patrimoine";
+type MacroLayout = Exclude<GraphScene["layout"], "architecture">;
+const layouts: Readonly<Record<MacroLayout, string>> = {
+  grid: "Grille",
+  circle: "Cercle",
+  breadthfirst: "Hiérarchique",
+  cose: "Force dirigée",
+};
 type View = "map" | "impact" | "dsm" | "metrics" | "exchanges";
 type Drilldown =
   { kind: "exchange"; flowId: string } | { kind: "flow-list"; label: string; flowIds: readonly string[] };
 interface ViewPreferences {
   readonly view: View;
+  readonly layout: MacroLayout | "";
+  readonly showCounts: boolean;
   readonly state: string;
   readonly patrimoine: string;
   readonly focusTarget: string;
@@ -28,6 +38,8 @@ interface ViewPreferences {
 }
 const defaultPreferences: ViewPreferences = {
   view: "map",
+  layout: "",
+  showCounts: false,
   state: "",
   patrimoine: "",
   focusTarget: "",
@@ -140,10 +152,38 @@ export function mountSsaExplorer(
   graphLegend.className = "ssa-hint";
   const graphControls = element("div");
   graphControls.className = "ds-toolbar ssa-controls";
+  const layout = element("select");
+  for (const [value, label] of Object.entries(layouts)) layout.append(option(value, label));
+  const graphCounts = element("input");
+  graphCounts.type = "checkbox";
+  const graphCountsField = element("label");
+  graphCountsField.className = "ds-check";
+  graphCountsField.append(graphCounts, "Totaux sur les flèches");
+  const zoomValue = element("span");
+  zoomValue.setAttribute("aria-label", "Niveau de zoom");
+  let zoomLevel = 1;
+  renderer.onZoom((level) => {
+    zoomLevel = level;
+    zoomValue.textContent = Math.round(level * 100) + " %";
+  });
+  const graphUpdate = element("p");
+  graphUpdate.setAttribute("role", "status");
+  graphUpdate.className = "ssa-hint";
+  graphUpdate.hidden = true;
+  const colorLegend = element("details");
+  colorLegend.open = true;
+  colorLegend.className = "ssa-color-legend";
+  colorLegend.append(element("summary", "Légende des couleurs"));
+  const legendBody = element("div");
+  colorLegend.append(legendBody);
   graphControls.append(
+    field("Disposition", layout),
     action("Cadrer", () => renderer.fit()),
-    action("Agrandir", () => renderer.zoom(1.25)),
-    action("Réduire", () => renderer.zoom(0.8)),
+    action("Agrandir", () => renderer.zoom(1.35)),
+    action("Réduire", () => renderer.zoom(1 / 1.35)),
+    action("Lire à 100 %", () => renderer.zoom(1 / zoomLevel)),
+    zoomValue,
+    graphCountsField,
   );
   const target = element("select");
   const direction = element("select");
@@ -172,7 +212,7 @@ export function mountSsaExplorer(
   const empty = element("p");
   const visuals = element("section");
   visuals.className = "ssa-visuals";
-  visuals.append(graphControls, graphFrame, graphLegend, panel, empty);
+  visuals.append(graphControls, colorLegend, graphUpdate, graphFrame, graphLegend, panel, empty);
   const grid = element("div");
   grid.className = "ssa-workspace";
   grid.append(visuals, inspector);
@@ -187,6 +227,9 @@ export function mountSsaExplorer(
   let visibleLinks = new Map<string, { flows: readonly Flow[]; label: string }>();
   let mode: Mode = "ssa";
   let view: View = defaultPreferences.view;
+  let layoutChoice: MacroLayout | "" = "";
+  let nodeColors = macroColors([]);
+  let stateColors = macroColors([]);
   let matrix = defaultPreferences.matrix;
   let selected: Selection | null = null;
   let drilldown: Drilldown | null = null;
@@ -195,6 +238,8 @@ export function mountSsaExplorer(
   const preferences = new Map<Mode, ViewPreferences>();
   const currentPreferences = (): ViewPreferences => ({
     view,
+    layout: layoutChoice,
+    showCounts: graphCounts.checked,
     state: state.value,
     patrimoine: patrimoine.value,
     focusTarget,
@@ -207,6 +252,8 @@ export function mountSsaExplorer(
   });
   function applyPreferences(value: ViewPreferences) {
     view = value.view;
+    layoutChoice = value.layout;
+    graphCounts.checked = value.showCounts;
     state.value = value.state;
     patrimoine.value = value.patrimoine;
     focusTarget = value.focusTarget;
@@ -453,6 +500,11 @@ export function mountSsaExplorer(
     const showGraph = ready && graphView && shown.components.length > 0;
     graphFrame.hidden = !showGraph;
     graphControls.hidden = !showGraph;
+    colorLegend.hidden = !showGraph;
+    graphCountsField.hidden = mode !== "patrimoine";
+    const effectiveLayout =
+      layoutChoice || (view === "impact" ? "breadthfirst" : mode === "patrimoine" ? "circle" : "grid");
+    layout.value = effectiveLayout;
     graphLegend.hidden = !showGraph;
     graphLegend.textContent =
       mode === "ssa"
@@ -492,7 +544,7 @@ export function mountSsaExplorer(
     );
     panel.replaceChildren();
     visibleNodes = new Set(shown.components.map((node) => node.id));
-    const edgeLabel = (flow: Flow) => dataset?.states.get(flow.id) || UNKNOWN;
+    const edgeState = (flow: Flow) => dataset?.states.get(flow.id) || "";
     const groupedLinks = aggregation?.links
       .filter((link) => visibleNodes.has(link.source) && visibleNodes.has(link.target))
       .map((link) => ({ ...link, id: "patrimoine:" + JSON.stringify([link.source, link.target]) }));
@@ -512,6 +564,11 @@ export function mountSsaExplorer(
     if (selected && !(selected.kind === "node" ? visibleNodes : visibleLinks).has(selected.id)) selected = null;
     const presentation = projectionLabel(mode);
     if (showGraph) {
+      const nodeCategory = (id: string) => {
+        const group = groups.get(id);
+        if (group) return group.missing ? "" : (systems.get(group.memberIds[0] ?? "")?.patrimoine ?? "");
+        return systems.get(id)?.patrimoine ?? "";
+      };
       const edges: GraphScene["edges"] = groupedLinks
         ? groupedLinks.map((link) => ({
             id: link.id,
@@ -528,17 +585,32 @@ export function mountSsaExplorer(
             target: flow.target,
             label: flow.name,
             exchange: "unknown",
-            category: edgeLabel(flow),
+            category: edgeState(flow),
           }));
+      const edgeColors = aggregation ? patrimoineLinkColors : stateColors;
+      legendBody.replaceChildren(
+        legendEntries("Nœuds : patrimoine", nodeColors, new Set(shown.components.map(({ id }) => nodeCategory(id)))),
+        ...(edges.length
+          ? [
+              legendEntries(
+                aggregation ? "Flèches : type de liaison" : "Flèches : état de l’échange",
+                edgeColors,
+                new Set(edges.map((edge) => edge.category)),
+                true,
+              ),
+            ]
+          : []),
+      );
       renderer.update({
         nodes: shown.components.map((node) => ({
           id: node.id,
           label: node.name,
-          type: groups.get(node.id)?.name ?? systems.get(node.id)?.patrimoine ?? UNKNOWN,
+          type: nodeCategory(node.id),
+          color: nodeColors.get(nodeCategory(node.id))?.color ?? missingMacroColor,
         })),
-        edges,
-        layout: "grid",
-        labels: Boolean(aggregation) && edges.length <= 60,
+        edges: edges.map((edge) => ({ ...edge, color: edgeColors.get(edge.category)?.color ?? missingMacroColor })),
+        layout: effectiveLayout,
+        labels: Boolean(aggregation) && graphCounts.checked,
       });
       renderer.highlight(selected);
     } else if (ready && view === "dsm") {
@@ -599,12 +671,36 @@ export function mountSsaExplorer(
     drilldown = null;
     render();
   };
-  direction.onchange = depth.onchange = render;
+  direction.onchange = depth.onchange = graphCounts.onchange = render;
+  layout.onchange = () => {
+    const chosen = layout.value;
+    if (!Object.hasOwn(layouts, chosen)) return;
+    layoutChoice = chosen as MacroLayout;
+    if (chosen !== "cose") {
+      render();
+      return;
+    }
+    const browser = container.ownerDocument.defaultView;
+    if (!browser) return;
+    graphUpdate.textContent = "Calcul de la disposition…";
+    graphUpdate.hidden = false;
+    browser.requestAnimationFrame(() =>
+      browser.requestAnimationFrame(() => {
+        try {
+          if (layoutChoice === chosen && !graphFrame.hidden) render();
+        } finally {
+          graphUpdate.hidden = true;
+        }
+      }),
+    );
+  };
   render();
   return {
     setDataset(next) {
       dataset = next;
       systems = new Map(next?.systems.map((system) => [system.id, system]));
+      nodeColors = macroColors([...systems.values()].map(({ patrimoine }) => patrimoine));
+      stateColors = macroColors(next?.states.values() ?? []);
       originalFlows = new Map(next?.graph.flows.map((flow) => [flow.id, flow]));
       preferences.clear();
       refill(state, [...(next?.states.values() ?? [])], "Tous les états");

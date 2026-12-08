@@ -14,3 +14,7 @@ La maille Patrimoines est une projection des rattachements déclarés dans la so
 ## Vérification
 
 Les tests utilisent des exports fictifs. Ils vérifient la coexistence et la réouverture des deux imports, la conservation de la sauvegarde technique créée par la PWA existante et le calcul sans déduction de données absentes. Aucune valeur de sécurité, de trafic ou d’ordre d’exécution n’est imputée aux échanges SSA.
+
+## Lecture des graphes macro
+
+La légende distingue la couleur des nœuds (patrimoine) de celle des flèches (état en SSA ; liaison interne, transverse ou indéterminée en Patrimoines). La palette est construite sur l’import entier, pour qu’un filtre ne recolore pas les éléments restants. Grille, cercle, hiérarchie dirigée et force dirigée sont des dispositions visuelles, sans effet sur la nature des flux. La vue Patrimoines démarre en cercle et Impact en hiérarchie, sauf choix explicite. Le cadrage montre l’ensemble ; le zoom à 100 % privilégie la lecture des libellés, et les totaux sur flèches restent disponibles sur demande.

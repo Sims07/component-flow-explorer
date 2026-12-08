@@ -24,7 +24,7 @@ const grains = mountGrains(document, technicalRenderer, () => {
   const graph = document.getElementById("ssa-graph");
   const map = document.getElementById("ssa-overview");
   if (!graph || !(map instanceof HTMLCanvasElement)) throw new Error("Missing SSA graph or overview.");
-  return createCytoscapeRenderer(graph, map);
+  return createCytoscapeRenderer(graph, map, "macro");
 });
 mountSsaSource(
   document,
