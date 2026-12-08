@@ -19,21 +19,30 @@ export function mountSourceMenu(doc: Document) {
   };
   const version = control("version-menu", HTMLDetailsElement);
   const versionTrigger = control("version-trigger", HTMLElement);
-  for (const [disclosure, summary] of [
+  const menus = [
     [sources, trigger],
     [version, versionTrigger],
-  ] as const) {
+  ] as const;
+  for (const [disclosure] of menus) {
     doc.addEventListener("click", (event) => {
       if (!(event.target instanceof Node) || disclosure.contains(event.target)) return;
       if (disclosure !== sources || !start.contains(event.target)) disclosure.open = false;
     });
-    disclosure.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || !disclosure.open) return;
-      disclosure.open = false;
-      summary.focus();
-      event.stopPropagation();
+    disclosure.addEventListener("toggle", () => {
+      if (disclosure.open) {
+        for (const [other] of menus) if (other !== disclosure) other.open = false;
+      }
     });
   }
+  doc.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.key !== "Escape") return;
+    const active = menus.find(([disclosure]) => disclosure.open);
+    if (!active) return;
+    const [disclosure, summary] = active;
+    disclosure.open = false;
+    summary.focus();
+    event.preventDefault();
+  });
 
   function showSource(kind: SourceKind, label: string | null) {
     if (label === null) loaded.delete(kind);
