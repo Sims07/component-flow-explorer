@@ -79,12 +79,13 @@ it("fits overview coordinates without changing aspect ratio, including a single 
   expect(10 * single.scale + single.y).toBeCloseTo(50);
 });
 
-it("places BFF nodes between fronts and services, with topics and databases below", () => {
+it("places BFF and AM Gateway in distinct bands between fronts and services", () => {
   const sceneNodes = [
     { id: "actor", label: "Acteur", type: "", kind: "actor" },
     { id: "external", label: "Acteur externe", type: "", kind: "external-actor" },
     { id: "front", label: "Front", type: "", kind: "front" },
     { id: "bff", label: "BFF", type: "", kind: "bff" },
+    { id: "gateway", label: "AM Gateway", type: "", kind: "am-gateway" },
     { id: "api", label: "API", type: "", kind: "service" },
     { id: "eip", label: "EIP", type: "", kind: "eip" },
     { id: "batch", label: "Batch", type: "", kind: "batch" },
@@ -96,7 +97,8 @@ it("places BFF nodes between fronts and services, with topics and databases belo
   expect(positions.get("n:actor")!.y).toBeLessThan(positions.get("n:front")!.y);
   expect(positions.get("n:external")!.y).toBe(positions.get("n:actor")!.y);
   expect(positions.get("n:front")!.y).toBeLessThan(positions.get("n:bff")!.y);
-  expect(positions.get("n:bff")!.y).toBeLessThan(positions.get("n:api")!.y);
+  expect(positions.get("n:bff")!.y).toBeLessThan(positions.get("n:gateway")!.y);
+  expect(positions.get("n:gateway")!.y).toBeLessThan(positions.get("n:api")!.y);
   expect(positions.get("n:api")!.y).toBe(positions.get("n:eip")!.y);
   expect(positions.get("n:eip")!.y).toBe(positions.get("n:unknown")!.y);
   expect(positions.get("n:eip")!.y).toBe(positions.get("n:batch")!.y);

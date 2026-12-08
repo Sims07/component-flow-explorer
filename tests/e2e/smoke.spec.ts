@@ -262,7 +262,7 @@ test("architecture mode recognizes component kinds and keeps imported topic dire
   await expect(page.locator("#legend")).toContainText("Topic : cylindre horizontal");
   await expect(page.locator("#legend")).toContainText("BDD : cylindre vertical");
   await expect(page.locator("#legend")).toContainText("EIP : hexagone");
-  await expect(page.locator("#legend")).toContainText("fronts → BFF → API/services");
+  await expect(page.locator("#legend")).toContainText("fronts → BFF → AM Gateway → API/services");
   await page.getByLabel("Disposition").selectOption("architecture");
   await page.getByRole("button", { name: "Cycles et métriques" }).click();
   const inspector = page.getByRole("complementary", { name: "Inspecteur" });
