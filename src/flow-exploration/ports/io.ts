@@ -8,3 +8,9 @@ export interface ImportResult {
 export interface FileImporter {
   read(name: string, bytes: ArrayBuffer): Promise<ImportResult>;
 }
+
+export interface LastImportStore {
+  load(): Promise<ImportResult | null>;
+  save(imported: ImportResult): Promise<void>;
+  clear(): Promise<void>;
+}

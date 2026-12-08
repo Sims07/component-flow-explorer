@@ -10,6 +10,7 @@ header h1 {
   letter-spacing: -0.035em;
 }
 header p,
+#last-import-status,
 #status {
   margin: 0;
 }
@@ -25,10 +26,12 @@ main {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ds-gap);
 }
+#last-import-status,
 #status {
   color: var(--ds-muted);
   overflow-wrap: anywhere;
 }
+#last-import-status[role="alert"],
 #status[role="alert"] {
   color: var(--ds-error);
 }

@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Component Flow Explorer</title>
+    <meta name="theme-color" content="#142b48" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./flow-explorer-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./flow-explorer-192.png" />
     <link rel="stylesheet" href="/src/shared/ui/design-system/styles.css" />
     <link rel="stylesheet" href="/src/flow-exploration/ui/layout.css" />
   </head>
@@ -17,12 +21,14 @@
         <div class="ds-toolbar">
           <label class="ds-upload">Importer CSV / Excel<input id="file" type="file" accept=".csv,.xlsx" /></label>
           <button id="cancel" type="button" hidden disabled>Annuler l’import</button>
+          <button id="clear-last-import" type="button" hidden>Effacer l’import mémorisé</button>
           <button id="demo" type="button">Données fictives</button>
         </div>
       </div>
     </header>
     <main>
       <p id="status" role="status">Initialisation…</p>
+      <p id="last-import-status" role="status" hidden></p>
       <progress id="import-progress" class="ds-progress" aria-label="Import en cours" hidden></progress>
       <div class="summary-panel">
         <div id="summary" class="ds-stats" aria-label="Indicateurs des flux visibles">Initialisation…</div>

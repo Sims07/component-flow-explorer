@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 20
     outputs:
       html_sha256: ${{ steps.release.outputs.html_sha256 }}
+      manifest_sha256: ${{ steps.release.outputs.manifest_sha256 }}
+      worker_sha256: ${{ steps.release.outputs.worker_sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -67,6 +69,8 @@ jobs:
           test -s dist/index.html
           printf '%s\n' "$GITHUB_SHA" > dist/commit.txt
           echo "html_sha256=$(sha256sum dist/index.html | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "manifest_sha256=$(sha256sum dist/manifest.webmanifest | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "worker_sha256=$(sha256sum dist/flow-explorer-sw.js | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - name: Package Pages artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
@@ -88,24 +92,32 @@ jobs:
       - name: Deploy validated artifact
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
-      - name: Verify published commit and HTML
+      - name: Verify published commit, HTML and PWA assets
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
           EXPECTED_HASH: ${{ needs.quality.outputs.html_sha256 }}
+          EXPECTED_MANIFEST_HASH: ${{ needs.quality.outputs.manifest_sha256 }}
+          EXPECTED_WORKER_HASH: ${{ needs.quality.outputs.worker_sha256 }}
         run: |
           set -euo pipefail
           test -n "$PAGE_URL"
           test -n "$EXPECTED_HASH"
+          test -n "$EXPECTED_MANIFEST_HASH"
+          test -n "$EXPECTED_WORKER_HASH"
           base="${PAGE_URL%/}"
           for attempt in $(seq 1 12); do
             if curl --fail --silent --show-error --max-time 15 --proto '=https' "$base/commit.txt?sha=$GITHUB_SHA" -o commit.txt &&
                test "$(cat commit.txt)" = "$GITHUB_SHA" &&
                curl --fail --silent --show-error --max-time 15 --proto '=https' "$base/?sha=$GITHUB_SHA" -o index.html &&
-               test "$(sha256sum index.html | cut -d ' ' -f 1)" = "$EXPECTED_HASH"; then
+               test "$(sha256sum index.html | cut -d ' ' -f 1)" = "$EXPECTED_HASH" &&
+               curl --fail --silent --show-error --max-time 15 --proto '=https' "$base/manifest.webmanifest?sha=$GITHUB_SHA" -o manifest.webmanifest &&
+               test "$(sha256sum manifest.webmanifest | cut -d ' ' -f 1)" = "$EXPECTED_MANIFEST_HASH" &&
+               curl --fail --silent --show-error --max-time 15 --proto '=https' "$base/flow-explorer-sw.js?sha=$GITHUB_SHA" -o flow-explorer-sw.js &&
+               test "$(sha256sum flow-explorer-sw.js | cut -d ' ' -f 1)" = "$EXPECTED_WORKER_HASH"; then
               echo "Published and verified $GITHUB_SHA at $base/"
               exit 0
             fi
             sleep 10
           done
-          echo "::error::Published commit or HTML does not match the validated artifact"
+          echo "::error::Published commit or file does not match the validated artifact"
           exit 1

@@ -357,3 +357,42 @@ it("clears failed and superseded layout attempts without losing the dataset", as
   view("global");
   expect(update.mock.calls.at(-1)![0].layout).toBe("grid");
 });
+
+it("does not let a delayed restored dataset replace an explicit demo or a newer import", async () => {
+  let resumeLoad!: (value: { label: string; dataset: ReturnType<typeof syntheticDataset> }) => void;
+  const snapshot = new Promise<{ label: string; dataset: ReturnType<typeof syntheticDataset> }>((resolve) => {
+    resumeLoad = resolve;
+  });
+  const save = vi.fn(async () => undefined);
+  mountExplorer(document, importer, renderer, { load: () => snapshot, save, clear: async () => undefined });
+  expect(node<HTMLInputElement>("file").disabled).toBe(true);
+  click("demo");
+  expect(node<HTMLInputElement>("file").disabled).toBe(false);
+  chooseFile("ok.csv");
+  await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  resumeLoad({ label: "Ancien import", dataset: syntheticDataset() });
+  await Promise.resolve();
+  expect(node("status").textContent).toContain("Fichier fictif");
+  expect(node("status").textContent).not.toContain("Ancien import");
+});
+
+it("keeps the previous saved dataset removable when a replacement exceeds browser quota", async () => {
+  const result = { label: "Ancien import", dataset: syntheticDataset() };
+  const clear = vi.fn(async () => undefined);
+  mountExplorer(document, importer, renderer, {
+    load: async () => result,
+    save: async () => {
+      throw new Error("Quota fictif");
+    },
+    clear,
+  });
+  await vi.waitFor(() => expect(node("status").textContent).toContain("Ancien import"));
+  chooseFile("ok.csv");
+  await vi.waitFor(() => expect(node("last-import-status").textContent).toContain("non mémorisé"));
+  expect(node("status").textContent).toContain("Fichier fictif");
+  expect(node("clear-last-import").hidden).toBe(false);
+  click("clear-last-import");
+  await vi.waitFor(() => expect(clear).toHaveBeenCalledTimes(1));
+  await vi.waitFor(() => expect(node("last-import-status").textContent).toContain("Import mémorisé effacé"));
+  expect(node("status").textContent).toContain("Fichier fictif");
+});
