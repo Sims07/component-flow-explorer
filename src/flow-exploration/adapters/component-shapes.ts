@@ -44,6 +44,8 @@ function cylinder(horizontal: boolean): StylesheetStyle {
 }
 
 export const componentShapeStyles: StylesheetStyle[] = [
+  { selector: 'node[kind = "actor"]', style: { shape: "ellipse", width: 122, height: 54 } },
+  { selector: 'node[kind = "external-actor"]', style: { shape: "round-diamond", width: 142, height: 72 } },
   cylinder(true),
   cylinder(false),
   { selector: 'node[kind = "bff"]', style: { shape: "round-tag", width: 124, height: 48 } },

@@ -5,9 +5,9 @@ import { HEADERS } from "../../src/flow-exploration/domain/flow-import";
 test("clicking an architecture node highlights its distant caller but not its outgoing flow", async ({ page }) => {
   await page.goto("/");
   const fixture = [
-    ["Portail", "Service commandes"],
-    ["Service commandes", "Commandes_BDD"],
-    ["Commandes_BDD", "SortieTopic"],
+    ["Portail - Module", "Service commandes - Module"],
+    ["Service commandes - Module", "Commandes_BDD - Module"],
+    ["Commandes_BDD - Module", "SortieTopic - Module"],
   ];
   const rows = fixture.map(([source, target], index) => {
     const row = HEADERS.map(() => "");
@@ -68,7 +68,7 @@ test("clicking an architecture node highlights its distant caller but not its ou
   await page.mouse.click(bounds!.x + target!.x, bounds!.y + target!.y);
   await expect(
     page.getByRole("complementary", { name: "Inspecteur" }).getByRole("heading", {
-      name: "Commandes_BDD",
+      name: "Commandes_BDD - Module",
     }),
   ).toBeVisible();
   await expect.poll(() => findNode("Topic")).toBeNull();
@@ -80,11 +80,11 @@ test("clicking an architecture node highlights its distant caller but not its ou
 test("the Architecture tab filters components and incident links without changing Cartographie", async ({ page }) => {
   await page.goto("/");
   const chain = [
-    ["Portail", "PortailBFF"],
-    ["PortailBFF", "Service commandes"],
-    ["Service commandes", "BatchArchive"],
-    ["BatchArchive", "Archives_BDD"],
-    ["Service commandes", "EIP_Routeur"],
+    ["Portail - Module", "PortailBFF - Module"],
+    ["PortailBFF - Module", "Service commandes - Module"],
+    ["Service commandes - Module", "BatchArchive - Module"],
+    ["BatchArchive - Module", "Archives_BDD - Module"],
+    ["Service commandes - Module", "EIP_Routeur - Module"],
   ];
   const rows = chain.map(([source, destination], index) => {
     const row = HEADERS.map(() => "");
@@ -123,4 +123,31 @@ test("the Architecture tab filters components and incident links without changin
   await architecture.click();
   await expect(stats).toContainText("3 composants");
   await expect(types.getByRole("checkbox", { name: "BFF", exact: true })).not.toBeChecked();
+});
+
+test("Architecture detects and filters caller and callee actors independently", async ({ page }) => {
+  await page.goto("/");
+  const csv = [
+    "Nom;Appelant;Nom technique Appelant;Appelé;Nom technique Appelé",
+    "Demande;Gestionnaire;agent01;Portail - Front;front01",
+    "Retour;Portail - Front;front01;Ext_SI-Partenaire;ext01",
+  ].join("\n");
+  await page.locator("#file").setInputFiles({
+    name: "acteurs-fictifs.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  const stats = page.locator("#summary");
+  await expect(stats).toContainText("3 composants");
+  await page.getByRole("button", { name: "Architecture", exact: true }).click();
+  const types = page.getByRole("group", { name: "Types affichés" });
+  await types.getByRole("checkbox", { name: "Acteurs externes", exact: true }).uncheck();
+  await expect(stats).toContainText("2 composants");
+  await expect(stats).toContainText("1 flux");
+  await types.getByRole("checkbox", { name: "Acteurs", exact: true }).uncheck();
+  await expect(stats).toContainText("1 composants");
+  await expect(stats).toContainText("0 flux");
+  await types.getByRole("checkbox", { name: "Acteurs externes", exact: true }).check();
+  await expect(stats).toContainText("2 composants");
+  await expect(stats).toContainText("1 flux");
 });

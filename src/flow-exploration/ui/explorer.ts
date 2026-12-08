@@ -33,8 +33,10 @@ const FILTERS = [
 ];
 const FLOW_LEGEND = "Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.";
 const COMPONENT_LEGEND =
-  "Topic : cylindre horizontal · BDD : cylindre vertical · EIP : hexagone · BFF : étiquette à pointe · Batch : rectangle à coins coupés. Par couches : fronts → BFF → API/services, EIP et batchs → topics et bases.";
+  "Acteur : ovale · Acteur externe : losange · Topic : cylindre horizontal · BDD : cylindre vertical · EIP : hexagone · BFF : étiquette à pointe · Batch : rectangle à coins coupés. Par couches : acteurs → fronts → BFF → API/services, EIP et batchs → topics et bases.";
 const ARCHITECTURE_TYPES = [
+  ["actor", "Acteurs"],
+  ["external-actor", "Acteurs externes"],
   ["front", "Fronts"],
   ["bff", "BFF"],
   ["service", "API / services"],

@@ -213,7 +213,7 @@ test("explores a DSM cell with keyboard, totals and exchange selection", async (
   await page.getByRole("button", { name: "Matrice DSM" }).click();
   await page.getByLabel("Niveau DSM").selectOption("components");
   await page.getByLabel("Ordre des axes").selectOption("name");
-  const cell = page.getByRole("button", { name: "Portail → Dossiers : 1 flux · Cycle structurel" });
+  const cell = page.getByRole("button", { name: "Portail - Front → Dossiers - Composant : 1 flux · Cycle structurel" });
   await cell.focus();
   await cell.press("Enter");
   const inspector = page.getByRole("complementary", { name: "Inspecteur" });
@@ -238,12 +238,12 @@ test("architecture mode recognizes component kinds and keeps imported topic dire
     });
   });
   const diagram = [
-    ["Consulte", "FrontPortail", "CommandesBFF"],
-    ["Interroge", "CommandesBFF", "CommandesApi"],
-    ["Initie", "CommandesApi", "OrdersTopic"],
-    ["Consomme", "OrdersTopic", "EIP_Routeur"],
-    ["Produit", "EIP_Routeur", "ValidatedTopic"],
-    ["Archive", "CommandesApi", "Commandes_BDD"],
+    ["Consulte", "FrontPortail - Module", "CommandesBFF - Module"],
+    ["Interroge", "CommandesBFF - Module", "CommandesApi - Module"],
+    ["Initie", "CommandesApi - Module", "OrdersTopic - Module"],
+    ["Consomme", "OrdersTopic - Module", "EIP_Routeur - Module"],
+    ["Produit", "EIP_Routeur - Module", "ValidatedTopic - Module"],
+    ["Archive", "CommandesApi - Module", "Commandes_BDD - Module"],
   ];
   const rows = diagram.map(([name, origin, destination]) => {
     const row = HEADERS.map(() => "");
@@ -266,14 +266,14 @@ test("architecture mode recognizes component kinds and keeps imported topic dire
   await page.getByLabel("Disposition").selectOption("architecture");
   await page.getByRole("button", { name: "Cycles et métriques" }).click();
   const inspector = page.getByRole("complementary", { name: "Inspecteur" });
-  await page.getByRole("button", { name: "CommandesBFF", exact: true }).click();
-  await expect(inspector.getByRole("heading", { name: "CommandesBFF" })).toBeVisible();
+  await page.getByRole("button", { name: "CommandesBFF - Module", exact: true }).click();
+  await expect(inspector.getByRole("heading", { name: "CommandesBFF - Module" })).toBeVisible();
   await expect(inspector.locator("dt", { hasText: "Type de composant" }).locator("+ dd")).toHaveText(
     "Backend for Frontend (BFF)",
   );
   await page.getByRole("button", { name: "Cycles et métriques" }).click();
-  await page.getByRole("button", { name: "EIP_Routeur", exact: true }).click();
-  await expect(inspector.getByRole("heading", { name: "EIP_Routeur" })).toBeVisible();
+  await page.getByRole("button", { name: "EIP_Routeur - Module", exact: true }).click();
+  await expect(inspector.getByRole("heading", { name: "EIP_Routeur - Module" })).toBeVisible();
   await expect(inspector.locator("dt", { hasText: "Flux consommés depuis un topic" }).locator("+ dd")).toHaveText("1");
   await expect(inspector.locator("dt", { hasText: "Flux produits vers un topic" }).locator("+ dd")).toHaveText("1");
   await inspector.getByLabel("Type de composant (session)").selectOption("Autre");
