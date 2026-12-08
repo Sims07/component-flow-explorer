@@ -1,6 +1,6 @@
 # Component Flow Explorer
 
-Explorateur local de flux entre composants à partir de fichiers d'échanges. L'application v0.3 importe des fichiers CSV/XLSX de flux dans le navigateur, permet de filtrer et d'explorer les flux, et propose une alternative tabulaire au graphe. Les données ne sont jamais envoyées au serveur. Le dernier import réussi est mémorisé sur cet appareil dans ce profil de navigateur.
+Explorateur local de flux entre composants à partir de fichiers d'échanges. L'application v0.3 importe des fichiers CSV/XLSX de flux dans le navigateur, permet de filtrer et d'explorer les flux, et propose une alternative tabulaire au graphe. Les données ne sont jamais envoyées au serveur. Le dernier import réussi de chaque source est mémorisé sur cet appareil dans ce profil de navigateur.
 
 ## Développement
 
@@ -39,3 +39,10 @@ Dans les libellés Appelant et Appelé, un nom renseigné sans tiret désigne un
 ## Installation et usage hors ligne
 
 Ouvrir [Component Flow Explorer](https://sims07.github.io/component-flow-explorer/) puis utiliser la commande d’installation du navigateur (par exemple « Installer » dans Chrome/Edge ou « Ajouter à l’écran d’accueil » dans Safari iOS). Après une première visite en ligne et l’installation en arrière-plan des fichiers de l’application, les écrans et l’import local restent utilisables hors connexion. Le cache hors ligne ne contient que les fichiers statiques de Component Flow Explorer, jamais les fichiers importés ou les exports. Ouvrir directement le HTML autonome reste possible sans installer l’application.
+
+
+## Échanges applicatifs et patrimoines
+
+Utiliser **Importer les échanges applicatifs (SSA)** pour le fichier orienté Émetteur → Récepteur, et **Importer les échanges techniques** pour le fichier Appelant → Appelé. Aucun des fichiers n’est obligatoire pour explorer l’autre. Ils sont restaurés séparément au démarrage et le remplacement d’un fichier n’efface pas l’autre.
+
+Les vues **SSA** et **Patrimoines** utilisent les codes et rattachements déclarés. Les échanges entre patrimoines peuvent être suivis jusqu’aux SSA sources. Les liens de sites projets s’ouvrent uniquement à la demande. Aucune correspondance SSA → composants techniques n’est déduite. Voir [ADR SSA](docs/adr/0007-ssa-views.md).

@@ -1,17 +1,35 @@
 import { createFileImporter } from "./flow-exploration/adapters/file-importer";
 import { createCytoscapeRenderer } from "./flow-exploration/adapters/cytoscape-renderer";
 import { createIndexedDbLastImport } from "./flow-exploration/adapters/indexed-db-last-import";
+import { createSsaFileImporter } from "./flow-exploration/adapters/ssa-file-importer";
+import { createIndexedDbLastSsaImport } from "./flow-exploration/adapters/indexed-db-last-ssa-import";
+import { mountGrains } from "./shell/mount-grains";
+import { mountSsaSource } from "./shell/mount-ssa-source";
 import { mountExplorer } from "./flow-exploration/ui/explorer";
 import { registerPwa } from "./shell/register-pwa";
 
 const container = document.getElementById("graph");
 const overview = document.getElementById("overview");
 if (!container || !(overview instanceof HTMLCanvasElement)) throw new Error("Missing graph container or overview.");
+const technicalRenderer = createCytoscapeRenderer(container, overview);
 mountExplorer(
   document,
   createFileImporter(),
-  createCytoscapeRenderer(container, overview),
+  technicalRenderer,
   createIndexedDbLastImport(() => window.indexedDB),
+);
+
+const grains = mountGrains(document, technicalRenderer, () => {
+  const graph = document.getElementById("ssa-graph");
+  const map = document.getElementById("ssa-overview");
+  if (!graph || !(map instanceof HTMLCanvasElement)) throw new Error("Missing SSA graph or overview.");
+  return createCytoscapeRenderer(graph, map);
+});
+mountSsaSource(
+  document,
+  createSsaFileImporter(),
+  createIndexedDbLastSsaImport(() => window.indexedDB),
+  grains.setDataset,
 );
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

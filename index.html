@@ -10,23 +10,46 @@
     <link rel="apple-touch-icon" href="./flow-explorer-192.png" />
     <link rel="stylesheet" href="/src/shared/ui/design-system/styles.css" />
     <link rel="stylesheet" href="/src/flow-exploration/ui/layout.css" />
+    <link rel="stylesheet" href="/src/flow-exploration/ui/ssa.css" />
   </head>
   <body>
     <header>
       <div class="ds-toolbar">
         <div>
           <h1>Component Flow Explorer</h1>
-          <p>Exploration des flux entre composants · Traitement local</p>
+          <p>Exploration des échanges applicatifs et techniques · Traitement local</p>
         </div>
-        <div class="ds-toolbar">
-          <label class="ds-upload">Importer CSV / Excel<input id="file" type="file" accept=".csv,.xlsx" /></label>
-          <button id="cancel" type="button" hidden disabled>Annuler l’import</button>
-          <button id="clear-last-import" type="button" hidden>Effacer l’import mémorisé</button>
-          <button id="demo" type="button">Données fictives</button>
+        <div class="ds-toolbar" aria-label="Sources de données" role="group">
+          <div class="ds-toolbar">
+            <label class="ds-upload">
+              Importer les échanges techniques<input id="file" type="file" accept=".csv,.xlsx" />
+            </label>
+            <button id="cancel" type="button" hidden disabled>Annuler l’import</button>
+            <button id="clear-last-import" type="button" hidden>Effacer l’import mémorisé</button>
+            <button id="demo" type="button">Données fictives</button>
+          </div>
+          <div class="ds-toolbar">
+            <label class="ds-upload">
+              Importer les échanges applicatifs (SSA)<input id="ssa-file" type="file" accept=".csv,.xlsx" />
+            </label>
+            <button id="ssa-cancel" type="button" hidden disabled>Annuler l’import SSA</button>
+            <button id="ssa-clear" type="button" hidden disabled>Effacer l’import SSA mémorisé</button>
+          </div>
         </div>
       </div>
     </header>
-    <main>
+    <div class="dataset-shell">
+      <p id="ssa-source-status" role="status" hidden></p>
+      <progress id="ssa-import-progress" class="ds-progress" aria-label="Import SSA en cours" hidden></progress>
+      <nav class="ds-views" aria-label="Maille d’exploration">
+        <button type="button" data-grain="technical" aria-pressed="true" aria-controls="technical-app">
+          Composants techniques
+        </button>
+        <button type="button" data-grain="ssa" aria-pressed="false" aria-controls="ssa-app">SSA</button>
+        <button type="button" data-grain="patrimoine" aria-pressed="false" aria-controls="ssa-app">Patrimoines</button>
+      </nav>
+    </div>
+    <main id="technical-app">
       <p id="status" role="status">Initialisation…</p>
       <p id="last-import-status" role="status" hidden></p>
       <progress id="import-progress" class="ds-progress" aria-label="Import en cours" hidden></progress>
@@ -180,6 +203,14 @@
           <div id="table" hidden></div>
         </section>
         <aside id="inspector" class="ds-panel ds-action-stack" aria-label="Inspecteur"></aside>
+      </div>
+    </main>
+    <main id="ssa-app" hidden aria-label="Exploration applicative">
+      <div data-ssa-graph-frame>
+        <div id="ssa-graph" class="ssa-graph" role="img" aria-label="Graphe des échanges SSA"></div>
+        <button type="button" class="ds-panel ssa-minimap" aria-label="Mini-carte SSA : recentrer la vue">
+          <canvas id="ssa-overview" width="180" height="100" aria-hidden="true"></canvas>
+        </button>
       </div>
     </main>
     <script type="module" src="/src/main.ts"></script>

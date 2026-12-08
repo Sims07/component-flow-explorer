@@ -54,9 +54,26 @@ export const initialMatrix: MatrixState = {
 
 const PAGE = 20;
 
-function paging(label: string, page: number, count: number, change: (page: number) => void) {
+export interface TopologyPresentation {
+  readonly idPrefix: string;
+  readonly item: string;
+  readonly items: string;
+  readonly exchanges: string;
+  readonly macro: boolean;
+  readonly aggregate?: boolean;
+}
+
+const technicalPresentation: TopologyPresentation = {
+  idPrefix: "",
+  item: "Composant",
+  items: "Composants",
+  exchanges: "flux",
+  macro: false,
+};
+
+function paging(label: string, page: number, count: number, change: (page: number) => void, prefix: string) {
   const select = element("select");
-  select.id = "dsm-page-" + label;
+  select.id = prefix + "dsm-page-" + label;
   select.setAttribute("aria-label", label);
   for (let start = 0; start < Math.max(count, 1); start += PAGE) {
     select.append(option(String(start), count ? String(start + 1) + "–" + Math.min(start + PAGE, count) : "0"));
@@ -73,7 +90,9 @@ export function renderMatrix(
   state: MatrixState,
   change: (next: MatrixState) => void,
   inspect: (label: string, flows: readonly Flow[]) => void,
+  presentation = technicalPresentation,
 ): void {
+  const { idPrefix, exchanges, macro } = presentation;
   const { nodes, rows, incoming, outgoing, total, cycleOf } = matrixData(
     graph,
     topology,
@@ -86,17 +105,21 @@ export function renderMatrix(
   const column = Math.min(state.column, last);
   const reset = (next: Partial<MatrixState>) => change({ ...state, row: 0, column: 0, anchor: "", ...next });
   const mode = element("select");
-  mode.id = "dsm-level";
+  mode.id = idPrefix + "dsm-level";
   mode.append(option("groups", "Groupes"), option("components", "Composants"));
   mode.value = state.grouped ? "groups" : "components";
   mode.onchange = () => reset({ grouped: mode.value === "groups" });
   const order = element("select");
-  order.id = "dsm-order";
-  order.append(option("topology", "Topologique"), option("name", "Alphabétique"), option("volume", "Total des flux"));
+  order.id = idPrefix + "dsm-order";
+  order.append(
+    option("topology", "Topologique"),
+    option("name", "Alphabétique"),
+    option("volume", macro ? "Nombre d’échanges" : "Total des flux"),
+  );
   order.value = state.order;
   order.onchange = () => reset({ order: order.value as MatrixOrder });
   const measure = element("select");
-  measure.id = "dsm-measure";
+  measure.id = idPrefix + "dsm-measure";
   measure.append(
     option("all", "Tous les flux"),
     option("synchronous", "Synchrones"),
@@ -106,7 +129,7 @@ export function renderMatrix(
   measure.value = state.measure;
   measure.onchange = () => reset({ measure: measure.value as MatrixMeasure });
   const jump = element("select");
-  jump.id = "dsm-jump";
+  jump.id = idPrefix + "dsm-jump";
   jump.setAttribute("aria-label", "Aller à");
   jump.append(option("", "Choisir…"));
   for (const node of nodes) jump.append(option(node.id, node.label));
@@ -120,28 +143,46 @@ export function renderMatrix(
   const toolbar = element("div");
   toolbar.className = "ds-toolbar ds-matrix-toolbar";
   toolbar.append(
-    field("Niveau DSM", mode),
+    ...(macro ? [] : [field("Niveau DSM", mode)]),
     field("Ordre des axes", order),
-    field("Type de flux", measure),
+    ...(macro ? [] : [field("Type de flux", measure)]),
     field("Aller à", jump),
-    paging("Appelants", row, nodes.length, (next) => change({ ...state, row: next, column, anchor: "" })),
-    paging("Appelés", column, nodes.length, (next) => change({ ...state, row, column: next, anchor: "" })),
+    paging(
+      macro ? "Émetteurs" : "Appelants",
+      row,
+      nodes.length,
+      (next) => change({ ...state, row: next, column, anchor: "" }),
+      idPrefix,
+    ),
+    paging(
+      macro ? "Récepteurs" : "Appelés",
+      column,
+      nodes.length,
+      (next) => change({ ...state, row, column: next, anchor: "" }),
+      idPrefix,
+    ),
   );
   const diagonal = action("Aligner les axes", () => change({ ...state, row, column: row, anchor: "" }));
-  diagonal.id = "dsm-align";
+  diagonal.id = idPrefix + "dsm-align";
   diagonal.disabled = row === column;
   toolbar.append(diagonal);
   const help = element(
     "p",
-    "Cliquer sur un nombre non nul pour consulter les flux. Totaux sur tous les axes, pas seulement la page.",
+    "Cliquer sur un nombre non nul pour consulter les " +
+      exchanges +
+      ". Totaux sur tous les axes, pas seulement la page.",
   );
   const legend = scoreLegend();
   legend.append(
     element(
       "span",
-      state.grouped
-        ? "↔ Échanges réciproques entre groupes (pas une preuve de cycle)."
-        : "↔ Réciprocité directe · ⟳ Cycle structurel (tous types de flux filtrés globalement).",
+      presentation.aggregate
+        ? "↔ Réciprocité entre patrimoines ; ne prouve pas une réciprocité entre les mêmes SSA."
+        : state.grouped
+          ? "↔ Échanges réciproques entre groupes (pas une preuve de cycle)."
+          : "↔ Réciprocité directe · ⟳ Cycle structurel (" +
+            (macro ? "échanges visibles" : "tous types de flux filtrés globalement") +
+            ").",
     ),
   );
   const table = element("table");
@@ -149,16 +190,20 @@ export function renderMatrix(
   table.append(
     element(
       "caption",
-      "DSM : lignes = appelants ; colonnes = appelés ; nombre de flux. " +
+      (macro
+        ? "DSM : lignes = émetteurs ; colonnes = récepteurs ; nombre d’échanges. "
+        : "DSM : lignes = appelants ; colonnes = appelés ; nombre de flux. ") +
         nodes.length +
         " éléments · " +
         total +
-        " flux.",
+        " " +
+        exchanges +
+        ".",
     ),
   );
   const head = element("thead");
   const headings = element("tr");
-  headings.append(element("th", "Appelant → appelé"));
+  headings.append(element("th", macro ? "Émetteur → récepteur" : "Appelant → appelé"));
   const columns = nodes.slice(column, column + PAGE);
   const header = (node: (typeof nodes)[number], scope: "row" | "col") => {
     const th = element("th", node.label);
@@ -192,7 +237,7 @@ export function renderMatrix(
         const button = action(String(flows.length), () => inspect(label, flows));
         button.className = "ds-score-action";
         const detail = mark === "↔" ? " · Échange réciproque" : mark === "⟳" ? " · Cycle structurel" : "";
-        button.setAttribute("aria-label", label + " : " + flows.length + " flux" + detail);
+        button.setAttribute("aria-label", label + " : " + flows.length + " " + exchanges + detail);
         button.title = button.getAttribute("aria-label") ?? "";
         cell.replaceChildren(button);
         if (mark) cell.dataset.mark = mark;
@@ -213,7 +258,10 @@ export function renderMatrix(
   totals.append(totalCell(total));
   foot.append(totals);
   table.append(foot);
-  const empty = element("p", "Aucun composant ne correspond aux filtres.");
+  const empty = element(
+    "p",
+    macro ? "Aucun élément ne correspond aux filtres." : "Aucun composant ne correspond aux filtres.",
+  );
   empty.hidden = nodes.length > 0;
   container.replaceChildren(toolbar, help, legend, empty, table);
   table.hidden = nodes.length === 0;
@@ -224,19 +272,20 @@ export function renderMetrics(
   graph: DependencyGraph,
   topology: Topology,
   focus: (id: string) => void,
+  presentation = technicalPresentation,
 ): void {
   const labels = new Map(graph.components.map((node) => [node.id, node.name || node.technicalName]));
   const label = (id: string) => labels.get(id) ?? id;
   const total = {
-    label: "Total des flux",
+    label: presentation.macro ? "Nombre d’échanges" : "Total des flux",
     value: (item: ComponentMetric) => item.incoming + item.outgoing,
     descending: true,
   };
   const metrics = sortableTable(
-    "Composants · " + Math.min(50, topology.metrics.length) + "/" + topology.metrics.length,
+    presentation.items + " · " + Math.min(50, topology.metrics.length) + "/" + topology.metrics.length,
     topology.metrics,
     [
-      { label: "Composant", value: (item) => label(item.id) },
+      { label: presentation.item, value: (item) => label(item.id) },
       { label: "Entrants", value: (item) => item.incoming, descending: true },
       { label: "Sortants", value: (item) => item.outgoing, descending: true },
       { label: "Voisins distincts", value: (item) => item.neighbors, descending: true },
@@ -272,7 +321,7 @@ export function renderMetrics(
     sortableTable(
       "Cycles détectés",
       cycleRows,
-      [{ label: "Composants", value: (item) => item.name }, size],
+      [{ label: presentation.items, value: (item) => item.name }, size],
       size,
       (item) => {
         const row = element("tr");
@@ -281,7 +330,7 @@ export function renderMetrics(
         group.append(element("summary", item.name));
         for (const id of item.members) group.append(action(label(id), () => focus(id)));
         cell.append(group);
-        row.append(cell, element("td", item.members.length + " composant(s)"));
+        row.append(cell, element("td", item.members.length + " " + presentation.item.toLocaleLowerCase("fr") + "(s)"));
         return row;
       },
     ),

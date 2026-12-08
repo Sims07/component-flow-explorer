@@ -1,0 +1,133 @@
+import { expect, test } from "@playwright/test";
+import { SSA_HEADERS } from "../../src/flow-exploration/domain/ssa-import";
+import { startPwaPreview } from "../fixtures/pwa-preview";
+import { ssaWorkbookBytes } from "../fixtures/ssa-workbook";
+
+const ssa = (name = "export-ssa-fictif.csv") => ({
+  name,
+  mimeType: "text/csv",
+  buffer: Buffer.from(
+    [
+      "Nom;Etat;Emetteur;Code SSA   Emetteur;Patrimoine   Emetteur;Url site projet   de l'Emetteur;Récepteur;Code SSA   Récepteur;Patrimoine   Récepteur;Url site projet   du Récepteur",
+      "Lit dossier;Actif;Registre;SSA-01;Dossiers;https://example.test/registre;Archivage;SSA-02;Archives;",
+      "Vérifie;Actif;Contrôle;SSA-03;Dossiers;;Registre;SSA-01;Dossiers;https://example.test/registre",
+    ].join("\n"),
+  ),
+});
+
+const technical = {
+  name: "export-tech-fictif.csv",
+  mimeType: "text/csv",
+  buffer: Buffer.from(["Nom;Appelant;Appelé", "Transmission technique;Portail - Front;Facturation - API"].join("\n")),
+};
+
+test("keeps an existing technical import when SSA is added or an upload is sent to the wrong source", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Maille d’exploration" });
+  const technicalTab = nav.getByRole("button", { name: "Composants techniques" });
+  const ssaTab = nav.getByRole("button", { name: "SSA", exact: true });
+  const bulkTab = nav.getByRole("button", { name: "Patrimoines" });
+  const technicalInput = page.locator("#file");
+  const ssaInput = page.locator("#ssa-file");
+  const technicalStatus = page.locator("#status");
+  const ssaStatus = page.locator("#ssa-source-status");
+
+  // Start with just the technical source, written through the unchanged PWA import path.
+  await expect(technicalInput).toBeEnabled();
+  await technicalInput.setInputFiles(technical);
+  await expect(page.locator("#last-import-status")).toContainText("Dernier import mémorisé");
+  await page.reload();
+  await expect(technicalStatus).toContainText("Import restauré · " + technical.name);
+
+  await expect(ssaInput).toBeEnabled();
+  await ssaInput.setInputFiles(ssa());
+  await expect(ssaStatus).toContainText("Import SSA mémorisé · " + ssa().name);
+  await expect(ssaTab).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#technical-app")).toBeHidden();
+  await expect(page.locator("#ssa-app")).toBeVisible();
+
+  await bulkTab.click();
+  await expect(bulkTab).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#ssa-app")).toBeVisible();
+  await technicalTab.click();
+  await page.getByRole("button", { name: "Flux détaillés", exact: true }).click();
+  await expect(page.locator("#table")).toContainText("Transmission technique");
+  await ssaTab.click();
+  await technicalTab.click();
+  await expect(page.locator("#table")).toContainText("Transmission technique");
+
+  await ssaInput.setInputFiles(technical);
+  await expect(ssaStatus).toContainText("Jeu précédent conservé");
+  await technicalInput.setInputFiles(ssa());
+  await expect(technicalStatus).toContainText("Jeu précédent conservé");
+  await page.reload();
+  await expect(technicalStatus).toContainText("Import restauré · " + technical.name);
+  await expect(ssaStatus).toContainText("Import SSA restauré · " + ssa().name);
+
+  await page.getByRole("button", { name: "Effacer l’import SSA mémorisé", exact: true }).click();
+  await expect(ssaStatus).toContainText("Import SSA mémorisé effacé");
+  await page.reload();
+  await expect(technicalStatus).toContainText("Import restauré · " + technical.name);
+  await expect(ssaInput).toBeEnabled();
+  await expect(ssaStatus).toBeHidden();
+});
+
+test("supports SSA without a technical import and a later replacement only switches that source", async ({ page }) => {
+  await page.goto("/");
+  const ssaInput = page.locator("#ssa-file");
+  const status = page.locator("#ssa-source-status");
+  await expect(ssaInput).toBeEnabled();
+  await ssaInput.setInputFiles(ssa());
+  await expect(status).toContainText("Import SSA mémorisé · " + ssa().name);
+  await ssaInput.setInputFiles({
+    name: "nouvelle-version-ssa.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(
+      ssaWorkbookBytes({
+        name: "Échanges",
+        rows: [
+          SSA_HEADERS,
+          ["Dossier exporté", "Actif", "Producteur", "001", "Dossiers", "", "Récepteur", "004", "Archives", ""],
+        ],
+      }),
+    ),
+  });
+  await expect(status).toContainText("Import SSA mémorisé · nouvelle-version-ssa.xlsx / Échanges");
+  await page.reload();
+  await expect(status).toContainText("Import SSA restauré · nouvelle-version-ssa.xlsx / Échanges");
+  await expect(page.locator("#status")).toContainText("Données fictives");
+  await page
+    .getByRole("navigation", { name: "Maille d’exploration" })
+    .getByRole("button", { name: "Patrimoines", exact: true })
+    .click();
+  await expect(page.locator("#ssa-app")).toBeVisible();
+});
+
+test("restores both source files from the installed PWA while offline", async ({ page }) => {
+  const preview = await startPwaPreview();
+  try {
+    await page.goto(preview.appUrl);
+    await expect
+      .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state ?? ""))
+      .toBe("activated");
+    await expect(page.locator("#file")).toBeEnabled();
+    await page.locator("#file").setInputFiles(technical);
+    await expect(page.locator("#last-import-status")).toContainText("Dernier import mémorisé");
+    await expect(page.locator("#ssa-file")).toBeEnabled();
+    await page.locator("#ssa-file").setInputFiles(ssa());
+    await expect(page.locator("#ssa-source-status")).toContainText("Import SSA mémorisé");
+    preview.setAppOffline(true);
+    await page.reload();
+    await expect(page.locator("#status")).toContainText("Import restauré · " + technical.name);
+    await expect(page.locator("#ssa-source-status")).toContainText("Import SSA restauré · " + ssa().name);
+    await page
+      .getByRole("navigation", { name: "Maille d’exploration" })
+      .getByRole("button", { name: "SSA", exact: true })
+      .click();
+    await expect(page.locator("#ssa-app")).toContainText("3 sous-système(s) applicatif(s)");
+  } finally {
+    await preview.close();
+  }
+});

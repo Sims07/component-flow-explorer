@@ -38,19 +38,41 @@ export function neighborhood(
   direction: Direction,
 ): DependencyGraph {
   if (!Number.isInteger(depth) || depth < 0) throw new RangeError("Invalid depth.");
-  if (!graph.components.some((component) => component.id === root)) throw new Error("Unknown component.");
+  return traverse(graph, root, direction, depth);
+}
 
-  const seen = new Set([root]);
-  let frontier = [root];
-  for (let level = 0; level < depth && frontier.length; level++) {
-    const next = new Set<string>();
-    const current = new Set(frontier);
-    for (const flow of graph.flows) {
-      if (direction !== "incoming" && current.has(flow.source) && !seen.has(flow.target)) next.add(flow.target);
-      if (direction !== "outgoing" && current.has(flow.target) && !seen.has(flow.source)) next.add(flow.source);
+/** Whole connected chain in the selected direction, with one adjacency build and a cycle-safe traversal. */
+export function reachableNeighborhood(graph: DependencyGraph, root: string, direction: Direction): DependencyGraph {
+  return traverse(graph, root, direction, Number.POSITIVE_INFINITY);
+}
+
+function traverse(graph: DependencyGraph, root: string, direction: Direction, depth: number): DependencyGraph {
+  if (!graph.components.some((component) => component.id === root)) throw new Error("Unknown component.");
+  const adjacent = new Map<string, Set<string>>();
+  const add = (from: string, to: string) => {
+    let neighbors = adjacent.get(from);
+    if (!neighbors) {
+      neighbors = new Set<string>();
+      adjacent.set(from, neighbors);
     }
-    frontier = [...next];
-    for (const id of frontier) seen.add(id);
+    neighbors.add(to);
+  };
+  if (depth > 0) {
+    for (const flow of graph.flows) {
+      if (direction !== "incoming") add(flow.source, flow.target);
+      if (direction !== "outgoing") add(flow.target, flow.source);
+    }
+  }
+  const seen = new Set([root]);
+  const queue = [{ id: root, distance: 0 }];
+  for (let cursor = 0; cursor < queue.length; cursor++) {
+    const { id, distance } = queue[cursor]!;
+    if (distance >= depth) break;
+    for (const neighbor of adjacent.get(id) ?? []) {
+      if (seen.has(neighbor)) continue;
+      seen.add(neighbor);
+      queue.push({ id: neighbor, distance: distance + 1 });
+    }
   }
 
   return {
