@@ -37,6 +37,11 @@ test("the compact mobile header exposes independent sources without expanding th
   await expect(sources).toContainText("(1)");
   await expect(start).toBeHidden();
   await expect(page.getByRole("button", { name: "Remplacer Échanges techniques", exact: true })).toBeVisible();
+  const missing = panel.getByText("Colonnes absentes du fichier affiché", { exact: true });
+  await expect(page.locator("#missing-columns-list")).toBeHidden();
+  await missing.click();
+  await expect(page.locator("#missing-columns-list")).toBeVisible();
+  await missing.click();
   await ssa.setInputFiles({
     name: "ssa-fictif.csv",
     mimeType: "text/csv",

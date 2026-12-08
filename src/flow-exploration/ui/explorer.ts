@@ -94,6 +94,8 @@ export function mountExplorer(
   const table = get("table");
   const info = get("status");
   const storageInfo = get("last-import-status");
+  const missingColumns = get<HTMLDetailsElement>("missing-columns");
+  const missingColumnList = get("missing-columns-list");
   const clearImport = get<HTMLButtonElement>("clear-last-import");
   const graphElement = get("graph");
   const graphHint = get("graph-hint");
@@ -582,16 +584,10 @@ export function mountExplorer(
     search.value = "";
     selection = null;
     buildFilters();
-    status(
-      info,
-      label +
-        " · " +
-        next.matched +
-        "/25 colonnes reconnues · " +
-        next.skipped +
-        " lignes ignorées" +
-        (next.missing.length ? " · Absentes : " + next.missing.join(", ") : ""),
-    );
+    status(info, label + " · " + next.matched + "/25 colonnes reconnues · " + next.skipped + " lignes ignorées");
+    missingColumns.open = false;
+    missingColumns.hidden = next.missing.length === 0;
+    missingColumnList.textContent = next.missing.join(", ");
     if (next.graph.components.length > 100) switchView("groups");
     else render();
     showSelection(null);
