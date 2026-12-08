@@ -148,7 +148,7 @@ it("exports CSV and PNG and surfaces a PNG error", async () => {
   await vi.waitFor(() => expect(node("status").textContent).toContain("Export PNG impossible"));
 });
 
-it("explores aggregated groups, DSM and cycles through native controls", () => {
+it("explores aggregated groups, DSM and cycles through native controls", async () => {
   view("groups");
   expect(node<HTMLSelectElement>("layout").disabled).toBe(false);
   const scene = vi.mocked(renderer.update).mock.calls.at(-1)![0];
@@ -156,7 +156,8 @@ it("explores aggregated groups, DSM and cycles through native controls", () => {
   expect(scene.edges[0]?.label).toBe("5 flux");
   expect(scene.edges[0]?.count).toBe(5);
   change(node<HTMLSelectElement>("layout"), "grid");
-  expect(vi.mocked(renderer.update).mock.calls.at(-1)![0].layout).toBe("grid");
+  await vi.waitFor(() => expect(vi.mocked(renderer.update).mock.calls.at(-1)![0].layout).toBe("grid"));
+  await vi.waitFor(() => expect(node("graph-layout-progress").hidden).toBe(true));
   selection({ kind: "node", id: scene.nodes[0]!.id });
   expect(node("inspector").textContent).toContain("groupe topologique");
   node("inspector").querySelector("button")!.click();
@@ -273,12 +274,12 @@ it("collapses panels independently, retains filters and reopens inspection on se
 it("toggles visual focus without changing filters or losing the selected component", () => {
   const target = { kind: "node", id: "technical:DEMO_Dossiers" } as const;
   selection(target);
-  expect(renderer.highlight).toHaveBeenLastCalledWith(target);
+  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true);
   click("graph-focus");
-  expect(renderer.highlight).toHaveBeenLastCalledWith(null);
+  expect(renderer.highlight).toHaveBeenLastCalledWith(null, true);
   expect(node("inspector").textContent).toContain("Flux entrants");
   click("graph-focus");
-  expect(renderer.highlight).toHaveBeenLastCalledWith(target);
+  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true);
   expect(node("summary").textContent).toContain("5 flux");
 });
 
@@ -303,4 +304,49 @@ it("jumps to a DSM component, aligns pages, and inspects filtered flow details",
   expect(node("inspector").textContent).not.toContain("Consultation");
   change(node<HTMLSelectElement>("dsm-measure"), "unknown");
   expect(node("table").querySelectorAll(".ds-score-action")).toHaveLength(0);
+});
+
+it("shows layout feedback before rendering and applies only the latest choice", async () => {
+  const update = vi.mocked(renderer.update);
+  const control = node<HTMLSelectElement>("layout");
+  const target = { kind: "node", id: "technical:DEMO_Dossiers" } as const;
+  selection(target);
+  update.mockClear();
+  change(control, "grid");
+  change(control, "architecture");
+  expect(update).not.toHaveBeenCalled();
+  expect(node("graph-layout-status").textContent).toBe("Calcul de la disposition…");
+  expect(node("graph-layout-progress").hidden).toBe(false);
+  expect(node("graph-frame").getAttribute("aria-busy")).toBe("true");
+  expect(node<HTMLButtonElement>("png").disabled).toBe(true);
+  await vi.waitFor(() => expect(node("graph-layout-progress").hidden).toBe(true));
+  expect(update).toHaveBeenCalledTimes(1);
+  expect(update.mock.calls[0]![0].layout).toBe("architecture");
+  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true);
+  expect(node("inspector").textContent).toContain("Flux entrants");
+  expect(node("graph-layout-status").textContent).toBe("Disposition appliquée.");
+  expect(node("graph-frame").getAttribute("aria-busy")).toBe("false");
+  expect(node<HTMLButtonElement>("png").disabled).toBe(false);
+});
+
+it("clears failed and superseded layout attempts without losing the dataset", async () => {
+  const update = vi.mocked(renderer.update);
+  update.mockImplementationOnce(() => {
+    throw new Error("Échec du moteur fictif");
+  });
+  const control = node<HTMLSelectElement>("layout");
+  change(control, "architecture");
+  await vi.waitFor(() => expect(node("graph-layout-status").getAttribute("role")).toBe("alert"));
+  expect(node("graph-layout-status").textContent).toContain("Disposition impossible");
+  expect(node("graph-layout-progress").hidden).toBe(true);
+  expect(node("summary").textContent).toContain("5 flux");
+  const calls = update.mock.calls.length;
+  change(control, "grid");
+  view("table");
+  expect(node("graph-layout-feedback").hidden).toBe(true);
+  expect(node("graph-frame").getAttribute("aria-busy")).toBe("false");
+  await new Promise((resolve) => setTimeout(resolve, 120));
+  expect(update).toHaveBeenCalledTimes(calls);
+  view("global");
+  expect(update.mock.calls.at(-1)![0].layout).toBe("grid");
 });

@@ -19,16 +19,22 @@ export const Field = {
 };
 
 export const Loading = {
-  render: () => {
+  args: { label: "Import en cours", description: "Analyse et validation des flux…" },
+  render: ({ label, description }: { label: string; description: string }) => {
     const container = element("div");
     const message = element("p");
-    status(message, "Analyse et validation des flux…");
+    status(message, description);
     const progress = element("progress");
     progress.className = "ds-progress";
-    progress.setAttribute("aria-label", "Import en cours");
+    progress.setAttribute("aria-label", label);
     container.append(message, progress);
     return container;
   },
+};
+
+export const GraphLayoutLoading = {
+  ...Loading,
+  args: { label: "Calcul de la carte", description: "Calcul de la disposition…" },
 };
 
 export const Error = {

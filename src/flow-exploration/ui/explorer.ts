@@ -1,7 +1,7 @@
 import { classifyComponent, componentKinds, kindLabels } from "../domain/component-kind";
-import type { ComponentOverride } from "../domain/component-kind";
+import type { ComponentKind, ComponentOverride } from "../domain/component-kind";
 import { syntheticDataset } from "../application/example";
-import { csvExport, optionsFor, project, rankVolumes } from "../application/query";
+import { csvExport, filterComponentKinds, optionsFor, project, rankVolumes } from "../application/query";
 import { summarize } from "../application/summary";
 import { COLUMN, HEADERS, getValue } from "../domain/flow-import";
 import type { Dataset, ImportedRow } from "../domain/flow-import";
@@ -33,9 +33,20 @@ const FILTERS = [
 ];
 const FLOW_LEGEND = "Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.";
 const COMPONENT_LEGEND =
-  "Topic : cylindre horizontal · BDD : cylindre vertical · EIP : hexagone. Par couches : fronts en haut, API/services et EIP au milieu, topics et bases en bas.";
+  "Topic : cylindre horizontal · BDD : cylindre vertical · EIP : hexagone · BFF : étiquette à pointe · Batch : rectangle à coins coupés. Par couches : fronts → BFF → API/services, EIP et batchs → topics et bases.";
+const ARCHITECTURE_TYPES = [
+  ["front", "Fronts"],
+  ["bff", "BFF"],
+  ["service", "API / services"],
+  ["eip", "EIP"],
+  ["batch", "Batchs"],
+  ["topic", "Topics"],
+  ["database", "Bases de données"],
+  ["generic", "Non classés"],
+] as const satisfies readonly (readonly [ComponentKind, string])[];
 const VOLUME = [COLUMN.daily, COLUMN.unit, COLUMN.files, COLUMN.records, COLUMN.message];
-type View = "global" | "impact" | "middleware" | "security" | "volume" | "table" | "groups" | "dsm" | "metrics";
+type View =
+  "global" | "architecture" | "impact" | "middleware" | "security" | "volume" | "table" | "groups" | "dsm" | "metrics";
 
 function save(name: string, data: Blob): void {
   const url = URL.createObjectURL(data);
@@ -71,6 +82,15 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   const table = get("table");
   const info = get("status");
   const graphElement = get("graph");
+  const graphHint = get("graph-hint");
+  const defaultGraphHint = graphHint.textContent;
+  const graphFrame = get("graph-frame");
+  const layoutFeedback = get("graph-layout-feedback");
+  const layoutStatus = get("graph-layout-status");
+  const layoutProgress = get("graph-layout-progress");
+  const exportPng = get<HTMLButtonElement>("png");
+  let layoutTicket = 0;
+  let layoutPending = false;
   let dataset = syntheticDataset();
   let view: View = "global";
   let selection: Selection | null = null;
@@ -82,6 +102,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   let matrixPair: { label: string; flows: readonly Flow[]; page: number } | null = null;
   const filters = new Map<number, string>();
   const types = new Map<string, ComponentOverride>();
+  const hiddenKinds = new Set<ComponentKind>();
   let projection = project(dataset, { search: "", filters, focus: "", depth: 1, direction: "both" });
 
   function setPanel(panel: HTMLElement, toggle: string, visible: boolean) {
@@ -127,9 +148,13 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     if (pair.flows.length > size) inspector.append(navigation);
   }
 
+  function highlightFocus(next: Selection | null) {
+    renderer.highlight(focusMode.checked ? next : null, view === "global" || view === "architecture");
+  }
+
   function showSelection(next: Selection | null, reveal = true) {
     selection = next;
-    renderer.highlight(focusMode.checked ? next : null);
+    highlightFocus(next);
     inspector.replaceChildren(element("h2", "Inspecteur"));
     if (!next) {
       inspector.append(
@@ -317,7 +342,73 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     table.append(result);
   }
 
+  function refreshGraph() {
+    if (view === "groups" && topology) {
+      const active = topology.groups.find((group) => group.id === groupId);
+      renderer.update(
+        active
+          ? createScene(
+              { ...projection, graph: groupGraph(projection.graph, active) },
+              types,
+              color.value as ColorMode,
+              layout.value,
+              labels.checked,
+            )
+          : aggregateScene(
+              topology,
+              resolveLayout(
+                layout.value === "architecture" ? "auto" : layout.value,
+                topology.groups.length,
+                topology.edges.length,
+              ),
+              labels.checked,
+            ),
+      );
+    } else {
+      renderer.update(
+        createScene(
+          projection,
+          types,
+          color.value as ColorMode,
+          view === "architecture" ? "architecture" : layout.value,
+          labels.checked,
+        ),
+      );
+    }
+  }
+
+  function showLayoutFeedback(message: string, pending: boolean, error = false) {
+    layoutPending = pending;
+    layoutFeedback.hidden = !message;
+    layoutProgress.hidden = !pending;
+    status(layoutStatus, message, error);
+    graphFrame.setAttribute("aria-busy", String(pending));
+    exportPng.disabled = pending;
+  }
+
+  async function renderWithLayoutFeedback(rebuild: () => void) {
+    const ticket = ++layoutTicket;
+    showLayoutFeedback("Calcul de la disposition…", true);
+    await afterPaint();
+    if (ticket !== layoutTicket) return;
+    try {
+      rebuild();
+      await afterPaint();
+      if (ticket === layoutTicket) showLayoutFeedback("Disposition appliquée.", false);
+    } catch {
+      if (ticket === layoutTicket)
+        showLayoutFeedback("Disposition impossible. Changez de vue ou de filtre pour réessayer.", false, true);
+    }
+  }
+
   function render() {
+    // A view/filter/import change owns the rendering from here; discard a queued layout.
+    if (layoutPending) layoutTicket++;
+    if (!layoutFeedback.hidden) showLayoutFeedback("", false);
+    renderView();
+  }
+
+  function renderView() {
     if (matrixPair) {
       matrixPair = null;
       showSelection(null, false);
@@ -329,6 +420,20 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       depth: Number(depth.value),
       direction: direction.value as Direction,
     });
+    const architecture = view === "architecture";
+    if (architecture) {
+      projection = filterComponentKinds(projection, hiddenKinds, types);
+      if (
+        selection &&
+        (selection.kind === "node"
+          ? !projection.graph.components.some((component) => component.id === selection?.id)
+          : !projection.graph.flows.some((flow) => flow.id === selection?.id))
+      )
+        showSelection(null, false);
+    }
+    get("architecture-filters").hidden = !architecture;
+    get("layout-field").hidden = architecture;
+    get("architecture-empty").hidden = !architecture || projection.graph.components.length > 0;
     const summary = summarize(projection.graph);
     const indicators = [
       [summary.components, "composants"],
@@ -358,10 +463,13 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     const tabular = view === "volume" || view === "table" || view === "dsm" || view === "metrics";
     table.hidden = !tabular;
     graphElement.hidden = tabular;
-    get("graph-frame").hidden = tabular;
+    graphFrame.hidden = tabular;
     get("graph-tools").hidden = tabular;
     get("legend").hidden = tabular;
-    get("graph-hint").hidden = tabular;
+    graphHint.hidden = tabular;
+    graphHint.textContent = architecture
+      ? defaultGraphHint + " · Mode focus : remonter les appelants jusqu’aux racines visibles."
+      : defaultGraphHint;
     get("focus-controls").hidden = view !== "impact";
     const groupControls = get("group-controls");
     groupControls.hidden = view !== "groups";
@@ -394,26 +502,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       get("legend").textContent = active
         ? "Flux internes du groupe ; revenir aux groupes pour les échanges externes. " + COMPONENT_LEGEND
         : "Épaisseur des liaisons : nombre de flux agrégés, boucles internes comprises. Ouvrez un groupe ou la cartographie pour voir les formes des composants.";
-      const detailGraph = active ? groupGraph(projection.graph, active) : null;
-      renderer.update(
-        detailGraph
-          ? createScene(
-              { ...projection, graph: detailGraph },
-              types,
-              color.value as ColorMode,
-              layout.value,
-              labels.checked,
-            )
-          : aggregateScene(
-              topology,
-              resolveLayout(
-                layout.value === "architecture" ? "auto" : layout.value,
-                topology.groups.length,
-                topology.edges.length,
-              ),
-              labels.checked,
-            ),
-      );
+      refreshGraph();
     } else if (view === "dsm" && topology) {
       renderMatrix(
         table,
@@ -436,7 +525,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     } else if (tabular) renderTable();
     else {
       get("legend").textContent = FLOW_LEGEND + " " + COMPONENT_LEGEND;
-      renderer.update(createScene(projection, types, color.value as ColorMode, layout.value, labels.checked));
+      refreshGraph();
     }
     if (selection) showSelection(selection, false);
     else renderer.highlight(null);
@@ -452,7 +541,8 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       if (button.dataset.view === next) get("view-title").textContent = button.textContent;
     }
     color.value = next === "middleware" ? "middleware" : next === "security" ? "security" : "exchange";
-    render();
+    if (next === "architecture") void renderWithLayoutFeedback(renderView);
+    else render();
   }
 
   function replace(next: Dataset, label: string) {
@@ -536,14 +626,35 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     }
   }
 
+  for (const [kind, label] of ARCHITECTURE_TYPES) {
+    const input = element("input");
+    input.type = "checkbox";
+    input.checked = true;
+    input.onchange = () => {
+      if (input.checked) hiddenKinds.delete(kind);
+      else hiddenKinds.add(kind);
+      void renderWithLayoutFeedback(renderView);
+    };
+    const field = element("label");
+    field.className = "ds-check";
+    field.append(input, " " + label);
+    get("architecture-types").append(field);
+  }
   renderer.onSelect(showSelection);
-  focusMode.onchange = () => renderer.highlight(focusMode.checked ? selection : null);
+  focusMode.onchange = () => highlightFocus(selection);
   renderer.onZoom((level) => {
     get("zoom-level").textContent = Math.round(level * 100) + " %";
   });
   for (const button of doc.querySelectorAll<HTMLButtonElement>("[data-view]"))
     button.onclick = () => switchView(button.dataset.view as View);
-  for (const control of [focus, direction, depth, layout, color, labels]) control.onchange = render;
+  for (const control of [focus, direction, depth, color, labels]) control.onchange = render;
+  layout.onchange = () => {
+    if (graphFrame.hidden) return;
+    void renderWithLayoutFeedback(() => {
+      refreshGraph();
+      highlightFocus(selection);
+    });
+  };
   search.oninput = render;
   file.onchange = () => {
     const selected = file.files?.[0];
@@ -602,7 +713,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       "flux-filtres.csv",
       new Blob([csvExport([HEADERS, ...projection.rows.map((row) => row.values)])], { type: "text/csv;charset=utf-8" }),
     );
-  get("png").onclick = async () => {
+  exportPng.onclick = async () => {
     try {
       const bytes = await renderer.png();
       save("cartographie.png", new Blob([new Uint8Array(bytes).buffer], { type: "image/png" }));

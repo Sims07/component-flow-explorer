@@ -1,3 +1,5 @@
+import { classifyComponent } from "../domain/component-kind";
+import type { ComponentKind, ComponentOverride } from "../domain/component-kind";
 import { neighborhood } from "../domain/graph";
 import { COLUMN, getValue, numericValue } from "../domain/flow-import";
 import type { Direction } from "../domain/graph";
@@ -36,6 +38,22 @@ export function project(dataset: Dataset, query: Query): Projection {
   }
   const visible = new Set(graph.flows.map((flow) => flow.id));
   return { graph, rows: rows.filter((row) => visible.has(row.id)) };
+}
+
+/** Hide a kind and its incident links, never bridge a hidden component. */
+export function filterComponentKinds(
+  projection: Projection,
+  hidden: ReadonlySet<ComponentKind>,
+  overrides: ReadonlyMap<string, ComponentOverride>,
+): Projection {
+  if (!hidden.size) return projection;
+  const components = projection.graph.components.filter(
+    (component) => !hidden.has(classifyComponent(component, overrides.get(component.id))),
+  );
+  const ids = new Set(components.map((component) => component.id));
+  const flows = projection.graph.flows.filter((flow) => ids.has(flow.source) && ids.has(flow.target));
+  const visible = new Set(flows.map((flow) => flow.id));
+  return { graph: { components, flows }, rows: projection.rows.filter((row) => visible.has(row.id)) };
 }
 
 export function optionsFor(dataset: Dataset, column: number): readonly string[] {

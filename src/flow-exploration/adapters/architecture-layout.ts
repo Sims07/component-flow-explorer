@@ -3,22 +3,25 @@ import type { RenderNode } from "../ports/graph-renderer";
 
 const tier: Record<ComponentKind, number> = {
   front: 0,
-  service: 1,
-  eip: 1,
-  generic: 1,
-  topic: 2,
-  database: 2,
+  bff: 1,
+  service: 2,
+  batch: 2,
+  eip: 2,
+  generic: 2,
+  topic: 3,
+  database: 3,
 };
 
 export function architecturePositions(nodes: readonly RenderNode[]): Map<string, { x: number; y: number }> {
-  const bands: RenderNode[][] = [[], [], []];
+  const bands: RenderNode[][] = [[], [], [], []];
   for (const node of nodes) bands[tier[node.kind ?? "generic"]]!.push(node);
   const columns = Math.max(1, Math.ceil(Math.sqrt(nodes.length * 1.5)));
   const positions = new Map<string, { x: number; y: number }>();
+  const labels = new Intl.Collator("fr", { numeric: true });
   let top = 0;
   for (const band of bands) {
     if (!band.length) continue;
-    band.sort((a, b) => a.label.localeCompare(b.label, "fr", { numeric: true }) || a.id.localeCompare(b.id));
+    band.sort((a, b) => labels.compare(a.label, b.label) || a.id.localeCompare(b.id));
     for (const [index, node] of band.entries()) {
       const row = Math.floor(index / columns);
       const rowSize = Math.min(columns, band.length - row * columns);

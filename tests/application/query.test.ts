@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { syntheticDataset } from "../../src/flow-exploration/application/example";
 import {
   csvExport,
+  filterComponentKinds,
   optionsFor,
   project,
   rankVolumes,
@@ -64,4 +65,21 @@ it("chooses a bounded automatic layout and honors explicit choices", () => {
   for (const layout of ["circle", "breadthfirst", "cose", "grid"] as const) {
     expect(resolveLayout(layout, 2000, 10000)).toBe(layout);
   }
+});
+
+it("filters architecture kinds with overrides, retaining isolated visible components without inventing flows", () => {
+  const projection = project(data, query);
+  const portal = "technical:DEMO_Portail";
+  const displayed = filterComponentKinds(
+    projection,
+    new Set(["bff"]),
+    new Map([[portal, "Backend for Frontend (BFF)"]]),
+  );
+  expect(displayed.graph.components.map((component) => component.id)).not.toContain(portal);
+  expect(displayed.graph.flows.map((flow) => flow.name)).toEqual(["Notification", "Référentiel", "Archivage"]);
+  expect(displayed.rows.map((row) => row.id)).toEqual(displayed.graph.flows.map((flow) => flow.id));
+  const isolated = filterComponentKinds(projection, new Set(["generic"]), new Map());
+  expect(isolated.graph.components.map((component) => component.id)).toEqual([portal]);
+  expect(isolated.graph.flows).toEqual([]);
+  expect(projection.rows).toHaveLength(5);
 });

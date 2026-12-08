@@ -78,19 +78,23 @@ it("fits overview coordinates without changing aspect ratio, including a single 
   expect(10 * single.scale + single.y).toBeCloseTo(50);
 });
 
-it("places front nodes above services, EIP and unclassified nodes, with topics and databases below", () => {
+it("places BFF nodes between fronts and services, with topics and databases below", () => {
   const sceneNodes = [
     { id: "front", label: "Front", type: "", kind: "front" },
+    { id: "bff", label: "BFF", type: "", kind: "bff" },
     { id: "api", label: "API", type: "", kind: "service" },
     { id: "eip", label: "EIP", type: "", kind: "eip" },
+    { id: "batch", label: "Batch", type: "", kind: "batch" },
     { id: "unknown", label: "Inconnu", type: "" },
     { id: "topic", label: "Topic", type: "", kind: "topic" },
     { id: "bdd", label: "BDD", type: "", kind: "database" },
   ] satisfies GraphScene["nodes"];
   const positions = architecturePositions(sceneNodes);
-  expect(positions.get("n:front")!.y).toBeLessThan(positions.get("n:api")!.y);
+  expect(positions.get("n:front")!.y).toBeLessThan(positions.get("n:bff")!.y);
+  expect(positions.get("n:bff")!.y).toBeLessThan(positions.get("n:api")!.y);
   expect(positions.get("n:api")!.y).toBe(positions.get("n:eip")!.y);
   expect(positions.get("n:eip")!.y).toBe(positions.get("n:unknown")!.y);
+  expect(positions.get("n:eip")!.y).toBe(positions.get("n:batch")!.y);
   expect(positions.get("n:topic")!.y).toBeGreaterThan(positions.get("n:api")!.y);
   expect(positions.get("n:topic")!.y).toBe(positions.get("n:bdd")!.y);
   expect(architecturePositions([...sceneNodes].reverse())).toEqual(positions);
@@ -107,6 +111,8 @@ it("uses two oriented cylinder polygons and a dedicated EIP shape without changi
       { id: "router", label: "EIP", type: "EIP", kind: "eip" },
       { id: "out", label: "Topic aval", type: "Topic", kind: "topic" },
       { id: "store", label: "BDD", type: "Base de données", kind: "database" },
+      { id: "bff", label: "BFF", type: "Backend for Frontend (BFF)", kind: "bff" },
+      { id: "batch", label: "Batch", type: "Batch / traitement", kind: "batch" },
     ],
     edges: [
       {
@@ -135,6 +141,8 @@ it("uses two oriented cylinder polygons and a dedicated EIP shape without changi
   expect(database.style("shape")).toBe("polygon");
   expect(topic.style("shape-polygon-points")).not.toBe(database.style("shape-polygon-points"));
   expect(topic.style("background-image")).not.toBe(database.style("background-image"));
+  expect(core.getElementById("n:bff").style("shape")).toBe("round-tag");
+  expect(core.getElementById("n:batch").style("shape")).toBe("cut-rectangle");
   expect(core.getElementById("n:router").style("shape")).toBe("hexagon");
   expect(core.getElementById("e:consume").target().id()).toBe("n:router");
   expect(core.getElementById("e:publish").source().id()).toBe("n:router");
