@@ -41,13 +41,22 @@
     <div class="dataset-shell">
       <p id="ssa-source-status" role="status" hidden></p>
       <progress id="ssa-import-progress" class="ds-progress" aria-label="Import SSA en cours" hidden></progress>
-      <nav class="ds-views" aria-label="Maille d’exploration">
-        <button type="button" data-grain="technical" aria-pressed="true" aria-controls="technical-app">
-          Composants techniques
-        </button>
-        <button type="button" data-grain="ssa" aria-pressed="false" aria-controls="ssa-app">SSA</button>
-        <button type="button" data-grain="patrimoine" aria-pressed="false" aria-controls="ssa-app">Patrimoines</button>
-      </nav>
+      <div class="ds-toolbar dataset-navigation">
+        <nav class="ds-views" aria-label="Maille d’exploration">
+          <button type="button" data-grain="technical" aria-pressed="true" aria-controls="technical-app">
+            Composants techniques
+          </button>
+          <button type="button" data-grain="ssa" aria-pressed="false" aria-controls="ssa-app">SSA</button>
+          <button type="button" data-grain="patrimoine" aria-pressed="false" aria-controls="ssa-app">
+            Patrimoines
+          </button>
+        </nav>
+        <div class="ds-toolbar app-update-controls" role="group" aria-label="Version et mise à jour">
+          <span id="app-version" aria-label="Version courante"></span>
+          <button type="button" class="ds-quiet" id="app-update" disabled>Rechercher une mise à jour</button>
+        </div>
+      </div>
+      <p id="app-update-status" role="status"></p>
     </div>
     <main id="technical-app">
       <p id="status" role="status">Initialisation…</p>

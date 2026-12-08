@@ -7,6 +7,7 @@ import { mountGrains } from "./shell/mount-grains";
 import { mountSsaSource } from "./shell/mount-ssa-source";
 import { mountExplorer } from "./flow-exploration/ui/explorer";
 import { registerPwa } from "./shell/register-pwa";
+import { mountPwaUpdates } from "./shell/pwa-updates";
 
 const container = document.getElementById("graph");
 const overview = document.getElementById("overview");
@@ -31,6 +32,18 @@ mountSsaSource(
   createIndexedDbLastSsaImport(() => window.indexedDB),
   grains.setDataset,
 );
+
+const version = document.getElementById("app-version");
+const updateStatus = document.getElementById("app-update-status");
+const updateButton = document.querySelector<HTMLButtonElement>("#app-update");
+if (!version || !updateStatus || !updateButton) throw new Error("Missing version controls.");
+mountPwaUpdates({
+  version,
+  status: updateStatus,
+  button: updateButton,
+  canReload: () =>
+    !document.querySelector("#file:disabled, #ssa-file:disabled, #clear-last-import:disabled, #ssa-clear:disabled"),
+});
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   void registerPwa(new URL(window.location.href), navigator.serviceWorker).catch(() => {

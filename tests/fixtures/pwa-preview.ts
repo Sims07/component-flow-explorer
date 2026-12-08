@@ -15,6 +15,7 @@ const contentTypes = new Map([
 /** Serve the sealed build under the exact GitHub Pages project subpath, with a second same-origin app. */
 export async function startPwaPreview() {
   let appOffline = false;
+  let override: ReadonlyMap<string, string> = new Map();
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
     response.setHeader("Cache-Control", "no-store");
@@ -33,6 +34,11 @@ export async function startPwaPreview() {
       const contentType = contentTypes.get(name);
       if (contentType) {
         response.setHeader("Content-Type", contentType);
+        const replacement = override.get(name);
+        if (replacement !== undefined) {
+          response.end(replacement);
+          return;
+        }
         void readFile("dist/" + name).then(
           (body) => response.end(body),
           () => {
@@ -59,6 +65,12 @@ export async function startPwaPreview() {
     appUrl: origin + appPath,
     setAppOffline(value: boolean) {
       appOffline = value;
+    },
+    serveRelease(html: string, worker: string) {
+      override = new Map([
+        ["index.html", html],
+        ["flow-explorer-sw.js", worker],
+      ]);
     },
     close: () =>
       new Promise<void>((resolve, reject) => {
