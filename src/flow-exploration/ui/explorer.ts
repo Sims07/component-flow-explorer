@@ -9,7 +9,7 @@ import type { Direction } from "../domain/graph";
 import type { Flow } from "../domain/model";
 import type { GraphRenderer, Selection } from "../ports/graph-renderer";
 import type { FileImporter, ImportResult, LastImportStore } from "../ports/io";
-import { action, element, field, option, status } from "../../shared/ui/design-system/controls";
+import { action, element, field, option, renderStats, status } from "../../shared/ui/design-system/controls";
 import { createScene, resolveLayout } from "./scene";
 import { analyzeTopology, groupGraph } from "../domain/topology";
 import type { Topology } from "../domain/topology";
@@ -464,19 +464,13 @@ export function mountExplorer(
     get("layout-field").hidden = architecture;
     get("architecture-empty").hidden = !architecture || projection.graph.components.length > 0;
     const summary = summarize(projection.graph);
-    const indicators = [
+    renderStats(get("summary"), [
       [summary.components, "composants"],
       [summary.flows, "flux"],
-      [summary.synchronous, "synchrones"],
-      [summary.asynchronous, "asynchrones"],
-      [summary.unknown, "non renseignés/autres"],
-    ] as const;
-    get("summary").replaceChildren();
-    for (const [value, label] of indicators) {
-      const card = element("div");
-      card.append(element("strong", String(value)), " ", element("span", label));
-      get("summary").append(card);
-    }
+      [summary.synchronous, "synchrones", "sync"],
+      [summary.asynchronous, "asynchrones", "async"],
+      [summary.unknown, "non renseignés/autres", "other"],
+    ]);
     const distribution = get("exchange-distribution");
     const counts = [summary.synchronous, summary.asynchronous, summary.unknown];
     const percent = (count: number) => (summary.flows ? Math.round((count / summary.flows) * 100) : 0);
@@ -621,7 +615,7 @@ export function mountExplorer(
     queueStorage(async (isLatest) => {
       await lastImport.save(result);
       clearImport.hidden = false;
-      if (isLatest()) reportStorage("Dernier import mémorisé sur cet appareil.");
+      if (isLatest()) storageInfo.hidden = true;
     }, "Import utilisable, mais non mémorisé. Le dernier import mémorisé n’a pas été remplacé.");
   }
 
@@ -636,10 +630,10 @@ export function mountExplorer(
       if (restored) {
         clearImport.hidden = false;
         if (ticket === serial) {
-          replace(restored.dataset, "Import restauré · " + restored.label);
+          replace(restored.dataset, restored.label);
           onSource?.(restored.label);
         }
-        reportStorage("Dernier import mémorisé sur cet appareil.");
+        storageInfo.hidden = true;
       } else storageInfo.hidden = true;
     } catch {
       if (revision !== storageRevision) return;

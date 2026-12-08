@@ -149,8 +149,7 @@
     --ds-radius: 0.7rem;
     --ds-shadow: 0 2px 6px rgb(23 46 75 / 6%);
   }
-  .ds-panel,
-  .ds-stats > div {
+  .ds-panel {
     box-shadow: var(--ds-shadow);
   }
   .ds-disclosure > summary {
@@ -232,31 +231,31 @@
     border-bottom-color: var(--ds-primary);
   }
   .ds-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-    gap: var(--ds-space);
+    display: flex;
+    gap: var(--ds-gap);
+    overflow-x: auto;
   }
   .ds-stats > div {
+    flex: none;
     background: var(--ds-surface);
     border-radius: var(--ds-radius);
     border: 1px solid var(--ds-border);
-    padding: 0.4rem 0.75rem;
+    padding: 0.25rem 0.6rem;
     color: var(--ds-muted);
+    font-size: 0.9rem;
   }
   .ds-stats strong {
-    display: block;
-    font-size: 1.45rem;
-    line-height: 1.2;
     color: var(--ds-ink);
+    font-size: 1rem;
     font-variant-numeric: tabular-nums;
   }
-  .ds-stats > div:nth-child(3) strong {
+  .ds-stats [data-tone="sync"] strong {
     color: var(--ds-sync);
   }
-  .ds-stats > div:nth-child(4) strong {
+  .ds-stats [data-tone="async"] strong {
     color: var(--ds-async);
   }
-  .ds-stats > div:nth-child(5) strong {
+  .ds-stats [data-tone="other"] strong {
     color: var(--ds-other);
   }
   .ds-distribution {

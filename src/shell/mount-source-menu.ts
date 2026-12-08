@@ -17,16 +17,23 @@ export function mountSourceMenu(doc: Document) {
     sources.open = true;
     trigger.focus();
   };
-  doc.addEventListener("click", (event) => {
-    if (event.target instanceof Node && !sources.contains(event.target) && !start.contains(event.target))
-      sources.open = false;
-  });
-  sources.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !sources.open) return;
-    sources.open = false;
-    trigger.focus();
-    event.stopPropagation();
-  });
+  const version = control("version-menu", HTMLDetailsElement);
+  const versionTrigger = control("version-trigger", HTMLElement);
+  for (const [disclosure, summary] of [
+    [sources, trigger],
+    [version, versionTrigger],
+  ] as const) {
+    doc.addEventListener("click", (event) => {
+      if (!(event.target instanceof Node) || disclosure.contains(event.target)) return;
+      if (disclosure !== sources || !start.contains(event.target)) disclosure.open = false;
+    });
+    disclosure.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !disclosure.open) return;
+      disclosure.open = false;
+      summary.focus();
+      event.stopPropagation();
+    });
+  }
 
   function showSource(kind: SourceKind, label: string | null) {
     if (label === null) loaded.delete(kind);

@@ -16,7 +16,8 @@ test("the project PWA restores a local import offline without caching business c
       mimeType: "text/csv",
       buffer: Buffer.from(["Nom;Appelant;Appelé", "Exchange unique;Gestionnaire;Portail - " + tag].join("\n")),
     });
-    await expect(page.locator("#last-import-status")).toHaveText("Dernier import mémorisé sur cet appareil.");
+    await expect(page.locator("#clear-last-import")).not.toHaveAttribute("hidden", "");
+    await expect(page.locator("#clear-last-import")).toBeEnabled();
     await expect(page.locator("#summary")).toContainText("2 composants");
     await expect(page.locator("#summary")).toContainText("1 flux");
     const cacheLeak = await page.evaluate(async (token) => {
@@ -39,7 +40,7 @@ test("the project PWA restores a local import offline without caching business c
     expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(
       preview.appUrl + "flow-explorer-sw.js",
     );
-    await expect(page.locator("#status")).toContainText("Import restauré · " + filename);
+    await expect(page.locator("#status")).toContainText(filename);
     await expect(page.locator("#summary")).toContainText("2 composants");
     await expect(page.locator("#summary")).toContainText("1 flux");
     await page.getByRole("button", { name: "Flux détaillés" }).click();

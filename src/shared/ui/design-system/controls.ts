@@ -29,6 +29,19 @@ export function status(target: HTMLElement, message: string, error = false): voi
   target.textContent = message;
 }
 
+export type Stat = readonly [value: number, label: string, tone?: "sync" | "async" | "other"];
+
+export function renderStats(target: HTMLElement, indicators: readonly Stat[]): void {
+  target.replaceChildren(
+    ...indicators.map(([value, label, tone]) => {
+      const item = element("div");
+      if (tone) item.dataset.tone = tone;
+      item.append(element("strong", String(value)), " ", element("span", label));
+      return item;
+    }),
+  );
+}
+
 export interface SortColumn<T> {
   readonly label: string;
   readonly value: (item: T) => string | number;

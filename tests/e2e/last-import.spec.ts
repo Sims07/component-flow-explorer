@@ -24,9 +24,10 @@ test("remembers a valid import after reload, keeps it after invalid or cancelled
   const clear = page.getByRole("button", { name: "Effacer l’import mémorisé" });
   await expect(input).toBeEnabled();
   await input.setInputFiles(csv);
-  await expect(storage).toHaveText("Dernier import mémorisé sur cet appareil.");
+  await expect(page.locator("#clear-last-import")).not.toHaveAttribute("hidden", "");
+  await expect(page.locator("#clear-last-import")).toBeEnabled();
   await page.reload();
-  await expect(importStatus).toContainText("Import restauré · " + csv.name);
+  await expect(importStatus).toContainText(csv.name);
   await expect(page.locator("#summary")).toContainText("1 flux");
   await input.setInputFiles({ ...csv, buffer: Buffer.from("invalide") });
   await expect(importStatus).toContainText("Jeu précédent conservé");
@@ -55,7 +56,7 @@ test("remembers a valid import after reload, keeps it after invalid or cancelled
   await expect(page.locator("html")).toHaveAttribute("data-import-read", "ended");
   await expect(importStatus).toContainText("Import annulé");
   await page.reload();
-  await expect(importStatus).toContainText("Import restauré · " + csv.name);
+  await expect(importStatus).toContainText(csv.name);
 
   // A different app can share this origin; its database must not be touched.
   await page.evaluate(
@@ -80,7 +81,7 @@ test("remembers a valid import after reload, keeps it after invalid or cancelled
   await page.getByRole("button", { name: "Données fictives" }).click();
   await expect(importStatus).toContainText("Données fictives");
   await page.reload();
-  await expect(importStatus).toContainText("Import restauré · " + csv.name);
+  await expect(importStatus).toContainText(csv.name);
   await page.locator("#sources-trigger").click();
   await page.getByText("Copies locales et démonstration", { exact: true }).click();
   await clear.click();
@@ -146,5 +147,5 @@ test("commits an XLSX replacement and only stores normalized cells, not the sour
     },
   });
   await page.reload();
-  await expect(page.locator("#status")).toContainText("Import restauré · remplacement-fictif.xlsx / Echanges");
+  await expect(page.locator("#status")).toContainText("remplacement-fictif.xlsx / Echanges");
 });

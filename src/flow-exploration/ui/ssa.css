@@ -8,6 +8,9 @@
 .ssa-controls {
   align-items: end;
 }
+.ssa-controls > details {
+  align-self: center;
+}
 .ssa-hint {
   color: var(--ds-muted);
 }

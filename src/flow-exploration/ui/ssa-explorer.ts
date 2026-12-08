@@ -6,7 +6,7 @@ import { aggregateSsaPatrimoines } from "../domain/ssa-patrimoine";
 import type { SsaPatrimoineGroup } from "../domain/ssa-patrimoine";
 import { analyzeTopology } from "../domain/topology";
 import type { GraphRenderer, GraphScene, Selection } from "../ports/graph-renderer";
-import { action, element, field, option, status } from "../../shared/ui/design-system/controls";
+import { action, element, field, option, renderStats, type Stat } from "../../shared/ui/design-system/controls";
 import { initialMatrix, renderMatrix, renderMetrics } from "./topology";
 import type { MatrixState, TopologyPresentation } from "./topology";
 import { legendEntries, macroColors, missingMacroColor, patrimoineLinkColors } from "./ssa-legend";
@@ -129,9 +129,11 @@ export function mountSsaExplorer(
   setMode(mode: Mode): void;
   resize(): void;
 } {
-  const title = element("h2", "Sous-systèmes applicatifs");
-  const count = element("p");
+  const count = element("div");
+  count.id = "ssa-summary";
+  count.className = "ds-stats";
   count.setAttribute("role", "status");
+  count.tabIndex = 0;
   const warning = element("details");
   warning.hidden = true;
   const toolbar = element("div");
@@ -143,7 +145,7 @@ export function mountSsaExplorer(
     "Le filtre Patrimoine conserve les échanges dont au moins une extrémité est concernée.",
   );
   filterHint.className = "ssa-hint";
-  toolbar.append(field("État de l’échange", state), field("Patrimoine", patrimoine));
+  toolbar.append(field("État de l’échange", state), field("Patrimoine", patrimoine), warning);
   const tabs = element("nav");
   tabs.className = "ds-views";
   tabs.setAttribute("aria-label", "Vues de l’exploration SSA");
@@ -226,7 +228,7 @@ export function mountSsaExplorer(
   grid.className = "ssa-workspace";
   grid.append(visuals, colorLegend, inspector);
   container.classList.add("ssa-explorer");
-  container.replaceChildren(title, count, warning, toolbar, filterHint, tabs, impactControls, help, grid);
+  container.replaceChildren(count, toolbar, filterHint, tabs, impactControls, help, grid);
 
   let dataset: SsaDataset | null = null;
   let systems = new Map<string, SsaSystem>();
@@ -493,7 +495,7 @@ export function mountSsaExplorer(
     target.value = focusTarget;
     const targetLabel = mode === "ssa" ? "Sous-système de référence" : "Patrimoine de référence";
     if (targetField.firstChild) targetField.firstChild.textContent = targetLabel;
-    title.textContent = mode === "ssa" ? "Sous-systèmes applicatifs" : "Vue par patrimoine";
+    container.setAttribute("aria-label", mode === "ssa" ? "Sous-systèmes applicatifs" : "Vue par patrimoine");
     for (const [name, button] of buttons) button.setAttribute("aria-pressed", String(view === name));
     const graphView = view === "map" || view === "impact";
     const ready = Boolean(dataset);
@@ -523,7 +525,7 @@ export function mountSsaExplorer(
     impactControls.hidden = !ready || view !== "impact";
     help.hidden = !ready || view !== "impact";
     toolbar.hidden = !ready;
-    filterHint.hidden = !ready;
+    filterHint.hidden = !ready || !patrimoine.value;
     tabs.hidden = !ready;
     inspector.hidden = !ready;
     empty.hidden = ready && shown.components.length > 0;
@@ -532,26 +534,22 @@ export function mountSsaExplorer(
       : view === "impact" && !target.value
         ? "Choisissez un point de départ pour explorer ses dépendances."
         : "Aucun échange ne correspond aux filtres.";
-    const item = mode === "ssa" ? " sous-système(s) applicatif(s)" : " patrimoine(s)";
-    status(
-      count,
-      ready
-        ? shown.components.length +
-            item +
-            " · " +
-            shown.flows.length +
-            " échange(s)" +
-            (aggregation && view !== "impact"
-              ? " · " +
-                aggregation.internalFlowCount +
-                " internes · " +
-                aggregation.transverseFlowCount +
-                " transverses · " +
-                aggregation.unclassifiedFlowCount +
-                " indéterminés"
-              : "")
-        : "",
+    const indicators: Stat[] = [
+      [shown.components.length, mode === "ssa" ? "SSA" : shown.components.length === 1 ? "patrimoine" : "patrimoines"],
+      [shown.flows.length, shown.flows.length === 1 ? "échange" : "échanges"],
+    ];
+    if (aggregation && view !== "impact")
+      indicators.push(
+        [aggregation.internalFlowCount, aggregation.internalFlowCount === 1 ? "interne" : "internes"],
+        [aggregation.transverseFlowCount, aggregation.transverseFlowCount === 1 ? "transverse" : "transverses"],
+        [aggregation.unclassifiedFlowCount, aggregation.unclassifiedFlowCount === 1 ? "indéterminé" : "indéterminés"],
+      );
+    count.hidden = !ready;
+    count.setAttribute(
+      "aria-label",
+      mode === "ssa" ? "Indicateurs SSA visibles" : "Indicateurs des patrimoines visibles",
     );
+    renderStats(count, ready ? indicators : []);
     panel.replaceChildren();
     visibleNodes = new Set(shown.components.map((node) => node.id));
     const edgeState = (flow: Flow) => dataset?.states.get(flow.id) || "";

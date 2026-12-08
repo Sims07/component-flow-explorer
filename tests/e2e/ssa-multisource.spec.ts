@@ -37,13 +37,16 @@ test("keeps an existing technical import when SSA is added or an upload is sent 
   // Start with just the technical source, written through the unchanged PWA import path.
   await expect(technicalInput).toBeEnabled();
   await technicalInput.setInputFiles(technical);
-  await expect(page.locator("#last-import-status")).toContainText("Dernier import mémorisé");
+  await expect(page.locator("#clear-last-import")).not.toHaveAttribute("hidden", "");
+  await expect(page.locator("#clear-last-import")).toBeEnabled();
   await page.reload();
-  await expect(technicalStatus).toContainText("Import restauré · " + technical.name);
+  await expect(technicalStatus).toContainText(technical.name);
 
   await expect(ssaInput).toBeEnabled();
   await ssaInput.setInputFiles(ssa());
-  await expect(ssaStatus).toContainText("Import SSA mémorisé · " + ssa().name);
+  await expect(page.locator("#ssa-source-label")).toHaveText(ssa().name);
+  await expect(page.locator("#ssa-clear")).not.toHaveAttribute("hidden", "");
+  await expect(page.locator("#ssa-clear")).toBeEnabled();
   await expect(ssaTab).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#technical-app")).toBeHidden();
   await expect(page.locator("#ssa-app")).toBeVisible();
@@ -63,15 +66,15 @@ test("keeps an existing technical import when SSA is added or an upload is sent 
   await technicalInput.setInputFiles(ssa());
   await expect(technicalStatus).toContainText("Jeu précédent conservé");
   await page.reload();
-  await expect(technicalStatus).toContainText("Import restauré · " + technical.name);
-  await expect(ssaStatus).toContainText("Import SSA restauré · " + ssa().name);
+  await expect(technicalStatus).toContainText(technical.name);
+  await expect(page.locator("#ssa-source-label")).toHaveText(ssa().name);
 
   await page.locator("#sources-trigger").click();
   await page.getByText("Copies locales et démonstration", { exact: true }).click();
   await page.getByRole("button", { name: "Effacer l’import SSA mémorisé", exact: true }).click();
   await expect(ssaStatus).toContainText("Import SSA mémorisé effacé");
   await page.reload();
-  await expect(technicalStatus).toContainText("Import restauré · " + technical.name);
+  await expect(technicalStatus).toContainText(technical.name);
   await expect(ssaInput).toBeEnabled();
   await expect(ssaStatus).toBeHidden();
 });
@@ -79,10 +82,11 @@ test("keeps an existing technical import when SSA is added or an upload is sent 
 test("supports SSA without a technical import and a later replacement only switches that source", async ({ page }) => {
   await page.goto("/");
   const ssaInput = page.locator("#ssa-file");
-  const status = page.locator("#ssa-source-status");
   await expect(ssaInput).toBeEnabled();
   await ssaInput.setInputFiles(ssa());
-  await expect(status).toContainText("Import SSA mémorisé · " + ssa().name);
+  await expect(page.locator("#ssa-source-label")).toHaveText(ssa().name);
+  await expect(page.locator("#ssa-clear")).not.toHaveAttribute("hidden", "");
+  await expect(page.locator("#ssa-clear")).toBeEnabled();
   await ssaInput.setInputFiles({
     name: "nouvelle-version-ssa.xlsx",
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -96,9 +100,10 @@ test("supports SSA without a technical import and a later replacement only switc
       }),
     ),
   });
-  await expect(status).toContainText("Import SSA mémorisé · nouvelle-version-ssa.xlsx / Échanges");
+  await expect(page.locator("#ssa-source-label")).toHaveText("nouvelle-version-ssa.xlsx / Échanges");
+  await expect(page.locator("#ssa-clear")).toBeEnabled();
   await page.reload();
-  await expect(status).toContainText("Import SSA restauré · nouvelle-version-ssa.xlsx / Échanges");
+  await expect(page.locator("#ssa-source-label")).toHaveText("nouvelle-version-ssa.xlsx / Échanges");
   await expect(page.locator("#status")).toContainText("Données fictives");
   await page
     .getByRole("navigation", { name: "Maille d’exploration" })
@@ -124,19 +129,21 @@ test("restores both source files from the installed PWA while offline", async ({
       .toBe("activated");
     await expect(page.locator("#file")).toBeEnabled();
     await page.locator("#file").setInputFiles(technical);
-    await expect(page.locator("#last-import-status")).toContainText("Dernier import mémorisé");
+    await expect(page.locator("#clear-last-import")).not.toHaveAttribute("hidden", "");
+    await expect(page.locator("#clear-last-import")).toBeEnabled();
     await expect(page.locator("#ssa-file")).toBeEnabled();
     await page.locator("#ssa-file").setInputFiles(ssa());
-    await expect(page.locator("#ssa-source-status")).toContainText("Import SSA mémorisé");
+    await expect(page.locator("#ssa-clear")).not.toHaveAttribute("hidden", "");
+    await expect(page.locator("#ssa-clear")).toBeEnabled();
     preview.setAppOffline(true);
     await page.reload();
-    await expect(page.locator("#status")).toContainText("Import restauré · " + technical.name);
-    await expect(page.locator("#ssa-source-status")).toContainText("Import SSA restauré · " + ssa().name);
+    await expect(page.locator("#status")).toContainText(technical.name);
+    await expect(page.locator("#ssa-source-label")).toHaveText(ssa().name);
     await page
       .getByRole("navigation", { name: "Maille d’exploration" })
       .getByRole("button", { name: "SSA", exact: true })
       .click();
-    await expect(page.locator("#ssa-app")).toContainText("3 sous-système(s) applicatif(s)");
+    await expect(page.locator("#ssa-summary")).toContainText("3 SSA");
   } finally {
     await preview.close();
   }

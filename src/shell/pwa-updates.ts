@@ -118,6 +118,7 @@ export function mountPwaUpdates(controls: UpdateControls, browser: Window = wind
 
   function show(next: Mode, message: string) {
     mode = next;
+    button.toggleAttribute("data-update-ready", next !== "check");
     button.textContent = {
       check: "Rechercher une mise à jour",
       install: "Installer la mise à jour",

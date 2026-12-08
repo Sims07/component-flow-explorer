@@ -50,8 +50,10 @@ test("the compact mobile header exposes independent sources without expanding th
   await expect(sources).toContainText("(2)");
   await expect(panel).toContainText("tech-fictif.csv");
   await expect(panel).toContainText("ssa-fictif.csv");
-  await expect(page.locator("#last-import-status")).toContainText("Dernier import mémorisé");
-  await expect(page.locator("#ssa-source-status")).toContainText("Import SSA mémorisé");
+  await expect(page.locator("#clear-last-import")).not.toHaveAttribute("hidden", "");
+  await expect(page.locator("#clear-last-import")).toBeEnabled();
+  await expect(page.locator("#ssa-clear")).not.toHaveAttribute("hidden", "");
+  await expect(page.locator("#ssa-clear")).toBeEnabled();
 
   await page.reload();
   await expect(sources).toContainText("(2)");
