@@ -8,7 +8,7 @@ import type { Dataset, ImportedRow } from "../domain/flow-import";
 import type { Direction } from "../domain/graph";
 import type { Flow } from "../domain/model";
 import type { GraphRenderer, Selection } from "../ports/graph-renderer";
-import type { FileImporter } from "../ports/io";
+import type { FileImporter, ImportResult, LastImportStore } from "../ports/io";
 import { action, element, field, option, status } from "../../shared/ui/design-system/controls";
 import { createScene, resolveLayout } from "./scene";
 import { analyzeTopology, groupGraph } from "../domain/topology";
@@ -61,7 +61,12 @@ function save(name: string, data: Blob): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function mountExplorer(doc: Document, importer: FileImporter, renderer: GraphRenderer): void {
+export function mountExplorer(
+  doc: Document,
+  importer: FileImporter,
+  renderer: GraphRenderer,
+  lastImport?: LastImportStore,
+): void {
   const get = <T extends HTMLElement>(id: string) => {
     const node = doc.getElementById(id);
     if (!node) throw new Error("Missing control: " + id);
@@ -85,6 +90,8 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   const filterBox = get("filters");
   const table = get("table");
   const info = get("status");
+  const storageInfo = get("last-import-status");
+  const clearImport = get<HTMLButtonElement>("clear-last-import");
   const graphElement = get("graph");
   const graphHint = get("graph-hint");
   const defaultGraphHint = graphHint.textContent;
@@ -99,6 +106,9 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   let view: View = "global";
   let selection: Selection | null = null;
   let serial = 0;
+  let storageQueue = Promise.resolve();
+  let pendingStorageJobs = 0;
+  let storageRevision = 0;
   let metric: number = COLUMN.daily;
   let topology: Topology | null = null;
   let groupId = "";
@@ -574,6 +584,63 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     showSelection(null);
   }
 
+  function reportStorage(message: string, error = false) {
+    storageInfo.hidden = false;
+    status(storageInfo, message, error);
+  }
+
+  function queueStorage(operation: (isLatest: () => boolean) => Promise<void>, failure: string) {
+    pendingStorageJobs++;
+    const revision = ++storageRevision;
+    const isLatest = () => revision === storageRevision;
+    clearImport.disabled = true;
+    storageQueue = storageQueue.then(async () => {
+      try {
+        await operation(isLatest);
+      } catch {
+        if (isLatest()) reportStorage(failure, true);
+      } finally {
+        pendingStorageJobs--;
+        clearImport.disabled = pendingStorageJobs > 0;
+      }
+    });
+  }
+
+  function rememberImport(result: ImportResult) {
+    if (!lastImport) return;
+    reportStorage("Mémorisation locale du dernier import…");
+    queueStorage(async (isLatest) => {
+      await lastImport.save(result);
+      clearImport.hidden = false;
+      if (isLatest()) reportStorage("Dernier import mémorisé sur cet appareil.");
+    }, "Import utilisable, mais non mémorisé. Le dernier import mémorisé n’a pas été remplacé.");
+  }
+
+  async function restoreImport(store: LastImportStore) {
+    const ticket = serial;
+    const revision = storageRevision;
+    file.disabled = true;
+    reportStorage("Recherche du dernier import sur cet appareil…");
+    try {
+      const restored = await store.load();
+      if (revision !== storageRevision) return;
+      if (restored) {
+        clearImport.hidden = false;
+        if (ticket === serial) replace(restored.dataset, "Import restauré · " + restored.label);
+        reportStorage("Dernier import mémorisé sur cet appareil.");
+      } else storageInfo.hidden = true;
+    } catch {
+      if (revision !== storageRevision) return;
+      clearImport.hidden = false;
+      reportStorage(
+        "Le dernier import n’a pas pu être restauré. Tu peux importer un fichier ou effacer la copie locale.",
+        true,
+      );
+    } finally {
+      if (ticket === serial) file.disabled = false;
+    }
+  }
+
   function busy(value: boolean) {
     file.disabled = value;
     cancel.disabled = !value;
@@ -612,7 +679,10 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       if (ticket !== serial) return;
       status(info, "Construction de la cartographie…");
       await afterPaint();
-      if (ticket === serial) replace(result.dataset, result.label);
+      if (ticket === serial) {
+        replace(result.dataset, result.label);
+        rememberImport(result);
+      }
     } catch (error) {
       if (ticket === serial)
         status(
@@ -674,6 +744,14 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     file.value = "";
     status(info, "Import annulé · Jeu précédent conservé.");
   };
+  clearImport.onclick = () => {
+    if (!lastImport || clearImport.disabled) return;
+    queueStorage(async () => {
+      await lastImport.clear();
+      clearImport.hidden = true;
+      reportStorage("Import mémorisé effacé. La vue actuelle ne change pas.");
+    }, "Impossible d’effacer l’import mémorisé. Ferme les autres fenêtres de Component Flow Explorer et réessaie.");
+  };
   get("demo").onclick = () => {
     serial++;
     busy(false);
@@ -730,4 +808,5 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     }
   };
   replace(dataset, "Données fictives");
+  if (lastImport) void restoreImport(lastImport);
 }

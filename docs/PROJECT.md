@@ -9,9 +9,9 @@ Statut : lots 1 à 3 fusionnés ; lot 4 de déploiement continu en validation.
 | Problème | Explorer des centaines de composants et les échanges orientés issus de fichiers d'échanges |
 | Données | CSV / XLSX, 25 colonnes ; fichiers professionnels confidentiels |
 | Volumes représentatifs | 426 composants, 889 flux ; stress synthétique cible 2 000 / 10 000 |
-| Plateforme | Web statique, Edge/Chrome et WebKit ; GitHub Pages compatible |
-| Hébergement | Assets publics uniquement ; import et calculs en mémoire locale |
-| Exclusions | Backend, IA, télémétrie, persistance automatique, données réelles dans le dépôt |
+| Plateforme | PWA statique, Edge/Chrome et WebKit ; GitHub Pages compatible |
+| Hébergement | Assets publics uniquement ; calcul local et dernier import dans le navigateur |
+| Exclusions | Backend, IA, télémétrie, synchronisation entre appareils, données réelles dans le dépôt |
 
 ## Modèle métier
 

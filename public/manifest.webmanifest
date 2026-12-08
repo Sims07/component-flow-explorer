@@ -1,0 +1,16 @@
+{
+  "id": "/component-flow-explorer/",
+  "name": "Component Flow Explorer",
+  "short_name": "Flow Explorer",
+  "lang": "fr",
+  "description": "Exploration locale des flux entre composants.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#142b48",
+  "background_color": "#f8fafc",
+  "icons": [
+    { "src": "./flow-explorer-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./flow-explorer-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

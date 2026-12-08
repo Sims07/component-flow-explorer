@@ -1,6 +1,6 @@
 # Component Flow Explorer
 
-Explorateur local de flux entre composants à partir de fichiers d'échanges. L'application v0.3 importe des fichiers CSV/XLSX de flux dans le navigateur, permet de filtrer et d'explorer les flux, et propose une alternative tabulaire au graphe. Les données restent en mémoire et ne sont jamais envoyées au serveur.
+Explorateur local de flux entre composants à partir de fichiers d'échanges. L'application v0.3 importe des fichiers CSV/XLSX de flux dans le navigateur, permet de filtrer et d'explorer les flux, et propose une alternative tabulaire au graphe. Les données ne sont jamais envoyées au serveur. Le dernier import réussi est mémorisé sur cet appareil dans ce profil de navigateur.
 
 ## Développement
 
@@ -35,3 +35,7 @@ L’onglet **Architecture** garde la disposition par couches et permet de masque
 Dans **Architecture** et dans la Cartographie par couches, le **Mode focus** met en évidence tous les appelants directs et indirects du composant sélectionné jusqu'aux racines, sur les flux visibles après filtrage. Les autres flux restent en arrière-plan.
 
 Dans les libellés Appelant et Appelé, un nom renseigné sans tiret désigne un **acteur** (silhouette UML). Le préfixe `Ext_SI` dans le libellé ou le nom technique désigne un **acteur externe** (losange), même en présence d’un tiret. Les deux catégories ont leur filtre et se placent au-dessus des fronts. L’inspecteur permet de corriger un cas atypique.
+
+## Installation et usage hors ligne
+
+Ouvrir [Component Flow Explorer](https://sims07.github.io/component-flow-explorer/) puis utiliser la commande d’installation du navigateur (par exemple « Installer » dans Chrome/Edge ou « Ajouter à l’écran d’accueil » dans Safari iOS). Après une première visite en ligne et l’installation en arrière-plan des fichiers de l’application, les écrans et l’import local restent utilisables hors connexion. Le cache hors ligne ne contient que les fichiers statiques de Component Flow Explorer, jamais les fichiers importés ou les exports. Ouvrir directement le HTML autonome reste possible sans installer l’application.

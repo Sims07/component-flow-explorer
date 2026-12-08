@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Component Flow Explorer</title>
+  <rect width="512" height="512" fill="#142b48"/>
+  <path d="M167 203h99m-99 106h99m0-106 66 53-66 53" fill="none" stroke="#90d5fd" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="134" y="173" width="93" height="60" rx="15" fill="#fff"/>
+  <rect x="134" y="279" width="93" height="60" rx="15" fill="#fff"/>
+  <rect x="309" y="224" width="69" height="64" rx="13" fill="#90d5fd"/>
+</svg>
