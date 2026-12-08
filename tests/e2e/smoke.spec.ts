@@ -227,3 +227,50 @@ test("explores a DSM cell with keyboard, totals and exchange selection", async (
   await expect(page.locator("#table tfoot td").last()).toHaveText("3");
   await expect(inspector).not.toContainText("1 flux dans cette cellule DSM");
 });
+
+test("architecture mode recognizes component kinds and keeps imported topic directions around an EIP", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      document.documentElement.dataset.cspViolation = event.violatedDirective;
+    });
+  });
+  const diagram = [
+    ["Consulte", "FrontPortail", "CommandesApi"],
+    ["Initie", "CommandesApi", "OrdersTopic"],
+    ["Consomme", "OrdersTopic", "EIP_Routeur"],
+    ["Produit", "EIP_Routeur", "ValidatedTopic"],
+    ["Archive", "CommandesApi", "Commandes_BDD"],
+  ];
+  const rows = diagram.map(([name, origin, destination]) => {
+    const row = HEADERS.map(() => "");
+    row[0] = name!;
+    row[3] = origin!;
+    row[5] = destination!;
+    row[10] = name === "Consulte" ? "S" : "A";
+    return row.join(";");
+  });
+  await page.locator("#file").setInputFiles({
+    name: "architecture-fictive.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from([HEADERS.join(";"), ...rows].join("\n")),
+  });
+  await expect(page.locator("#summary")).toContainText("6 composants");
+  await expect(page.locator("#legend")).toContainText("Topic : cylindre horizontal");
+  await expect(page.locator("#legend")).toContainText("BDD : cylindre vertical");
+  await expect(page.locator("#legend")).toContainText("EIP : hexagone");
+  await page.getByLabel("Disposition").selectOption("architecture");
+  await page.getByRole("button", { name: "Cycles et métriques" }).click();
+  await page.getByRole("button", { name: "EIP_Routeur", exact: true }).click();
+  const inspector = page.getByRole("complementary", { name: "Inspecteur" });
+  await expect(inspector.getByRole("heading", { name: "EIP_Routeur" })).toBeVisible();
+  await expect(inspector.locator("dt", { hasText: "Flux consommés depuis un topic" }).locator("+ dd")).toHaveText("1");
+  await expect(inspector.locator("dt", { hasText: "Flux produits vers un topic" }).locator("+ dd")).toHaveText("1");
+  await inspector.getByLabel("Type de composant (session)").selectOption("Autre");
+  await expect(inspector.getByText("Flux consommés depuis un topic")).toHaveCount(0);
+  await inspector.getByLabel("Type de composant (session)").selectOption("");
+  await expect(inspector.getByText("Flux consommés depuis un topic")).toBeVisible();
+  expect(await page.locator("html").getAttribute("data-csp-violation")).toBeNull();
+});

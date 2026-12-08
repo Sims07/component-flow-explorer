@@ -2,6 +2,8 @@ import cytoscape from "cytoscape";
 import type { Core, ElementDefinition } from "cytoscape";
 import type { GraphRenderer, GraphScene, Selection } from "../ports/graph-renderer";
 import { attachOverview } from "./graph-overview";
+import { architecturePositions } from "./architecture-layout";
+import { componentShapeStyles } from "./component-shapes";
 
 const COLORS = ["#2563a6", "#a46a23", "#517f63", "#7655a8", "#a84251", "#527984"];
 
@@ -35,7 +37,13 @@ export function synchronize(core: Core, scene: GraphScene): boolean {
   for (const node of scene.nodes)
     next.set("n:" + node.id, {
       group: "nodes",
-      data: { id: "n:" + node.id, key: node.id, label: node.label, color: categoryColor(node.type) },
+      data: {
+        id: "n:" + node.id,
+        key: node.id,
+        label: node.label,
+        color: categoryColor(node.type),
+        kind: node.kind ?? "generic",
+      },
     });
   for (const edge of scene.edges)
     next.set("e:" + edge.id, {
@@ -116,6 +124,7 @@ export function createCytoscapeRenderer(container: HTMLElement, overview: HTMLCa
           "text-background-opacity": 0.85,
         },
       },
+      ...componentShapeStyles,
       { selector: 'edge[line = "dashed"]', style: { "line-style": "dashed" } },
       { selector: ".dimmed", style: { opacity: 0.12 } },
       { selector: ":selected", style: { "overlay-color": "#24476c", "overlay-opacity": 0.2, "overlay-padding": 5 } },
@@ -145,6 +154,34 @@ export function createCytoscapeRenderer(container: HTMLElement, overview: HTMLCa
     core.center(node);
   });
   let lastLayout = "";
+  let lastArchitecture = "";
+  const fitArchitecture = () => {
+    const bounds = core.elements().boundingBox();
+    if (!core.nodes().length || !core.width() || !core.height()) return;
+    const availableWidth = core.width();
+    const mapBounds = overview.getBoundingClientRect();
+    const visibleHeight =
+      mapBounds.height > 0
+        ? Math.min(core.height(), mapBounds.top - container.getBoundingClientRect().top)
+        : core.height();
+    const availableHeight = visibleHeight > 72 ? visibleHeight : core.height();
+    const padding = 28;
+    const zoom = Math.max(
+      core.minZoom(),
+      Math.min(
+        core.maxZoom(),
+        (availableWidth - padding * 2) / Math.max(1, bounds.w),
+        (availableHeight - padding * 2) / Math.max(1, bounds.h),
+      ),
+    );
+    core.viewport({
+      zoom,
+      pan: {
+        x: availableWidth / 2 - (bounds.x1 + bounds.w / 2) * zoom,
+        y: availableHeight / 2 - (bounds.y1 + bounds.h / 2) * zoom,
+      },
+    });
+  };
   let select: (selection: Selection | null) => void = () => undefined;
   core.on("tap", "node, edge", (event) =>
     select({
@@ -159,7 +196,22 @@ export function createCytoscapeRenderer(container: HTMLElement, overview: HTMLCa
     update(scene) {
       core.resize();
       const added = synchronize(core, scene);
-      if ((added || lastLayout !== scene.layout) && core.nodes().length) {
+      if (scene.layout === "architecture") {
+        const key = JSON.stringify(scene.nodes.map(({ id, kind }) => [id, kind]));
+        if (core.nodes().length && (lastLayout !== scene.layout || lastArchitecture !== key)) {
+          const positions = architecturePositions(scene.nodes);
+          core
+            .layout({
+              name: "preset",
+              positions: Object.fromEntries(positions),
+              animate: false,
+              fit: false,
+            })
+            .run();
+          fitArchitecture();
+        }
+        lastArchitecture = key;
+      } else if ((added || lastLayout !== scene.layout) && core.nodes().length) {
         core.layout({ name: scene.layout, animate: false, fit: true, padding: 28 }).run();
       }
       lastLayout = scene.layout;
@@ -181,7 +233,8 @@ export function createCytoscapeRenderer(container: HTMLElement, overview: HTMLCa
     },
     fit() {
       core.resize();
-      core.fit(undefined, 25);
+      if (lastLayout === "architecture") fitArchitecture();
+      else core.fit(undefined, 25);
     },
     zoom(factor) {
       zoomAt(factor, { x: core.width() / 2, y: core.height() / 2 });

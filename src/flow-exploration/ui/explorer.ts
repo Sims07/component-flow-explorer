@@ -1,3 +1,5 @@
+import { classifyComponent, componentKinds, kindLabels } from "../domain/component-kind";
+import type { ComponentOverride } from "../domain/component-kind";
 import { syntheticDataset } from "../application/example";
 import { csvExport, optionsFor, project, rankVolumes } from "../application/query";
 import { summarize } from "../application/summary";
@@ -29,16 +31,9 @@ const FILTERS = [
   COLUMN.format,
   COLUMN.cf,
 ];
-const TYPES = [
-  "Non classé",
-  "Application",
-  "API / service",
-  "Base de données",
-  "Middleware",
-  "Système externe",
-  "Batch / traitement",
-  "Autre",
-];
+const FLOW_LEGEND = "Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.";
+const COMPONENT_LEGEND =
+  "Topic : cylindre horizontal · BDD : cylindre vertical · EIP : hexagone. Par couches : fronts en haut, API/services et EIP au milieu, topics et bases en bas.";
 const VOLUME = [COLUMN.daily, COLUMN.unit, COLUMN.files, COLUMN.records, COLUMN.message];
 type View = "global" | "impact" | "middleware" | "security" | "volume" | "table" | "groups" | "dsm" | "metrics";
 
@@ -86,7 +81,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
   let matrix: MatrixState = initialMatrix;
   let matrixPair: { label: string; flows: readonly Flow[]; page: number } | null = null;
   const filters = new Map<number, string>();
-  const types = new Map<string, string>();
+  const types = new Map<string, ComponentOverride>();
   let projection = project(dataset, { search: "", filters, focus: "", depth: 1, direction: "both" });
 
   function setPanel(panel: HTMLElement, toggle: string, visible: boolean) {
@@ -194,13 +189,28 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     const outs = projection.graph.flows.filter((flow) => flow.source === node.id);
     add("Flux entrants visibles", String(ins.length));
     add("Flux sortants visibles", String(outs.length));
+    add("Type de composant", types.get(node.id) ?? kindLabels[classifyComponent(node)]);
+    if (classifyComponent(node, types.get(node.id)) === "eip") {
+      const topics = new Set(
+        projection.graph.components
+          .filter((component) => classifyComponent(component, types.get(component.id)) === "topic")
+          .map((component) => component.id),
+      );
+      add("Flux consommés depuis un topic", String(ins.filter((flow) => topics.has(flow.source)).length));
+      add("Flux produits vers un topic", String(outs.filter((flow) => topics.has(flow.target)).length));
+    }
     inspector.append(detail);
     const classification = element("select");
-    for (const type of TYPES) classification.append(option(type, type));
-    classification.value = types.get(node.id) ?? "Non classé";
+    const detected = classifyComponent(node);
+    classification.append(option("", "Automatique · " + kindLabels[detected]));
+    for (const type of Object.keys(componentKinds)) classification.append(option(type, type));
+    classification.value = types.get(node.id) ?? "";
     classification.onchange = () => {
-      types.set(node.id, classification.value);
+      const value = classification.value;
+      if (value && Object.hasOwn(componentKinds, value)) types.set(node.id, value as ComponentOverride);
+      else types.delete(node.id);
       render();
+      inspector.querySelector("select")?.focus({ preventScroll: true });
     };
     inspector.append(field("Type de composant (session)", classification));
     inspector.append(
@@ -382,8 +392,8 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
         ),
       );
       get("legend").textContent = active
-        ? "Détail des flux internes au groupe ; revenir aux groupes pour les échanges externes."
-        : "Épaisseur des liaisons : nombre de flux agrégés (échelle logarithmique), y compris les boucles internes.";
+        ? "Flux internes du groupe ; revenir aux groupes pour les échanges externes. " + COMPONENT_LEGEND
+        : "Épaisseur des liaisons : nombre de flux agrégés, boucles internes comprises. Ouvrez un groupe ou la cartographie pour voir les formes des composants.";
       const detailGraph = active ? groupGraph(projection.graph, active) : null;
       renderer.update(
         detailGraph
@@ -391,12 +401,16 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
               { ...projection, graph: detailGraph },
               types,
               color.value as ColorMode,
-              resolveLayout(layout.value, detailGraph.components.length, detailGraph.flows.length),
+              layout.value,
               labels.checked,
             )
           : aggregateScene(
               topology,
-              resolveLayout(layout.value, topology.groups.length, topology.edges.length),
+              resolveLayout(
+                layout.value === "architecture" ? "auto" : layout.value,
+                topology.groups.length,
+                topology.edges.length,
+              ),
               labels.checked,
             ),
       );
@@ -421,16 +435,8 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       renderMetrics(table, projection.graph, topology, focusOn);
     } else if (tabular) renderTable();
     else {
-      get("legend").textContent = "Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.";
-      renderer.update(
-        createScene(
-          projection,
-          types,
-          color.value as ColorMode,
-          resolveLayout(layout.value, projection.graph.components.length, projection.graph.flows.length),
-          labels.checked,
-        ),
-      );
+      get("legend").textContent = FLOW_LEGEND + " " + COMPONENT_LEGEND;
+      renderer.update(createScene(projection, types, color.value as ColorMode, layout.value, labels.checked));
     }
     if (selection) showSelection(selection, false);
     else renderer.highlight(null);
