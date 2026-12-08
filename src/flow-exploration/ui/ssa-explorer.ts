@@ -184,7 +184,7 @@ export function mountSsaExplorer(
   let originalFlows = new Map<string, Flow>();
   let groups = new Map<string, SsaPatrimoineGroup>();
   let visibleNodes = new Set<string>();
-  let visibleLinks = new Map<string, readonly Flow[]>();
+  let visibleLinks = new Map<string, { flows: readonly Flow[]; label: string }>();
   let mode: Mode = "ssa";
   let view: View = defaultPreferences.view;
   let matrix = defaultPreferences.matrix;
@@ -376,10 +376,10 @@ export function mountSsaExplorer(
       inspectNode(selection.id);
       return;
     }
-    const flows = visibleLinks.get(selection.id);
-    if (!flows?.length) return;
-    if (mode === "ssa") inspectOriginal(flows[0]!);
-    else showFlowSet("Échanges entre patrimoines", flows);
+    const link = visibleLinks.get(selection.id);
+    if (!link?.flows.length) return;
+    if (mode === "ssa") inspectOriginal(link.flows[0]!);
+    else showFlowSet(link.label, link.flows);
   }
   function refill(select: HTMLSelectElement, values: readonly string[], label: string) {
     const previous = select.value;
@@ -497,7 +497,17 @@ export function mountSsaExplorer(
       .filter((link) => visibleNodes.has(link.source) && visibleNodes.has(link.target))
       .map((link) => ({ ...link, id: "patrimoine:" + JSON.stringify([link.source, link.target]) }));
     visibleLinks = new Map(
-      groupedLinks?.map((link) => [link.id, link.flows]) ?? shown.flows.map((flow) => [flow.id, [flow]]),
+      groupedLinks?.map((link) => [
+        link.id,
+        {
+          flows: link.flows,
+          label: link.unclassified
+            ? "Échanges au patrimoine indéterminé"
+            : link.internal
+              ? "Échanges internes · " + nameOf(link.source)
+              : "Échanges entre patrimoines",
+        },
+      ]) ?? shown.flows.map((flow) => [flow.id, { flows: [flow], label: flow.name }]),
     );
     if (selected && !(selected.kind === "node" ? visibleNodes : visibleLinks).has(selected.id)) selected = null;
     const presentation = projectionLabel(mode);

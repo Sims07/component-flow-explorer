@@ -157,6 +157,8 @@ it("renders one directed patrimoine link per pair while the DSM retains each und
   expect(scene?.nodes).toHaveLength(3);
   const internal = scene?.edges.find((edge) => edge.source === edge.target);
   expect(internal).toMatchObject({ count: 1, category: "Interne" });
+  visualSelect({ kind: "flow", id: internal!.id });
+  expect(inspector().textContent).toContain("Échanges internes · P1");
   expect(scene?.edges.find((edge) => edge.target === "patrimoine:missing")?.category).toBe("Indéterminé");
   const cross = scene?.edges.find((edge) => edge.category === "Transverse");
   expect(cross).toBeDefined();
