@@ -35,7 +35,9 @@ test("the three grains share the same compact overview with silent restore", asy
 
   const tech = page.locator("#summary");
   const macro = page.locator("#ssa-summary");
-  const nav = page.getByRole("navigation", { name: "Maille d’exploration" });
+  const scope = page.getByRole("combobox", { name: "Périmètre" });
+  await expect(scope.locator("option")).toHaveText(["Composants techniques", "SSA", "Patrimoines"]);
+  await expect(scope).toHaveValue("technical");
   await expect(tech).toBeVisible();
   await expect(tech).toContainText("2 composants");
   await expect(tech).toContainText("1 flux");
@@ -53,12 +55,12 @@ test("the three grains share the same compact overview with silent restore", asy
     await expect(page.locator("#ssa-app")).not.toContainText(/avertissement/i);
   };
 
-  await nav.getByRole("button", { name: "SSA", exact: true }).click();
+  await scope.selectOption("ssa");
   await expect(macro.locator(":scope > div")).toHaveText(["2 SSA", "1 échange"]);
   expect((await macro.boundingBox())!.y).toBe(techTop);
   await assertOrder();
 
-  await nav.getByRole("button", { name: "Patrimoines", exact: true }).click();
+  await scope.selectOption("patrimoine");
   await expect(macro).toContainText("2 patrimoines");
   await expect(macro).toContainText("1 échange");
   expect((await macro.boundingBox())!.y).toBe(techTop);

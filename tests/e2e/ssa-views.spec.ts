@@ -18,10 +18,8 @@ test("explores one imported SSA graph at two resolutions without mixing the view
   await expect(page.locator("#ssa-file")).toBeEnabled();
   await page.locator("#ssa-file").setInputFiles(file);
   const macro = page.locator("#ssa-app");
-  const grain = page.getByRole("navigation", { name: "Maille d’exploration" });
-  const ssa = grain.getByRole("button", { name: "SSA", exact: true });
-  const heritage = grain.getByRole("button", { name: "Patrimoines", exact: true });
-  await expect(ssa).toHaveAttribute("aria-pressed", "true");
+  const scope = page.getByRole("combobox", { name: "Périmètre" });
+  await expect(scope).toHaveValue("ssa");
   await expect(macro.getByRole("img", { name: "Graphe des échanges SSA" }).locator("canvas").first()).toBeVisible();
 
   await macro.getByLabel("État de l’échange").selectOption("v:Actif");
@@ -35,7 +33,7 @@ test("explores one imported SSA graph at two resolutions without mixing the view
   await expect(project).toHaveAttribute("href", "https://example.test/registre");
   await expect(project).toHaveAttribute("rel", "noopener noreferrer");
 
-  await heritage.click();
+  await scope.selectOption("patrimoine");
   await expect(macro.getByLabel("État de l’échange")).toHaveValue("");
   await expect(macro.locator("#ssa-summary > div")).toHaveText([
     "3 patrimoines",
@@ -45,12 +43,12 @@ test("explores one imported SSA graph at two resolutions without mixing the view
     "1 indéterminé",
   ]);
   await macro.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
-  await ssa.click();
+  await scope.selectOption("ssa");
   await expect(macro.getByLabel("État de l’échange")).toHaveValue("v:Actif");
   await expect(macro.getByRole("button", { name: "Matrice DSM", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(inspector.getByRole("heading", { name: "Lit dossier" })).toBeVisible();
 
-  await heritage.click();
+  await scope.selectOption("patrimoine");
   await expect(macro.getByRole("button", { name: "Cycles et métriques", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -58,7 +56,7 @@ test("explores one imported SSA graph at two resolutions without mixing the view
   await macro.getByRole("button", { name: "Dossiers", exact: true }).click();
   await inspector.getByText("2 sous-système(s) applicatif(s)", { exact: true }).click();
   await inspector.getByRole("button", { name: "Voir le SSA 001", exact: true }).click();
-  await expect(ssa).toHaveAttribute("aria-pressed", "true");
+  await expect(scope).toHaveValue("ssa");
   await expect(macro.getByLabel("Sous-système de référence")).toHaveValue("name:Registre");
   await macro.getByLabel("Profondeur").selectOption("all");
   await expect(macro.locator("#ssa-summary")).toContainText("2 SSA");
@@ -115,8 +113,8 @@ test("macro graphs offer readable zoom, visual legend, and independent layouts",
 
   await layout.selectOption({ label: "Hiérarchique" });
   await expect(layout).toHaveValue("breadthfirst");
-  const grains = page.getByRole("navigation", { name: "Maille d’exploration" });
-  await grains.getByRole("button", { name: "Patrimoines", exact: true }).click();
+  const scope = page.getByRole("combobox", { name: "Périmètre" });
+  await scope.selectOption("patrimoine");
   await expect(layout).toHaveValue("circle");
   await expect(legend).toContainText("Nœuds : patrimoine");
   await expect(legend).toContainText("Entre patrimoines");
@@ -124,7 +122,7 @@ test("macro graphs offer readable zoom, visual legend, and independent layouts",
   await layout.selectOption({ label: "Force dirigée" });
   await expect(macro.getByText("Calcul de la disposition…")).toBeHidden();
   await expect(canvas).toBeVisible();
-  await grains.getByRole("button", { name: "SSA", exact: true }).click();
+  await scope.selectOption("ssa");
   await expect(layout).toHaveValue("breadthfirst");
 });
 
