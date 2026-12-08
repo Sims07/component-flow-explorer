@@ -126,6 +126,7 @@ test("the Architecture tab filters components and incident links without changin
 });
 
 test("Architecture detects and filters caller and callee actors independently", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const csv = [
     "Nom;Appelant;Nom technique Appelant;Appelé;Nom technique Appelé",
@@ -141,13 +142,24 @@ test("Architecture detects and filters caller and callee actors independently", 
   await expect(stats).toContainText("3 composants");
   await page.getByRole("button", { name: "Architecture", exact: true }).click();
   const types = page.getByRole("group", { name: "Types affichés" });
-  await types.getByRole("checkbox", { name: "Acteurs externes", exact: true }).uncheck();
+  const external = types.getByRole("checkbox", { name: "Acteurs externes", exact: true });
+  const symbols = types.locator("label > img");
+  await expect(symbols).toHaveCount(10);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect
+    .poll(() =>
+      symbols.evaluateAll((images) =>
+        images.every((image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0),
+      ),
+    )
+    .toBe(true);
+  await external.uncheck();
   await expect(stats).toContainText("2 composants");
   await expect(stats).toContainText("1 flux");
   await types.getByRole("checkbox", { name: "Acteurs", exact: true }).uncheck();
   await expect(stats).toContainText("1 composants");
   await expect(stats).toContainText("0 flux");
-  await types.getByRole("checkbox", { name: "Acteurs externes", exact: true }).check();
+  await external.check();
   await expect(stats).toContainText("2 composants");
   await expect(stats).toContainText("1 flux");
 });

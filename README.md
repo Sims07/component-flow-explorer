@@ -30,7 +30,7 @@ GitHub Pages : [application](https://sims07.github.io/component-flow-explorer/).
 
 Les noms techniques, puis les noms affichés, donnent des indices : `Topic` (cylindre horizontal), `BDD` (vertical), `EIP` (hexagone), `BFF` ou Backend for Frontend (étiquette à pointe), `Front`/`IHM`/`Portail`, `API`/`Service` et `Batch` (rectangle à coins coupés). L'inspecteur permet de corriger un type pour la session. La disposition **Par couches** place les fronts en haut, puis les BFF, les API/services, EIP et batchs, et enfin les topics et bases. **Automatique** utilise ces couches quand un type est reconnu dans un graphe de composants. Les flèches restent celles du fichier : l'inspecteur d'un EIP compte uniquement les flux visibles venant de topics ou allant vers eux.
 
-L’onglet **Architecture** garde la disposition par couches et permet de masquer chaque type de composant, sans modifier la Cartographie. Les flux reliés à des composants masqués disparaissent également, sans créer de liens de substitution.
+L’onglet **Architecture** garde la disposition par couches et permet de masquer chaque type de composant, sans modifier la Cartographie. Les cases reprennent formes et couleurs du graphe et servent de légende. Les flux reliés à des composants masqués disparaissent également, sans créer de liens de substitution.
 
 Dans **Architecture** et dans la Cartographie par couches, le **Mode focus** met en évidence tous les appelants directs et indirects du composant sélectionné jusqu'aux racines, sur les flux visibles après filtrage. Les autres flux restent en arrière-plan.
 

@@ -32,8 +32,10 @@ const FILTERS = [
   COLUMN.cf,
 ];
 const FLOW_LEGEND = "Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.";
+const LAYER_LEGEND = "Par couches : acteurs → fronts → BFF → API/services, EIP et batchs → topics et bases.";
 const COMPONENT_LEGEND =
-  "Acteur : ovale · Acteur externe : losange · Topic : cylindre horizontal · BDD : cylindre vertical · EIP : hexagone · BFF : étiquette à pointe · Batch : rectangle à coins coupés. Par couches : acteurs → fronts → BFF → API/services, EIP et batchs → topics et bases.";
+  "Acteur : ovale · Acteur externe : losange · Topic : cylindre horizontal · BDD : cylindre vertical · EIP : hexagone · BFF : étiquette à pointe · Batch : rectangle à coins coupés. " +
+  LAYER_LEGEND;
 const ARCHITECTURE_TYPES = [
   ["actor", "Acteurs"],
   ["external-actor", "Acteurs externes"],
@@ -526,7 +528,7 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
       renderMetrics(table, projection.graph, topology, focusOn);
     } else if (tabular) renderTable();
     else {
-      get("legend").textContent = FLOW_LEGEND + " " + COMPONENT_LEGEND;
+      get("legend").textContent = FLOW_LEGEND + " " + (architecture ? LAYER_LEGEND : COMPONENT_LEGEND);
       refreshGraph();
     }
     if (selection) showSelection(selection, false);
@@ -639,7 +641,11 @@ export function mountExplorer(doc: Document, importer: FileImporter, renderer: G
     };
     const field = element("label");
     field.className = "ds-check";
-    field.append(input, " " + label);
+    const symbol = element("img");
+    symbol.className = "architecture-kind-icon";
+    symbol.src = renderer.kindIcon(kind);
+    symbol.alt = "";
+    field.append(input, symbol, label);
     get("architecture-types").append(field);
   }
   renderer.onSelect(showSelection);

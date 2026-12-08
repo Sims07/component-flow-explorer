@@ -2,12 +2,13 @@ import { expect, it } from "vitest";
 import cytoscape from "cytoscape";
 import {
   categoryColor,
+  architectureKindColor,
   highlightSelection,
   synchronize,
   wheelFactor,
 } from "../../src/flow-exploration/adapters/cytoscape-renderer";
 import { architecturePositions } from "../../src/flow-exploration/adapters/architecture-layout";
-import { componentShapeStyles } from "../../src/flow-exploration/adapters/component-shapes";
+import { componentShapeStyles, componentSymbol } from "../../src/flow-exploration/adapters/component-shapes";
 import { overviewTransform } from "../../src/flow-exploration/adapters/graph-overview";
 import type { GraphScene } from "../../src/flow-exploration/ports/graph-renderer";
 
@@ -155,5 +156,20 @@ it("uses two oriented cylinder polygons and a dedicated EIP shape without changi
   expect(core.getElementById("e:consume").target().id()).toBe("n:router");
   expect(core.getElementById("e:publish").source().id()).toBe("n:router");
   expect(core.edges()).toHaveLength(2);
+  core.destroy();
+});
+
+it("uses the same architecture type palette for overrides and swatches", () => {
+  const core = cytoscape({ headless: true });
+  synchronize(core, {
+    nodes: [{ id: "external", label: "Partenaire", type: "Système externe", kind: "external-actor" }],
+    edges: [],
+    labels: false,
+    layout: "architecture",
+  });
+  const color = architectureKindColor("external-actor");
+  expect(core.getElementById("n:external").data("color")).toBe(color);
+  expect(decodeURIComponent(componentSymbol("external-actor", color))).toContain('fill="' + color + '"');
+  expect(componentSymbol("topic", color)).not.toBe(componentSymbol("database", color));
   core.destroy();
 });

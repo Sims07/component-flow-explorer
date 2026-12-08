@@ -27,6 +27,7 @@ export interface GraphScene {
 export type Selection = { readonly kind: "node" | "flow"; readonly id: string };
 
 export interface GraphRenderer {
+  kindIcon(kind: ComponentKind): string;
   update(scene: GraphScene): void;
   onSelect(callback: (selection: Selection | null) => void): void;
   onZoom(callback: (level: number) => void): void;
