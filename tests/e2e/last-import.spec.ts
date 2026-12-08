@@ -30,8 +30,27 @@ test("remembers a valid import after reload, keeps it after invalid or cancelled
   await expect(page.locator("#summary")).toContainText("1 flux");
   await input.setInputFiles({ ...csv, buffer: Buffer.from("invalide") });
   await expect(importStatus).toContainText("Jeu précédent conservé");
+  // Hold only the fixture's file read so a fast browser cannot finish it before the click.
+  // Release it after cancellation to verify the late result cannot replace the saved import.
+  await page.evaluate((name) => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = async function (this: File): Promise<ArrayBuffer> {
+      if (this.name === name) {
+        await new Promise<void>((resolve) => {
+          window.addEventListener("release-test-import", () => resolve(), { once: true });
+          document.documentElement.dataset.importRead = "paused";
+        });
+      }
+      const result = await read.call(this);
+      if (this.name === name) document.documentElement.dataset.importRead = "ended";
+      return result;
+    };
+  }, xlsx.name);
   await input.setInputFiles(xlsx);
+  await expect(page.locator("html")).toHaveAttribute("data-import-read", "paused");
   await page.getByRole("button", { name: "Annuler l’import" }).click();
+  await page.evaluate(() => window.dispatchEvent(new Event("release-test-import")));
+  await expect(page.locator("html")).toHaveAttribute("data-import-read", "ended");
   await expect(importStatus).toContainText("Import annulé");
   await page.reload();
   await expect(importStatus).toContainText("Import restauré · " + csv.name);
