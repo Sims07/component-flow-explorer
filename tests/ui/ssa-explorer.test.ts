@@ -221,3 +221,31 @@ it("drills from a patrimoine member to the real SSA without silently changing in
   expect(control("Profondeur").selectedOptions[0]?.textContent).toBe("Tous les niveaux");
   expect(renderer.highlight).toHaveBeenLastCalledWith({ kind: "node", id: "a" });
 });
+
+it("explains the actual node and link colors and retains the chosen layout independently", () => {
+  explorer.setDataset(dataset);
+  const scene = lastScene();
+  const legend = () => container.querySelector(".ssa-color-legend");
+  expect(legend()?.textContent).toContain("Nœuds : patrimoine");
+  expect(legend()?.textContent).toContain("Flèches : état de l’échange");
+  const swatch = [...container.querySelectorAll<HTMLElement>(".ssa-legend-group li")].find(
+    (item) => item.textContent === "P1",
+  )?.firstElementChild;
+  const expected = document.createElement("span");
+  expected.style.backgroundColor = scene?.nodes.find((node) => node.type === "P1")?.color ?? "";
+  expect(expected.style.backgroundColor).not.toBe("");
+  expect((swatch as HTMLElement | undefined)?.style.backgroundColor).toBe(expected.style.backgroundColor);
+  expect(control("Disposition").value).toBe("grid");
+  change("Disposition", "breadthfirst");
+  expect(lastScene()?.layout).toBe("breadthfirst");
+  explorer.setMode("patrimoine");
+  expect(lastScene()?.layout).toBe("circle");
+  expect(lastScene()?.labels).toBe(false);
+  expect(legend()?.textContent).toContain("Flèches : type de liaison");
+  expect(legend()?.textContent).toContain("Interne au patrimoine");
+  const counts = container.querySelector<HTMLInputElement>("input[type=checkbox]");
+  counts?.click();
+  expect(lastScene()?.labels).toBe(true);
+  explorer.setMode("ssa");
+  expect(control("Disposition").value).toBe("breadthfirst");
+});
