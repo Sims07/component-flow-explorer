@@ -94,6 +94,11 @@ test("macro graphs offer readable zoom, visual legend, and independent layouts",
   await expect
     .poll(() => canvas.evaluate((el: HTMLCanvasElement) => el.width / el.getBoundingClientRect().width))
     .toBeGreaterThanOrEqual(1.45);
+  const graphBox = await canvas.boundingBox();
+  const legendBox = await legend.boundingBox();
+  expect(graphBox).not.toBeNull();
+  expect(legendBox).not.toBeNull();
+  expect(legendBox!.x).toBeGreaterThan(graphBox!.x + graphBox!.width / 2);
   const zoom = macro.getByLabel("Niveau de zoom");
   await macro.getByRole("button", { name: "Cadrer" }).click();
   await expect.poll(async () => Number.parseInt((await zoom.textContent()) ?? "")).toBeLessThan(100);
@@ -115,4 +120,25 @@ test("macro graphs offer readable zoom, visual legend, and independent layouts",
   await expect(canvas).toBeVisible();
   await grains.getByRole("button", { name: "SSA", exact: true }).click();
   await expect(layout).toHaveValue("breadthfirst");
+});
+
+test("the mobile color legend stays accessible without a tall list above the chart", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const input = page.locator("#ssa-file");
+  await expect(input).toBeEnabled();
+  await input.setInputFiles({
+    name: "mobile-fictif.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "Nom;Émetteur;Récepteur;Patrimoine Émetteur;Patrimoine Récepteur\nFlux fictif;SSA A;SSA B;Groupe A;Groupe B",
+    ),
+  });
+  const macro = page.locator("#ssa-app");
+  const legend = macro.locator(".ssa-color-legend");
+  await expect(legend.locator("summary")).toBeVisible();
+  await expect(legend.getByText("Groupe A", { exact: true })).toBeHidden();
+  await legend.locator("summary").click();
+  await expect(legend.getByText("Groupe A", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

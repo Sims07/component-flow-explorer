@@ -14,8 +14,24 @@
 .ssa-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(13rem, 24%);
+  grid-template-areas: "visual inspector";
   gap: var(--ds-space);
   align-items: start;
+}
+.ssa-with-color-legend {
+  grid-template-areas: "visual legend" "visual inspector";
+  grid-template-rows: auto 1fr;
+  row-gap: var(--ds-gap);
+}
+.ssa-visuals {
+  grid-area: visual;
+}
+.ssa-workspace > aside {
+  grid-area: inspector;
+}
+.ssa-color-legend {
+  grid-area: legend;
+  padding: var(--ds-gap);
 }
 .ssa-visuals,
 .ssa-view,
@@ -78,6 +94,13 @@
   .ssa-workspace,
   .ssa-exchange-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .ssa-workspace {
+    grid-template-areas: "visual" "inspector";
+  }
+  .ssa-with-color-legend {
+    grid-template-areas: "legend" "visual" "inspector";
+    grid-template-rows: auto auto auto;
   }
   .ssa-graph {
     min-height: 20rem;

@@ -18,3 +18,5 @@ Les tests utilisent des exports fictifs. Ils vérifient la coexistence et la ré
 ## Lecture des graphes macro
 
 La légende distingue la couleur des nœuds (patrimoine) de celle des flèches (état en SSA ; liaison interne, transverse ou indéterminée en Patrimoines). La palette est construite sur l’import entier, pour qu’un filtre ne recolore pas les éléments restants. Grille, cercle, hiérarchie dirigée et force dirigée sont des dispositions visuelles, sans effet sur la nature des flux. La vue Patrimoines démarre en cercle et Impact en hiérarchie, sauf choix explicite. Le cadrage montre l’ensemble ; le zoom à 100 % privilégie la lecture des libellés, et les totaux sur flèches restent disponibles sur demande.
+
+La légende est à côté du graphe sur ordinateur pour ne pas repousser la carte sous les commandes. Sur un écran étroit, le même contrôle reste visible avant la carte, replié à la première ouverture.

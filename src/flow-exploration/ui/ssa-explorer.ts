@@ -171,20 +171,29 @@ export function mountSsaExplorer(
   graphUpdate.className = "ssa-hint";
   graphUpdate.hidden = true;
   const colorLegend = element("details");
-  colorLegend.open = true;
-  colorLegend.className = "ssa-color-legend";
+  colorLegend.open = !(container.ownerDocument.defaultView?.matchMedia?.("(max-width: 820px)").matches ?? false);
+  colorLegend.className = "ds-panel ssa-color-legend";
   colorLegend.append(element("summary", "Légende des couleurs"));
   const legendBody = element("div");
   colorLegend.append(legendBody);
-  graphControls.append(
-    field("Disposition", layout),
+  const zoomTools = element("div");
+  zoomTools.className = "ds-toolbar ds-zoom";
+  zoomTools.setAttribute("role", "group");
+  zoomTools.setAttribute("aria-label", "Navigation du graphe");
+  function zoomAction(label: string, text: string, perform: () => void) {
+    const button = action(text, perform);
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    return button;
+  }
+  zoomTools.append(
     action("Cadrer", () => renderer.fit()),
-    action("Agrandir", () => renderer.zoom(1.35)),
-    action("Réduire", () => renderer.zoom(1 / 1.35)),
-    action("Lire à 100 %", () => renderer.zoom(1 / zoomLevel)),
+    zoomAction("Réduire", "−", () => renderer.zoom(1 / 1.35)),
     zoomValue,
-    graphCountsField,
+    zoomAction("Agrandir", "+", () => renderer.zoom(1.35)),
+    zoomAction("Lire à 100 %", "100 %", () => renderer.zoom(1 / zoomLevel)),
   );
+  graphControls.append(field("Disposition", layout), zoomTools, graphCountsField);
   const target = element("select");
   const direction = element("select");
   direction.append(
@@ -212,10 +221,10 @@ export function mountSsaExplorer(
   const empty = element("p");
   const visuals = element("section");
   visuals.className = "ssa-visuals";
-  visuals.append(graphControls, colorLegend, graphUpdate, graphFrame, graphLegend, panel, empty);
+  visuals.append(graphControls, graphUpdate, graphFrame, graphLegend, panel, empty);
   const grid = element("div");
   grid.className = "ssa-workspace";
-  grid.append(visuals, inspector);
+  grid.append(visuals, colorLegend, inspector);
   container.classList.add("ssa-explorer");
   container.replaceChildren(title, count, warning, toolbar, filterHint, tabs, impactControls, help, grid);
 
@@ -501,6 +510,7 @@ export function mountSsaExplorer(
     graphFrame.hidden = !showGraph;
     graphControls.hidden = !showGraph;
     colorLegend.hidden = !showGraph;
+    grid.classList.toggle("ssa-with-color-legend", showGraph);
     graphCountsField.hidden = mode !== "patrimoine";
     const effectiveLayout =
       layoutChoice || (view === "impact" ? "breadthfirst" : mode === "patrimoine" ? "circle" : "grid");
