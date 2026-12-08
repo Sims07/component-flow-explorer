@@ -8,8 +8,8 @@ test("the compact mobile header exposes independent sources without expanding th
   const sources = header.locator("#sources-trigger");
   const start = page.getByRole("button", { name: "Importer un fichier", exact: true });
   const panel = page.locator(".source-menu");
-  const technical = page.getByLabel("Importer Échanges techniques", { exact: true });
-  const ssa = page.getByLabel("Importer Échanges applicatifs (SSA)", { exact: true });
+  const technical = page.getByRole("button", { name: "Importer Échanges techniques", exact: true });
+  const ssa = page.getByRole("button", { name: "Importer Échanges applicatifs (SSA)", exact: true });
 
   await expect(start).toBeVisible();
   await expect(panel).toBeHidden();
@@ -36,7 +36,7 @@ test("the compact mobile header exposes independent sources without expanding th
   });
   await expect(sources).toContainText("(1)");
   await expect(start).toBeHidden();
-  await expect(page.getByLabel("Remplacer Échanges techniques", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remplacer Échanges techniques", exact: true })).toBeVisible();
   await ssa.setInputFiles({
     name: "ssa-fictif.csv",
     mimeType: "text/csv",

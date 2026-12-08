@@ -81,6 +81,8 @@ test("remembers a valid import after reload, keeps it after invalid or cancelled
   await expect(importStatus).toContainText("Données fictives");
   await page.reload();
   await expect(importStatus).toContainText("Import restauré · " + csv.name);
+  await page.locator("#sources-trigger").click();
+  await page.getByText("Copies locales et démonstration", { exact: true }).click();
   await clear.click();
   await expect(storage).toContainText("Import mémorisé effacé");
   await expect(page.locator("#summary")).toContainText("1 flux");
