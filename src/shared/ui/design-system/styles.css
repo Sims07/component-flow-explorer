@@ -237,16 +237,19 @@
   }
   .ds-stats > div {
     flex: none;
+    min-inline-size: 7.5rem;
     background: var(--ds-surface);
     border-radius: var(--ds-radius);
     border: 1px solid var(--ds-border);
-    padding: 0.25rem 0.6rem;
+    padding: 0.35rem 0.75rem;
     color: var(--ds-muted);
     font-size: 0.9rem;
   }
   .ds-stats strong {
+    display: block;
     color: var(--ds-ink);
-    font-size: 1rem;
+    font-size: 1.55rem;
+    line-height: 1.15;
     font-variant-numeric: tabular-nums;
   }
   .ds-stats [data-tone="sync"] strong {

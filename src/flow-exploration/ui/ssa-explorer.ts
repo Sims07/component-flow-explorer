@@ -134,8 +134,6 @@ export function mountSsaExplorer(
   count.className = "ds-stats";
   count.setAttribute("role", "status");
   count.tabIndex = 0;
-  const warning = element("details");
-  warning.hidden = true;
   const toolbar = element("div");
   toolbar.className = "ds-toolbar ssa-controls";
   const state = element("select");
@@ -145,7 +143,7 @@ export function mountSsaExplorer(
     "Le filtre Patrimoine conserve les échanges dont au moins une extrémité est concernée.",
   );
   filterHint.className = "ssa-hint";
-  toolbar.append(field("État de l’échange", state), field("Patrimoine", patrimoine), warning);
+  toolbar.append(field("État de l’échange", state), field("Patrimoine", patrimoine));
   const tabs = element("nav");
   tabs.className = "ds-views";
   tabs.setAttribute("aria-label", "Vues de l’exploration SSA");
@@ -228,7 +226,7 @@ export function mountSsaExplorer(
   grid.className = "ssa-workspace";
   grid.append(visuals, colorLegend, inspector);
   container.classList.add("ssa-explorer");
-  container.replaceChildren(count, toolbar, filterHint, tabs, impactControls, help, grid);
+  container.replaceChildren(count, tabs, toolbar, filterHint, impactControls, help, grid);
 
   let dataset: SsaDataset | null = null;
   let systems = new Map<string, SsaSystem>();
@@ -718,15 +716,6 @@ export function mountSsaExplorer(
         "Tous les patrimoines",
       );
       applyPreferences(defaultPreferences);
-      warning.hidden = !next?.warnings.length;
-      warning.replaceChildren();
-      if (next?.warnings.length) {
-        const items = element("ul");
-        for (const message of next.warnings.slice(0, 20)) items.append(element("li", message));
-        warning.append(element("summary", next.warnings.length + " avertissement(s) sur les données SSA"), items);
-        if (next.warnings.length > 20)
-          warning.append(element("p", "Seuls les 20 premiers avertissements sont affichés."));
-      }
       render();
     },
     setMode: switchMode,

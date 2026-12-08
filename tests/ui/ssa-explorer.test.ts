@@ -95,7 +95,7 @@ it("keeps an independent empty state and filters on exact states and any declare
   explorer.setDataset(dataset);
   expect(lastScene()?.edges).toHaveLength(4);
   expect(lastScene()?.edges.every((edge) => edge.exchange === "unknown")).toBe(true);
-  expect(container.querySelector("details")?.textContent).toContain("Avertissement synthétique");
+  expect(container.textContent).not.toContain("Avertissement synthétique");
   change("État de l’échange", "v:Actif");
   change("Patrimoine", "v:P1");
   expect(lastScene()?.edges.map(({ id }) => id)).toEqual(["1", "3"]);
@@ -105,7 +105,6 @@ it("keeps an independent empty state and filters on exact states and any declare
   expect(lastScene()?.edges.map(({ id }) => id)).toEqual(["4"]);
   explorer.setDataset(null);
   expect(container.textContent).toContain("Importez les échanges");
-  expect(container.querySelector("details")?.hidden).toBe(true);
 });
 
 it("opens only HTTP(S) project links and traces incoming or outgoing dependencies from a chosen SSA", () => {

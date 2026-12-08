@@ -358,13 +358,12 @@ main {
   height: auto;
 }
 
-.dataset-navigation {
-  justify-content: space-between;
-  align-items: center;
+.dataset-scope {
+  justify-self: start;
+  font-weight: 600;
 }
-.dataset-navigation > nav {
-  min-width: 0;
-  max-width: 100%;
+.dataset-scope select {
+  max-inline-size: 100%;
 }
 #app-version,
 #app-update-status {

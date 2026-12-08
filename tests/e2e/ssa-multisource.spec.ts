@@ -25,10 +25,7 @@ test("keeps an existing technical import when SSA is added or an upload is sent 
   page,
 }) => {
   await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Maille d’exploration" });
-  const technicalTab = nav.getByRole("button", { name: "Composants techniques" });
-  const ssaTab = nav.getByRole("button", { name: "SSA", exact: true });
-  const bulkTab = nav.getByRole("button", { name: "Patrimoines" });
+  const scope = page.getByRole("combobox", { name: "Périmètre" });
   const technicalInput = page.locator("#file");
   const ssaInput = page.locator("#ssa-file");
   const technicalStatus = page.locator("#status");
@@ -47,18 +44,18 @@ test("keeps an existing technical import when SSA is added or an upload is sent 
   await expect(page.locator("#ssa-source-label")).toHaveText(ssa().name);
   await expect(page.locator("#ssa-clear")).not.toHaveAttribute("hidden", "");
   await expect(page.locator("#ssa-clear")).toBeEnabled();
-  await expect(ssaTab).toHaveAttribute("aria-pressed", "true");
+  await expect(scope).toHaveValue("ssa");
   await expect(page.locator("#technical-app")).toBeHidden();
   await expect(page.locator("#ssa-app")).toBeVisible();
 
-  await bulkTab.click();
-  await expect(bulkTab).toHaveAttribute("aria-pressed", "true");
+  await scope.selectOption("patrimoine");
+  await expect(scope).toHaveValue("patrimoine");
   await expect(page.locator("#ssa-app")).toBeVisible();
-  await technicalTab.click();
+  await scope.selectOption("technical");
   await page.getByRole("button", { name: "Flux détaillés", exact: true }).click();
   await expect(page.locator("#table")).toContainText("Transmission technique");
-  await ssaTab.click();
-  await technicalTab.click();
+  await scope.selectOption("ssa");
+  await scope.selectOption("technical");
   await expect(page.locator("#table")).toContainText("Transmission technique");
 
   await ssaInput.setInputFiles(technical);
@@ -105,10 +102,7 @@ test("supports SSA without a technical import and a later replacement only switc
   await page.reload();
   await expect(page.locator("#ssa-source-label")).toHaveText("nouvelle-version-ssa.xlsx / Échanges");
   await expect(page.locator("#status")).toContainText("Données fictives");
-  await page
-    .getByRole("navigation", { name: "Maille d’exploration" })
-    .getByRole("button", { name: "Patrimoines", exact: true })
-    .click();
+  await page.getByRole("combobox", { name: "Périmètre" }).selectOption("patrimoine");
   const macro = page.locator("#ssa-app");
   await expect(macro).toBeVisible();
   await macro.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
@@ -139,10 +133,7 @@ test("restores both source files from the installed PWA while offline", async ({
     await page.reload();
     await expect(page.locator("#status")).toContainText(technical.name);
     await expect(page.locator("#ssa-source-label")).toHaveText(ssa().name);
-    await page
-      .getByRole("navigation", { name: "Maille d’exploration" })
-      .getByRole("button", { name: "SSA", exact: true })
-      .click();
+    await page.getByRole("combobox", { name: "Périmètre" }).selectOption("ssa");
     await expect(page.locator("#ssa-summary")).toContainText("3 SSA");
   } finally {
     await preview.close();

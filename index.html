@@ -121,17 +121,14 @@
         <button id="source-start-button" class="ds-primary" type="button">Importer un fichier</button>
         <span>Échanges techniques ou applicatifs (SSA)</span>
       </div>
-      <div class="ds-toolbar dataset-navigation">
-        <nav class="ds-views" aria-label="Maille d’exploration">
-          <button type="button" data-grain="technical" aria-pressed="true" aria-controls="technical-app">
-            Composants techniques
-          </button>
-          <button type="button" data-grain="ssa" aria-pressed="false" aria-controls="ssa-app">SSA</button>
-          <button type="button" data-grain="patrimoine" aria-pressed="false" aria-controls="ssa-app">
-            Patrimoines
-          </button>
-        </nav>
-      </div>
+      <label class="ds-toolbar dataset-scope">
+        <span>Périmètre</span>
+        <select id="exploration-scope" aria-controls="technical-app ssa-app">
+          <option value="technical">Composants techniques</option>
+          <option value="ssa">SSA</option>
+          <option value="patrimoine">Patrimoines</option>
+        </select>
+      </label>
     </div>
     <main id="technical-app">
       <div class="summary-panel">

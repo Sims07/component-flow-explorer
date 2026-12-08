@@ -7,9 +7,10 @@ type Grain = "technical" | "ssa" | "patrimoine";
 export function mountGrains(doc: Document, technicalRenderer: GraphRenderer, createMacroRenderer: () => GraphRenderer) {
   const technical = doc.getElementById("technical-app");
   const macro = doc.getElementById("ssa-app");
-  if (!technical || !macro) throw new Error("Missing exploration panels.");
+  const scope = doc.querySelector<HTMLSelectElement>("#exploration-scope");
+  if (!technical || !macro || !scope) throw new Error("Missing exploration panels.");
   const panels = { technical, macro };
-  const nav = [...doc.querySelectorAll<HTMLButtonElement>("[data-grain]")];
+  const picker = scope;
   const technicalFile = doc.querySelector<HTMLInputElement>("#file");
   let selected: Grain = "technical";
   let dataset: SsaDataset | null = null;
@@ -19,7 +20,7 @@ export function mountGrains(doc: Document, technicalRenderer: GraphRenderer, cre
     selected = grain;
     panels.technical.hidden = grain !== "technical";
     panels.macro.hidden = grain === "technical";
-    for (const button of nav) button.setAttribute("aria-pressed", String(button.dataset.grain === grain));
+    picker.value = grain;
     if (grain === "technical") {
       technicalRenderer.resize();
     } else {
@@ -33,10 +34,11 @@ export function mountGrains(doc: Document, technicalRenderer: GraphRenderer, cre
       explorer.resize();
     }
   }
-  for (const button of nav) {
-    const grain = button.dataset.grain;
-    if (grain === "technical" || grain === "ssa" || grain === "patrimoine") button.onclick = () => choose(grain);
-  }
+  picker.value = selected;
+  picker.onchange = () => {
+    const grain = picker.value;
+    if (grain === "technical" || grain === "ssa" || grain === "patrimoine") choose(grain);
+  };
   technicalFile?.addEventListener("change", () => {
     if (technicalFile.files?.length && selected !== "technical") choose("technical");
   });
