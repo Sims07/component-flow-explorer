@@ -13,6 +13,33 @@ export type ComponentKind =
   | "database"
   | "generic";
 
+const architectureTiers: Record<ComponentKind, number> = {
+  actor: 0,
+  "external-actor": 0,
+  front: 1,
+  bff: 2,
+  "am-gateway": 3,
+  service: 4,
+  batch: 4,
+  eip: 4,
+  generic: 4,
+  topic: 5,
+  database: 5,
+};
+
+export const architectureTierLabels = [
+  "Acteurs",
+  "Front",
+  "BFF",
+  "AM Gateway",
+  "Services et intégration",
+  "Données et événements",
+] as const;
+
+export function architectureTier(kind: ComponentKind): number {
+  return architectureTiers[kind];
+}
+
 export const componentKinds = {
   Acteur: "actor",
   "Acteur externe": "external-actor",

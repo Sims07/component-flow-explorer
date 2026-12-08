@@ -1,4 +1,4 @@
-import { classifyComponent, componentKinds, kindLabels } from "../domain/component-kind";
+import { architectureTier, classifyComponent, componentKinds, kindLabels } from "../domain/component-kind";
 import type { ComponentKind, ComponentOverride } from "../domain/component-kind";
 import { syntheticDataset } from "../application/example";
 import { csvExport, filterComponentKinds, optionsFor, project, rankVolumes } from "../application/query";
@@ -122,6 +122,8 @@ export function mountExplorer(
   const filters = new Map<number, string>();
   const types = new Map<string, ComponentOverride>();
   const hiddenKinds = new Set<ComponentKind>();
+  let standardFiltersVisible = true;
+  let architectureFiltersVisible = false;
   const kindCountLabels = new Map<ComponentKind, HTMLElement>();
   let projection = project(dataset, { search: "", filters, focus: "", depth: 1, direction: "both" });
 
@@ -464,14 +466,26 @@ export function mountExplorer(
     get("layout-field").hidden = architecture;
     get("architecture-empty").hidden = !architecture || projection.graph.components.length > 0;
     const summary = summarize(projection.graph);
-    renderStats(get("summary"), [
-      [summary.components, "composants"],
-      [summary.flows, "flux"],
-      [summary.synchronous, "synchrones", "sync"],
-      [summary.asynchronous, "asynchrones", "async"],
-      [summary.unknown, "non renseignés/autres", "other"],
-    ]);
     const distribution = get("exchange-distribution");
+    if (architecture) {
+      const layers = new Set(
+        projection.graph.components.map((node) => architectureTier(classifyComponent(node, types.get(node.id)))),
+      );
+      renderStats(get("summary"), [
+        [summary.components, summary.components === 1 ? "composant" : "composants"],
+        [summary.flows, "flux"],
+        [layers.size, layers.size === 1 ? "couche" : "couches"],
+      ]);
+    } else {
+      renderStats(get("summary"), [
+        [summary.components, "composants"],
+        [summary.flows, "flux"],
+        [summary.synchronous, "synchrones", "sync"],
+        [summary.asynchronous, "asynchrones", "async"],
+        [summary.unknown, "non renseignés/autres", "other"],
+      ]);
+    }
+    distribution.hidden = architecture;
     const counts = [summary.synchronous, summary.asynchronous, summary.unknown];
     const percent = (count: number) => (summary.flows ? Math.round((count / summary.flows) * 100) : 0);
     for (const [index, segment] of Array.from(distribution.querySelectorAll("span")).entries()) {
@@ -556,12 +570,19 @@ export function mountExplorer(
 
   function switchView(next: View) {
     view = next;
+    workspace.dataset.explorerView = next;
+    setPanel(
+      searchPanel,
+      "toggle-filters",
+      next === "architecture" ? architectureFiltersVisible : standardFiltersVisible,
+    );
     matrixPair = null;
     selection = null;
     showSelection(null);
     for (const button of doc.querySelectorAll<HTMLButtonElement>("[data-view]")) {
       button.setAttribute("aria-pressed", String(button.dataset.view === next));
-      if (button.dataset.view === next) get("view-title").textContent = button.textContent;
+      if (button.dataset.view === next)
+        get("view-title").textContent = next === "architecture" ? "Carte des flux" : button.textContent;
     }
     color.value = next === "middleware" ? "middleware" : next === "security" ? "security" : "exchange";
     if (next === "architecture") void renderWithLayoutFeedback(renderView);
@@ -775,7 +796,12 @@ export function mountExplorer(
     render();
   };
   get("toggle-inspector").onclick = () => setPanel(inspector, "toggle-inspector", Boolean(inspector.hidden));
-  get("toggle-filters").onclick = () => setPanel(searchPanel, "toggle-filters", Boolean(searchPanel.hidden));
+  get("toggle-filters").onclick = () => {
+    const visible = Boolean(searchPanel.hidden);
+    if (view === "architecture") architectureFiltersVisible = visible;
+    else standardFiltersVisible = visible;
+    setPanel(searchPanel, "toggle-filters", visible);
+  };
   for (const [id, key] of [
     ["filter-width", "filterWidth"],
     ["inspector-width", "inspectorWidth"],

@@ -124,6 +124,7 @@ export function mountSsaExplorer(
   container: HTMLElement,
   renderer: GraphRenderer,
   onModeChange?: (mode: Mode) => void,
+  overview?: HTMLElement,
 ): {
   setDataset(dataset: SsaDataset | null): void;
   setMode(mode: Mode): void;
@@ -226,7 +227,8 @@ export function mountSsaExplorer(
   grid.className = "ssa-workspace";
   grid.append(visuals, colorLegend, inspector);
   container.classList.add("ssa-explorer");
-  container.replaceChildren(count, tabs, toolbar, filterHint, impactControls, help, grid);
+  if (overview) overview.replaceChildren(count);
+  container.replaceChildren(...(overview ? [] : [count]), tabs, toolbar, filterHint, impactControls, help, grid);
 
   let dataset: SsaDataset | null = null;
   let systems = new Map<string, SsaSystem>();

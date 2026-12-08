@@ -43,6 +43,8 @@ Ouvrir [Component Flow Explorer](https://sims07.github.io/component-flow-explore
 
 La **version** affichée correspond à la page réellement chargée, y compris hors connexion. **Version → Rechercher une mise à jour** ne modifie aucun import ; lorsqu’une nouvelle version est prête, **Installer la mise à jour** l’active puis recharge uniquement cette fenêtre. L’installation est différée si un import ou une écriture locale est en cours.
 
+Le design Carnet d’architecture affiche le périmètre et les compteurs centrés au-dessus des onglets. Dans Architecture, l’inspecteur et la légende filtrante sont à côté de la carte sur ordinateur.
+
 Dans **Architecture**, la légende donne le nombre de composants uniques par type dans le jeu technique chargé. Les compteurs ne diminuent pas lorsqu’un filtre masque des composants. Décoche **AM Gateway** pour masquer les gateways d’authentification et leurs liaisons directes dans cette vue, sans modifier les données.
 
 ## Échanges applicatifs et patrimoines
