@@ -11,6 +11,7 @@ test("architecture layout announces loading before calculating a large synthetic
     row[10] = "S";
     return row.join(";");
   });
+  await expect(page.locator("#file")).toBeEnabled();
   await page.locator("#file").setInputFiles({
     name: "carte-fictive.csv",
     mimeType: "text/csv",

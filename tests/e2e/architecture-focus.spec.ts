@@ -16,6 +16,7 @@ test("clicking an architecture node highlights its distant caller but not its ou
     row[5] = target!;
     return row.join(";");
   });
+  await expect(page.locator("#file")).toBeEnabled();
   await page.locator("#file").setInputFiles({
     name: "appels-fictifs.csv",
     mimeType: "text/csv",
@@ -93,6 +94,7 @@ test("the Architecture tab filters components and incident links without changin
     row[5] = destination!;
     return row.join(";");
   });
+  await expect(page.locator("#file")).toBeEnabled();
   await page.locator("#file").setInputFiles({
     name: "architecture-types-fictifs.csv",
     mimeType: "text/csv",
@@ -134,6 +136,7 @@ test("Architecture detects and filters caller and callee actors independently", 
     "Demande;Gestionnaire;agent01;Portail - Front;front01",
     "Retour;Portail - Front;front01;Ext_SI-Partenaire;ext01",
   ].join("\n");
+  await expect(page.locator("#file")).toBeEnabled();
   await page.locator("#file").setInputFiles({
     name: "acteurs-fictifs.csv",
     mimeType: "text/csv",
@@ -214,6 +217,7 @@ test("Architecture can hide a Gravity AM Gateway and only its incident flows", a
     "Autorise;Gravity AM Gateway;Commandes - API",
     "Enregistre;Commandes - API;Historique - BDD",
   ].join("\n");
+  await expect(page.locator("#file")).toBeEnabled();
   await page.locator("#file").setInputFiles({
     name: "passerelle-fictive.csv",
     mimeType: "text/csv",

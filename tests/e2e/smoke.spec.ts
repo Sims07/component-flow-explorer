@@ -20,6 +20,7 @@ test("local import, filters, inspection and exports without external requests", 
   values[3] = "Source";
   values[5] = "Cible";
   values[10] = "S";
+  await expect(page.locator("#file")).toBeEnabled();
   await page.locator("#file").setInputFiles({
     name: "fictif.csv",
     mimeType: "text/csv",
@@ -38,6 +39,7 @@ test("local import, filters, inspection and exports without external requests", 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exporter CSV filtré" }).click();
   expect((await download).suggestedFilename()).toBe("flux-filtres.csv");
+  await expect(page.locator("#file")).toBeEnabled();
   await page.locator("#file").setInputFiles({
     name: "fictif.xlsx",
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -45,6 +47,7 @@ test("local import, filters, inspection and exports without external requests", 
   });
   await expect(page.locator("#status")).toContainText("Echanges");
   await expect(page.locator("#summary")).toContainText("1 flux");
+  await expect(page.locator("#file")).toBeEnabled();
   await page.locator("#file").setInputFiles({ name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from("invalid") });
   const sources = page.locator("#sources-trigger");
   await expect(sources.getByText("!", { exact: true })).toBeVisible();
@@ -66,6 +69,7 @@ test("large XLSX imports under the sealed CSP with a visible loading state", asy
   expect(policy).toContain("connect-src 'none'");
   const workbook = workbookBytes(1500);
   expect(workbook.byteLength).toBeGreaterThan(320_000);
+  await expect(page.locator("#file")).toBeEnabled();
   await page.locator("#file").setInputFiles({
     name: "large-fictif.xlsx",
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -90,6 +94,7 @@ test("large synthetic import opens grouped view and keeps DSM bounded", async ({
     return row.join(";");
   });
   const start = Date.now();
+  await expect(page.locator("#file")).toBeEnabled();
   await page.locator("#file").setInputFiles({
     name: "stress-fictif.csv",
     mimeType: "text/csv",
@@ -256,6 +261,7 @@ test("architecture mode recognizes component kinds and keeps imported topic dire
     row[10] = name === "Consulte" ? "S" : "A";
     return row.join(";");
   });
+  await expect(page.locator("#file")).toBeEnabled();
   await page.locator("#file").setInputFiles({
     name: "architecture-fictive.csv",
     mimeType: "text/csv",
