@@ -72,6 +72,8 @@ export function mountSsaSource(
       stored = true;
       onDataset(previous.dataset, false);
       onSource?.(previous.label);
+      if (previous.dataset.warnings.length)
+        console.log("[SSA] Avertissements de l’import restauré :", previous.dataset.warnings.length);
       controls.notice.hidden = true;
     } catch {
       if (ticket !== operation) return;
@@ -100,6 +102,8 @@ export function mountSsaSource(
       if (ticket !== operation) return;
       onDataset(result.dataset, true);
       onSource?.(result.label);
+      // The importer supplies aggregate validation messages, never cell values.
+      if (result.dataset.warnings.length) console.log("[SSA] Avertissements d’import :", ...result.dataset.warnings);
       report("Mémorisation locale…");
       enqueue(async () => {
         await store.save(result);
