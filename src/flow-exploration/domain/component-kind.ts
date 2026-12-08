@@ -1,13 +1,24 @@
 import type { Endpoint } from "./model";
 
 export type ComponentKind =
-  "actor" | "external-actor" | "front" | "bff" | "service" | "batch" | "eip" | "topic" | "database" | "generic";
+  | "actor"
+  | "external-actor"
+  | "front"
+  | "bff"
+  | "am-gateway"
+  | "service"
+  | "batch"
+  | "eip"
+  | "topic"
+  | "database"
+  | "generic";
 
 export const componentKinds = {
   Acteur: "actor",
   "Acteur externe": "external-actor",
   "Front / interface": "front",
   "Backend for Frontend (BFF)": "bff",
+  "AM Gateway": "am-gateway",
   "API / service": "service",
   EIP: "eip",
   Topic: "topic",
@@ -26,6 +37,7 @@ export const kindLabels: Record<ComponentKind, string> = {
   "external-actor": "Acteur externe",
   front: "Front / interface",
   bff: "Backend for Frontend (BFF)",
+  "am-gateway": "AM Gateway",
   service: "API / service",
   batch: "Batch / traitement",
   eip: "EIP",
@@ -66,6 +78,7 @@ export function classifyComponent(endpoint: Endpoint, override?: ComponentOverri
   if (override) return componentKinds[override];
   const name = endpoint.name.trim();
   if ([name, endpoint.technicalName.trim()].some((value) => /^ext_si/i.test(value))) return "external-actor";
+  if ([name, endpoint.technicalName].some((value) => /\bam\s+gateway\b/i.test(value))) return "am-gateway";
   // This is a convention of the readable Appelant/Appelé columns, not a rule for technical IDs.
   if (name && !/[-\p{Dash_Punctuation}]/u.test(name)) return "actor";
   const technical = detect(endpoint.technicalName);

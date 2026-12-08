@@ -25,6 +25,11 @@
   gap: var(--ds-gap);
   min-width: 0;
 }
+.ssa-visuals {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+}
 .ssa-view {
   display: block;
   overflow: auto;
@@ -51,6 +56,8 @@
   position: relative;
 }
 .ssa-graph {
+  position: relative;
+  overflow: hidden;
   min-height: 24rem;
   height: min(65vh, 48rem);
   border-block: 1px solid var(--ds-border);

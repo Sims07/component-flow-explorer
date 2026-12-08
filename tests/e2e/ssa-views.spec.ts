@@ -53,7 +53,7 @@ test("explores one imported SSA graph at two resolutions without mixing the view
   await inspector.getByText("2 sous-système(s) applicatif(s)", { exact: true }).click();
   await inspector.getByRole("button", { name: "Voir le SSA 001", exact: true }).click();
   await expect(ssa).toHaveAttribute("aria-pressed", "true");
-  await expect(macro.getByLabel("Sous-système de référence")).toHaveValue("technical:001");
+  await expect(macro.getByLabel("Sous-système de référence")).toHaveValue("name:Registre");
   await macro.getByLabel("Profondeur").selectOption("all");
   await expect(macro.getByRole("status")).toContainText("2 sous-système(s) applicatif(s)");
   await expect(inspector.getByRole("heading", { name: "Registre (001)", exact: true })).toBeVisible();

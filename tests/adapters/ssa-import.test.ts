@@ -61,42 +61,54 @@ const bytes = (text: string) => new TextEncoder().encode(text).buffer;
 const basic = [SSA_HEADERS, ["Flux", "Actif", "Source", "0001", "", "", "Cible", "0012", "", ""]];
 
 describe("SSA schema and identity", () => {
-  it("uses only exact textual codes, preserving directed parallel and reflexive exchanges and their states", () => {
+  it("uses names even with conflicting codes while preserving each exchange and its state", () => {
     const { graph, systems, states, warnings } = dataset();
     expect(graph.flows.map(({ source, target }) => [source, target])).toEqual([
-      ["technical:001", "technical:002"],
-      ["technical:001", "technical:002"],
-      ["technical:002", "technical:001"],
-      ["technical:002", "technical:002"],
+      ["name:Annuaire", "name:Annuaire"],
+      ["name:Nom divergent", "name:Annuaire"],
+      ["name:Annuaire", "name:Annuaire"],
+      ["name:Annuaire", "name:Annuaire"],
+      ["name:Annuaire", "name:Système sans code"],
+      ["name:Annuaire", "name:Annuaire"],
     ]);
     expect(graph.flows.every((flow) => flow.exchange === "unknown")).toBe(true);
     expect(states.get("ssa-flow-4")).toBe("Historique");
     expect(systems).toEqual([
-      { id: "technical:001", code: "001", name: "", patrimoine: "Identité", projectUrl: "https://example.test/ssa" },
-      { id: "technical:002", code: "002", name: "Annuaire", patrimoine: "", projectUrl: "" },
+      { id: "name:Annuaire", code: "", name: "Annuaire", patrimoine: "", projectUrl: "https://example.test/ssa" },
+      {
+        id: "name:Nom divergent",
+        code: "001",
+        name: "Nom divergent",
+        patrimoine: "Identité",
+        projectUrl: "https://example.test/ssa",
+      },
+      { id: "name:Système sans code", code: "", name: "Système sans code", patrimoine: "", projectUrl: "" },
     ]);
-    expect(graph.components[0]?.name).toBe("001");
-    expect(warnings.join(" ")).toMatch(/code SSA absent.*Excel non textuel.*URL de projet.*2 champs contradictoires/);
+    expect(warnings.join(" ")).toMatch(/URL de projet.*2 champs contradictoires/);
   });
 
-  it("does not merge by label, casing, or numeric interpretation of a leading zero", () => {
-    const graph = importSsaMatrix(
+  it("uses the exact trimmed names without requiring code columns, stripping prefixes or folding case", () => {
+    const { graph, warnings } = importSsaMatrix(
       [
-        ["Émetteur", "Code SSA Émetteur", "Récepteur", "Code SSA Récepteur"],
-        ["Même libellé", " 01b ", "Même libellé", "01B"],
-        ["Même libellé", "1b", "Même libellé", "01b"],
+        ["Émetteur", "Récepteur"],
+        [" SSA Préfixe ", "SSA Annuaire"],
+        ["SSA Annuaire", "SSA préfixe"],
+        ["", "SSA Annuaire"],
+        [999, "SSA Annuaire"],
       ],
       normalizeSsaUrl,
-    ).graph;
-    expect(graph.components.map(({ technicalName }) => technicalName)).toEqual(["01b", "01B", "1b"]);
+    );
+    expect(graph.components.map(({ name }) => name)).toEqual(["SSA Préfixe", "SSA Annuaire", "SSA préfixe"]);
+    expect(graph.flows).toHaveLength(2);
+    expect(warnings.join(" ")).toMatch(/nom Émetteur ou Récepteur absent ou non textuel.*2/);
   });
 
   it("rejects malformed, missing and ambiguous header rows without guessing", () => {
     expect(findSsaHeader([["Nom", "Appelant", "Appelé"]])).toBeNull();
-    expect(() => importSsaMatrix([["Émetteur", "Récepteur"]], normalizeSsaUrl)).toThrow(/En-têtes SSA/);
+    expect(() => importSsaMatrix([["Émetteur", "Récepteur"]], normalizeSsaUrl)).toThrow(/Aucun flux SSA/);
     expect(() => findSsaHeader([[...SSA_HEADERS, "Etât"]])).toThrow(/même nom/);
     expect(() => findSsaHeader([SSA_HEADERS, [new Date(0), true], SSA_HEADERS])).toThrow(/Plusieurs lignes/);
-    expect(() => importSsaMatrix([SSA_HEADERS, ["", null, "A", 111, "", "", "B", 222]], normalizeSsaUrl)).toThrow(
+    expect(() => importSsaMatrix([SSA_HEADERS, ["", null, "A", 111, "", "", null, 222]], normalizeSsaUrl)).toThrow(
       /Aucun flux SSA/,
     );
   });
@@ -165,6 +177,20 @@ describe("versioned SSA snapshot content", () => {
     expect(restoreSsaSnapshot(snapshot, normalizeSsaUrl)).toEqual(original);
   });
 
+  it("restores a pre-existing snapshot keyed by codes without rewriting its links", () => {
+    const snapshot = {
+      systems: [
+        { id: "technical:01", name: "", code: "01", patrimoine: "", projectUrl: "" },
+        { id: "technical:02", name: "SSA Cible", code: "02", patrimoine: "", projectUrl: "" },
+      ],
+      links: [{ id: "ssa-flow-2", name: "Flux existant", source: "technical:01", target: "technical:02", state: "" }],
+      warnings: [],
+    };
+    const restored = restoreSsaSnapshot(snapshot, normalizeSsaUrl);
+    expect(restored?.graph.components.map(({ name }) => name)).toEqual(["01", "SSA Cible"]);
+    expect(restored && ssaSnapshot(restored)).toEqual(snapshot);
+  });
+
   it("rejects tampered systems, unsafe URLs and invalid endpoints during restore", () => {
     const original = dataset();
     const snapshot = ssaSnapshot(original);
@@ -176,7 +202,7 @@ describe("versioned SSA snapshot content", () => {
       { ...snapshot, links: [null] },
       { ...snapshot, systems: [first, first] },
       { ...snapshot, systems: [{ ...first, projectUrl: "data:text/html,test" }] },
-      { ...snapshot, systems: [{ ...first, code: "" }] },
+      { ...snapshot, systems: [{ ...first, name: "" }] },
       { ...snapshot, systems: [...snapshot.systems, { ...first, id: "technical:unused", code: "unused" }] },
       { ...snapshot, links: [{ ...link, id: "fake" }] },
       { ...snapshot, links: [{ ...link, source: "technical:nonexistent" }] },

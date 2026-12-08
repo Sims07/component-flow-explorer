@@ -71,6 +71,7 @@ const outlines = {
     height: 48,
     path: "M8 5H70Q75 5 80 9L94 18Q97 20 94 22L80 31Q75 35 70 35H8Q4 35 4 31V9Q4 5 8 5Z",
   },
+  "am-gateway": { shape: "pentagon", width: 148, height: 66, path: "M50 1L96 15L79 38H21L4 15Z" },
   batch: { shape: "cut-rectangle", width: 116, height: 48, path: "M14 4H86L96 14V26L86 36H14L4 26V14Z" },
   eip: { shape: "hexagon", width: 124, height: 50, path: "M25 4H75L96 20L75 36H25L4 20Z" },
 } as const;
