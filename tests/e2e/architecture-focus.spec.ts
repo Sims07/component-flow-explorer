@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { categoryColor } from "../../src/flow-exploration/adapters/cytoscape-renderer";
+import { architectureKindFill } from "../../src/flow-exploration/adapters/cytoscape-renderer";
+import type { ComponentKind } from "../../src/flow-exploration/domain/component-kind";
 import { HEADERS } from "../../src/flow-exploration/domain/flow-import";
 
 test("clicking an architecture node highlights its distant caller but not its outgoing flow", async ({ page }) => {
@@ -29,7 +30,7 @@ test("clicking an architecture node highlights its distant caller but not its ou
   await canvas.scrollIntoViewIfNeeded();
   // Read only the opaque body of a rendered type, not anti-aliased edges/text.
   // Distinct fixture types have distinct fill colors; all links are neutral gray.
-  async function findNode(kind: string) {
+  async function findNode(kind: ComponentKind) {
     return canvas.evaluate((surface: HTMLCanvasElement, color) => {
       const expected = color
         .slice(1)
@@ -57,12 +58,12 @@ test("clicking an architecture node highlights its distant caller but not its ou
             x: ((minX + maxX) * surface.clientWidth) / (2 * width),
             y: ((minY + maxY) * surface.clientHeight) / (2 * height),
           };
-    }, categoryColor(kind));
+    }, architectureKindFill(kind));
   }
 
-  await expect.poll(() => findNode("Front / interface")).not.toBeNull();
-  await expect.poll(() => findNode("Topic")).not.toBeNull();
-  const target = await findNode("Base de données");
+  await expect.poll(() => findNode("front")).not.toBeNull();
+  await expect.poll(() => findNode("topic")).not.toBeNull();
+  const target = await findNode("database");
   expect(target).not.toBeNull();
   const bounds = await canvas.boundingBox();
   expect(bounds).not.toBeNull();
@@ -72,10 +73,10 @@ test("clicking an architecture node highlights its distant caller but not its ou
       name: "Commandes_BDD - Module",
     }),
   ).toBeVisible();
-  await expect.poll(() => findNode("Topic")).toBeNull();
-  await expect.poll(() => findNode("Front / interface")).not.toBeNull();
+  await expect.poll(() => findNode("topic")).toBeNull();
+  await expect.poll(() => findNode("front")).not.toBeNull();
   await page.getByLabel("Mode focus").uncheck();
-  await expect.poll(() => findNode("Topic")).not.toBeNull();
+  await expect.poll(() => findNode("topic")).not.toBeNull();
 });
 
 test("the Architecture tab filters components and incident links without changing Cartographie", async ({ page }) => {
@@ -202,7 +203,7 @@ test("Architecture detects and filters caller and callee actors independently", 
   await expect(stats).toContainText("2 composants");
   await expect(stats).toContainText("1 flux");
   await types.getByRole("checkbox", { name: "Acteurs (1)", exact: true }).uncheck();
-  await expect(stats).toContainText("1 composants");
+  await expect(stats).toContainText("1 composant");
   await expect(stats).toContainText("0 flux");
   await external.check();
   await expect(stats).toContainText("2 composants");

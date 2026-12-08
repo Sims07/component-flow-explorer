@@ -1,6 +1,6 @@
 header {
-  background: var(--ds-ink);
-  color: var(--ds-surface);
+  background: var(--ds-bg);
+  color: var(--ds-ink);
   padding: 0.65rem clamp(0.75rem, 1.5vw, 2rem);
   border-bottom: 1px solid var(--ds-border);
 }
@@ -29,6 +29,12 @@ header h1 {
 .app-utilities {
   flex: none;
   display: flex;
+  gap: var(--ds-gap);
+}
+.app-identity {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
   gap: var(--ds-gap);
 }
 .app-heading h1 {
@@ -125,6 +131,28 @@ main {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ds-gap);
 }
+.overview-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ds-gap);
+}
+@media (min-width: 1050px) {
+  .overview-strip {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .overview-strip .summary-panel {
+    justify-self: end;
+    max-inline-size: 100%;
+  }
+}
+.overview-strip .summary-panel {
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.inspector-rail {
+  display: contents;
+}
 .summary-panel {
   display: grid;
   gap: 0.25rem;
@@ -136,7 +164,7 @@ main {
   gap: var(--ds-space);
   min-height: 65vh;
 }
-#workspace:has(#inspector[hidden]) {
+#workspace:not([data-explorer-view="architecture"]):has(#inspector[hidden]) {
   grid-template-columns: minmax(0, 1fr);
 }
 #workspace:fullscreen {
@@ -145,6 +173,7 @@ main {
   overflow: auto;
 }
 #workspace:fullscreen #graph {
+  position: relative;
   height: calc(100vh - 10rem);
   max-height: none;
 }
@@ -226,6 +255,7 @@ main {
 }
 
 #graph {
+  position: relative;
   height: min(72vh, 880px);
   min-height: 400px;
   border-block: 1px solid var(--ds-border);
@@ -256,13 +286,13 @@ main {
   #workspace[data-inspector-width="wide"] {
     --inspector-width: 340px;
   }
-  #workspace:has(#search-panel[hidden]) {
+  #workspace:not([data-explorer-view="architecture"]):has(#search-panel[hidden]) {
     grid-template-columns: minmax(0, 1fr) var(--inspector-width);
   }
-  #workspace:has(#inspector[hidden]) {
+  #workspace:not([data-explorer-view="architecture"]):has(#inspector[hidden]) {
     grid-template-columns: var(--filter-width) minmax(0, 1fr);
   }
-  #workspace:has(#search-panel[hidden]):has(#inspector[hidden]) {
+  #workspace:not([data-explorer-view="architecture"]):has(#search-panel[hidden]):has(#inspector[hidden]) {
     grid-template-columns: minmax(0, 1fr);
   }
   .search-panel {
@@ -314,16 +344,43 @@ main {
   margin: 0;
 }
 
+#workspace[data-explorer-view="architecture"] .inspector-rail {
+  display: grid;
+  gap: var(--ds-gap);
+  min-inline-size: 0;
+}
+#workspace[data-explorer-view="architecture"] #inspector {
+  max-height: min(45vh, 30rem);
+}
+#workspace[data-explorer-view="architecture"] .map-panel {
+  background: var(--ds-map);
+}
 #architecture-filters {
-  border: 0;
   min-inline-size: 0;
   margin: 0;
-  padding: 0 var(--ds-space) var(--ds-gap);
 }
 #architecture-filters legend {
   margin-bottom: var(--ds-gap);
   color: var(--ds-ink);
   font-weight: 600;
+}
+#architecture-types {
+  display: grid;
+  gap: 0;
+}
+#architecture-types .ds-check {
+  white-space: normal;
+}
+#inspector h3 {
+  font: 1.35rem / 1.25 var(--ds-serif);
+}
+@media (min-width: 821px) {
+  #workspace[data-explorer-view="architecture"] {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, var(--inspector-width, 24%));
+  }
+  #workspace[data-explorer-view="architecture"] .search-panel {
+    grid-column: 1 / -1;
+  }
 }
 #architecture-empty {
   padding: 0 var(--ds-space);
@@ -379,4 +436,35 @@ main {
 }
 #app-update-status[role="alert"] {
   color: var(--ds-error);
+}
+
+#workspace[data-explorer-view="architecture"] #graph {
+  background: transparent;
+}
+.architecture-lanes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--ds-muted);
+}
+.architecture-lane {
+  position: absolute;
+  inset-inline: 0;
+  border-block-end: 1px solid var(--ds-border);
+  display: flex;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.architecture-lane span {
+  display: block;
+  inline-size: 9.5rem;
+  padding-inline: var(--ds-space);
+  overflow: hidden;
+}
+@media (max-width: 700px) {
+  .architecture-lane span {
+    display: none;
+  }
 }

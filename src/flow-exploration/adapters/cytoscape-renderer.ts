@@ -2,9 +2,8 @@ import cytoscape from "cytoscape";
 import type { Core, ElementDefinition } from "cytoscape";
 import type { GraphRenderer, GraphScene, Selection } from "../ports/graph-renderer";
 import { attachOverview } from "./graph-overview";
-import { architecturePositions } from "./architecture-layout";
+import { architectureLayout } from "./architecture-layout";
 import { componentShapeStyles, componentSymbol } from "./component-shapes";
-import { kindLabels } from "../domain/component-kind";
 import type { ComponentKind } from "../domain/component-kind";
 
 const COLORS = ["#2563a6", "#a46a23", "#517f63", "#7655a8", "#a84251", "#527984"];
@@ -18,8 +17,27 @@ export function categoryColor(category: string): string {
   return COLORS[hash % COLORS.length]!;
 }
 
+// Graph/legend categories are visual data, kept separate from UI theme tokens.
+const architecturePalette: Record<ComponentKind, readonly [fill: string, ink: string]> = {
+  actor: ["#f4e9dc", "#80512f"],
+  "external-actor": ["#f1e7f2", "#713f70"],
+  front: ["#e6ecf1", "#345974"],
+  bff: ["#e7ecd9", "#536231"],
+  "am-gateway": ["#f2e5df", "#864c36"],
+  service: ["#e0eee4", "#28614a"],
+  batch: ["#e9edf7", "#3d5483"],
+  eip: ["#f5e8cb", "#795516"],
+  topic: ["#f2e7ed", "#78415c"],
+  database: ["#e5e9e3", "#4e6357"],
+  generic: ["#eeeae1", "#5d574b"],
+};
+
 export function architectureKindColor(kind: ComponentKind): string {
-  return categoryColor(kind === "generic" ? "Non renseigné" : kindLabels[kind]);
+  return architecturePalette[kind][1];
+}
+
+export function architectureKindFill(kind: ComponentKind): string {
+  return architecturePalette[kind][0];
 }
 
 const actorSymbol = componentSymbol("actor", architectureKindColor("actor"));
@@ -59,6 +77,9 @@ export function synchronize(core: Core, scene: GraphScene): boolean {
           node.color ??
           (scene.layout === "architecture" && node.kind ? architectureKindColor(node.kind) : categoryColor(node.type)),
         kind: node.kind ?? "generic",
+        architecture: scene.layout === "architecture" ? 1 : 0,
+        paper: architectureKindFill(node.kind ?? "generic"),
+        ink: architectureKindColor(node.kind ?? "generic"),
         symbol: node.kind === "actor" ? actorSymbol : "",
       },
     });
@@ -149,11 +170,50 @@ export function createCytoscapeRenderer(
         },
       },
       ...componentShapeStyles,
+      {
+        selector: "node[architecture = 1]",
+        style: {
+          "background-color": "data(paper)",
+          "border-color": "data(ink)",
+          "border-width": 1.5,
+          color: "data(ink)",
+          "font-size": 15,
+          "font-weight": 600,
+        },
+      },
+      { selector: 'node[architecture = 1][kind = "actor"]', style: { "border-width": 0, color: "#172c28" } },
+      {
+        selector:
+          'node[architecture = 1][kind = "front"], node[architecture = 1][kind = "service"], node[architecture = 1][kind = "generic"]',
+        style: { width: 136, height: 42, "text-max-width": "122px" },
+      },
       { selector: 'edge[line = "dashed"]', style: { "line-style": "dashed" } },
       { selector: ".dimmed", style: { opacity: 0.12 } },
       { selector: ":selected", style: { "overlay-color": "#24476c", "overlay-opacity": 0.2, "overlay-padding": 5 } },
     ],
   });
+  const laneOverlay = container.ownerDocument.createElement("div");
+  laneOverlay.className = "architecture-lanes";
+  laneOverlay.setAttribute("aria-hidden", "true");
+  laneOverlay.hidden = true;
+  if (!macro) {
+    // Prepend so full-width lane lines run behind Cytoscape's hit-test canvases.
+    container.prepend(laneOverlay);
+  }
+  let lanes: ReturnType<typeof architectureLayout>["lanes"] = [];
+  function drawLanes() {
+    if (laneOverlay.hidden) return;
+    const { y } = core.pan();
+    const zoom = core.zoom();
+    for (const [index, row] of Array.from(laneOverlay.children).entries()) {
+      if (!(row instanceof HTMLElement)) continue;
+      const lane = lanes[index];
+      if (!lane) continue;
+      row.style.top = y + lane.top * zoom + "px";
+      row.style.height = (lane.bottom - lane.top) * zoom + "px";
+    }
+  }
+  core.on("viewport", drawLanes);
   const refreshOverview = attachOverview(core, overview);
   const zoomAt = (factor: number, position: { x: number; y: number }) => {
     const level = Math.min(4, Math.max(0.03, core.zoom() * factor));
@@ -182,7 +242,8 @@ export function createCytoscapeRenderer(
   const fitArchitecture = () => {
     const bounds = core.elements().boundingBox();
     if (!core.nodes().length || !core.width() || !core.height()) return;
-    const availableWidth = core.width();
+    const gutter = core.width() > 700 ? 135 : 0;
+    const availableWidth = core.width() - gutter;
     const mapBounds = overview.getBoundingClientRect();
     const visibleHeight =
       mapBounds.height > 0
@@ -201,7 +262,7 @@ export function createCytoscapeRenderer(
     core.viewport({
       zoom,
       pan: {
-        x: availableWidth / 2 - (bounds.x1 + bounds.w / 2) * zoom,
+        x: gutter + availableWidth / 2 - (bounds.x1 + bounds.w / 2) * zoom,
         y: availableHeight / 2 - (bounds.y1 + bounds.h / 2) * zoom,
       },
     });
@@ -221,14 +282,26 @@ export function createCytoscapeRenderer(
     update(scene) {
       core.resize();
       const added = synchronize(core, scene);
+      laneOverlay.hidden = macro || scene.layout !== "architecture" || !scene.nodes.length;
       if (scene.layout === "architecture") {
         const key = JSON.stringify(scene.nodes.map(({ id, kind }) => [id, kind]));
         if (core.nodes().length && (lastLayout !== scene.layout || lastArchitecture !== key)) {
-          const positions = architecturePositions(scene.nodes);
+          const layout = architectureLayout(scene.nodes);
+          lanes = layout.lanes;
+          laneOverlay.replaceChildren(
+            ...lanes.map(({ label }) => {
+              const row = container.ownerDocument.createElement("div");
+              row.className = "architecture-lane";
+              const caption = container.ownerDocument.createElement("span");
+              caption.textContent = label;
+              row.append(caption);
+              return row;
+            }),
+          );
           core
             .layout({
               name: "preset",
-              positions: Object.fromEntries(positions),
+              positions: Object.fromEntries(layout.positions),
               animate: false,
               fit: false,
             })
@@ -248,6 +321,7 @@ export function createCytoscapeRenderer(
           .run();
       }
       lastLayout = scene.layout;
+      drawLanes();
       refreshOverview();
     },
     onSelect(callback) {

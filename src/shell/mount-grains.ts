@@ -8,8 +8,11 @@ export function mountGrains(doc: Document, technicalRenderer: GraphRenderer, cre
   const technical = doc.getElementById("technical-app");
   const macro = doc.getElementById("ssa-app");
   const scope = doc.querySelector<HTMLSelectElement>("#exploration-scope");
-  if (!technical || !macro || !scope) throw new Error("Missing exploration panels.");
-  const panels = { technical, macro };
+  const technicalOverview = doc.getElementById("technical-overview");
+  const macroOverview = doc.getElementById("macro-overview");
+  if (!technical || !macro || !scope || !technicalOverview || !macroOverview)
+    throw new Error("Missing exploration panels.");
+  const panels = { technical, macro, technicalOverview, macroOverview };
   const picker = scope;
   const technicalFile = doc.querySelector<HTMLInputElement>("#file");
   let selected: Grain = "technical";
@@ -20,12 +23,14 @@ export function mountGrains(doc: Document, technicalRenderer: GraphRenderer, cre
     selected = grain;
     panels.technical.hidden = grain !== "technical";
     panels.macro.hidden = grain === "technical";
+    panels.technicalOverview.hidden = grain !== "technical";
+    panels.macroOverview.hidden = grain === "technical";
     picker.value = grain;
     if (grain === "technical") {
       technicalRenderer.resize();
     } else {
       if (!explorer) {
-        explorer = mountSsaExplorer(panels.macro, createMacroRenderer(), choose);
+        explorer = mountSsaExplorer(panels.macro, createMacroRenderer(), choose, panels.macroOverview);
         explorer.setMode(grain);
         explorer.setDataset(dataset);
       } else {

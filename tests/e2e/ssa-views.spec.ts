@@ -35,7 +35,7 @@ test("explores one imported SSA graph at two resolutions without mixing the view
 
   await scope.selectOption("patrimoine");
   await expect(macro.getByLabel("État de l’échange")).toHaveValue("");
-  await expect(macro.locator("#ssa-summary > div")).toHaveText([
+  await expect(page.locator("#ssa-summary > div")).toHaveText([
     "3 patrimoines",
     "3 échanges",
     "1 interne",
@@ -59,7 +59,7 @@ test("explores one imported SSA graph at two resolutions without mixing the view
   await expect(scope).toHaveValue("ssa");
   await expect(macro.getByLabel("Sous-système de référence")).toHaveValue("name:Registre");
   await macro.getByLabel("Profondeur").selectOption("all");
-  await expect(macro.locator("#ssa-summary")).toContainText("2 SSA");
+  await expect(page.locator("#ssa-summary")).toContainText("2 SSA");
   await expect(inspector.getByRole("heading", { name: "Registre (001)", exact: true })).toBeVisible();
 });
 
