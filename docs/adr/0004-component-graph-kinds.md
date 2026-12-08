@@ -1,0 +1,11 @@
+# ADR-0004 — Types visuels et disposition du graphe
+
+- Statut : proposé.
+- Date : 2026-12-08.
+- Liens : [ADR-0003](0003-large-scale-exploration.md).
+
+Les fichiers n'exposent pas de type de composant garanti. La cartographie déduit des types indicatifs des mots (séparateurs ou casse), d'abord dans le nom technique, puis dans le nom affiché. Dans un même nom, la priorité est Topic, BDD, EIP, Front puis API/service. L'utilisateur peut remplacer cette estimation dans l'inspecteur sans modifier les données ni les exports structurés.
+
+L'affichage doit distinguer les types sans dépendre uniquement de la couleur. Cytoscape rend des polygones avec face elliptique locale pour les deux cylindres et un hexagone pour les EIP. Ni extension de rendu ni nouvelle requête. La vue par couches place Front au-dessus des API/services, EIP et autres, puis Topic et BDD. Le placement déterministe utilise des lignes bornées par la racine du nombre de nœuds, indépendamment des arêtes. Il ne prétend pas définir une architecture physique ni un ordre d'exécution. En mode automatique la disposition en couches n'est utilisée que si un type est reconnu ; les groupes agrégés gardent leur disposition propre et les autres modes restent disponibles.
+
+Aucun nouvel échange n'est créé. Les compteurs de l'inspecteur EIP décrivent les flux visibles Topic → EIP et EIP → Topic et ne prétendent pas inférer une intention de publication ou abonnement absente du fichier. Les tests couvrent la détection, les formes, les couches et les directions des échanges ; les fixtures sont fictives et la CSP reste inchangée.

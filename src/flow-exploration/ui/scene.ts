@@ -1,3 +1,5 @@
+import { classifyComponent, kindLabels } from "../domain/component-kind";
+import type { ComponentOverride } from "../domain/component-kind";
 import { COLUMN, getValue } from "../domain/flow-import";
 import { securityCategory } from "../application/query";
 import type { Projection } from "../application/query";
@@ -12,18 +14,28 @@ export function resolveLayout(value: string, nodes: number, edges: number): Grap
 
 export function createScene(
   projection: Projection,
-  types: ReadonlyMap<string, string>,
+  types: ReadonlyMap<string, ComponentOverride>,
   color: ColorMode,
-  layout: GraphScene["layout"],
+  layout: string,
   labels: boolean,
 ): GraphScene {
   const rows = new Map(projection.rows.map((row) => [row.id, row]));
-  return {
-    nodes: projection.graph.components.map((component) => ({
+  const nodes = projection.graph.components.map((component) => {
+    const override = types.get(component.id);
+    const kind = classifyComponent(component, override);
+    return {
       id: component.id,
       label: component.name || component.technicalName,
-      type: types.get(component.id) ?? "Non renseigné",
-    })),
+      type: override ?? (kind === "generic" ? "Non renseigné" : kindLabels[kind]),
+      kind,
+    };
+  });
+  const selectedLayout =
+    layout === "architecture" || (layout === "auto" && nodes.some((node) => node.kind !== "generic"))
+      ? "architecture"
+      : resolveLayout(layout, nodes.length, projection.graph.flows.length);
+  return {
+    nodes,
     edges: projection.graph.flows.map((flow) => {
       const row = rows.get(flow.id);
       let category: string = flow.exchange;
@@ -38,7 +50,7 @@ export function createScene(
         category,
       };
     }),
-    layout,
+    layout: selectedLayout,
     labels,
   };
 }

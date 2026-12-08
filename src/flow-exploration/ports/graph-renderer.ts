@@ -1,7 +1,10 @@
+import type { ComponentKind } from "../domain/component-kind";
+
 export interface RenderNode {
   readonly id: string;
   readonly label: string;
   readonly type: string;
+  readonly kind?: ComponentKind;
 }
 
 export interface RenderEdge {
@@ -17,7 +20,7 @@ export interface RenderEdge {
 export interface GraphScene {
   readonly nodes: readonly RenderNode[];
   readonly edges: readonly RenderEdge[];
-  readonly layout: "cose" | "breadthfirst" | "circle" | "grid";
+  readonly layout: "cose" | "breadthfirst" | "circle" | "grid" | "architecture";
   readonly labels: boolean;
 }
 

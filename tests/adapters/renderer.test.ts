@@ -6,6 +6,8 @@ import {
   synchronize,
   wheelFactor,
 } from "../../src/flow-exploration/adapters/cytoscape-renderer";
+import { architecturePositions } from "../../src/flow-exploration/adapters/architecture-layout";
+import { componentShapeStyles } from "../../src/flow-exploration/adapters/component-shapes";
 import { overviewTransform } from "../../src/flow-exploration/adapters/graph-overview";
 import type { GraphScene } from "../../src/flow-exploration/ports/graph-renderer";
 
@@ -74,4 +76,68 @@ it("fits overview coordinates without changing aspect ratio, including a single 
   const single = overviewTransform({ x1: 5, y1: 10, w: 0, h: 0 }, 180, 100);
   expect(5 * single.scale + single.x).toBeCloseTo(90);
   expect(10 * single.scale + single.y).toBeCloseTo(50);
+});
+
+it("places front nodes above services, EIP and unclassified nodes, with topics and databases below", () => {
+  const sceneNodes = [
+    { id: "front", label: "Front", type: "", kind: "front" },
+    { id: "api", label: "API", type: "", kind: "service" },
+    { id: "eip", label: "EIP", type: "", kind: "eip" },
+    { id: "unknown", label: "Inconnu", type: "" },
+    { id: "topic", label: "Topic", type: "", kind: "topic" },
+    { id: "bdd", label: "BDD", type: "", kind: "database" },
+  ] satisfies GraphScene["nodes"];
+  const positions = architecturePositions(sceneNodes);
+  expect(positions.get("n:front")!.y).toBeLessThan(positions.get("n:api")!.y);
+  expect(positions.get("n:api")!.y).toBe(positions.get("n:eip")!.y);
+  expect(positions.get("n:eip")!.y).toBe(positions.get("n:unknown")!.y);
+  expect(positions.get("n:topic")!.y).toBeGreaterThan(positions.get("n:api")!.y);
+  expect(positions.get("n:topic")!.y).toBe(positions.get("n:bdd")!.y);
+  expect(architecturePositions([...sceneNodes].reverse())).toEqual(positions);
+  const large = Array.from({ length: 2000 }, (_, i) => ({ id: String(i), label: String(i), type: "" }));
+  const coordinates = [...architecturePositions(large).values()].map(({ x, y }) => x + ":" + y);
+  expect(new Set(coordinates).size).toBe(2000);
+});
+
+it("uses two oriented cylinder polygons and a dedicated EIP shape without changing link directions", () => {
+  const core = cytoscape({ headless: true, styleEnabled: true, style: componentShapeStyles });
+  synchronize(core, {
+    nodes: [
+      { id: "in", label: "Topic amont", type: "Topic", kind: "topic" },
+      { id: "router", label: "EIP", type: "EIP", kind: "eip" },
+      { id: "out", label: "Topic aval", type: "Topic", kind: "topic" },
+      { id: "store", label: "BDD", type: "Base de données", kind: "database" },
+    ],
+    edges: [
+      {
+        id: "consume",
+        source: "in",
+        target: "router",
+        label: "Consomme",
+        exchange: "asynchronous",
+        category: "broker",
+      },
+      {
+        id: "publish",
+        source: "router",
+        target: "out",
+        label: "Produit",
+        exchange: "asynchronous",
+        category: "broker",
+      },
+    ],
+    layout: "architecture",
+    labels: true,
+  });
+  const topic = core.getElementById("n:in");
+  const database = core.getElementById("n:store");
+  expect(topic.style("shape")).toBe("polygon");
+  expect(database.style("shape")).toBe("polygon");
+  expect(topic.style("shape-polygon-points")).not.toBe(database.style("shape-polygon-points"));
+  expect(topic.style("background-image")).not.toBe(database.style("background-image"));
+  expect(core.getElementById("n:router").style("shape")).toBe("hexagon");
+  expect(core.getElementById("e:consume").target().id()).toBe("n:router");
+  expect(core.getElementById("e:publish").source().id()).toBe("n:router");
+  expect(core.edges()).toHaveLength(2);
+  core.destroy();
 });

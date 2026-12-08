@@ -48,7 +48,7 @@ it("escapes quotes and formula-like fields for CSV export", () => {
 
 it("keeps every projected edge, supports color modes and labels", () => {
   const projected = project(data, query);
-  const types = new Map([[data.graph.components[0]!.id, "Application"]]);
+  const types = new Map([[data.graph.components[0]!.id, "Application" as const]]);
   for (const mode of ["exchange", "middleware", "security", "protocol", "state"] as const) {
     const scene = createScene(projected, types, mode, "cose", true);
     expect(scene.edges).toHaveLength(projected.rows.length);

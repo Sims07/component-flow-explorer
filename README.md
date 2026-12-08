@@ -25,3 +25,7 @@ La disposition automatique s’adapte à la taille du graphe ; le choix reste li
 ## Livraison
 
 GitHub Pages : [application](https://sims07.github.io/component-flow-explorer/). Le workflow Quality publie `dist/` après tous les contrôles sur `main` (push ou lancement manuel), puis vérifie le commit et l’empreinte SHA-256 du HTML servi. Activation initiale obligatoire : Settings > Pages > Build and deployment > Source > GitHub Actions. Voir [procédure de livraison](docs/DELIVERY.md). Pour usage local, ouvrir ce fichier HTML dans le navigateur. Ne pas publier de fichiers métier. Protection main : exiger PR et check Quality / quality, sans force push ; configuration administrative à vérifier dans Settings > Rules. Le retour arrière s'effectue par PR de revert et redéploiement de l'artefact précédent.
+
+### Cartographie par couches
+
+Les noms techniques, puis les noms affichés, donnent des indices : `Topic` (cylindre horizontal), `BDD` (vertical), `EIP` (hexagone), `Front`/`IHM`/`Portail` et `API`/`Service`. L'inspecteur permet de corriger un type pour la session. La disposition **Par couches** place les fronts en haut, les API/services et EIP au milieu, les topics et bases en bas. **Automatique** utilise ces couches quand un type est reconnu dans un graphe de composants. Les flèches restent celles du fichier : l'inspecteur d'un EIP compte uniquement les flux visibles venant de topics ou allant vers eux.
