@@ -32,6 +32,7 @@
       </div>
       <nav class="ds-views" aria-label="Vues">
         <button data-view="global" aria-pressed="true">Cartographie</button>
+        <button data-view="architecture" aria-pressed="false">Architecture</button>
         <button data-view="groups" aria-pressed="false">Groupes</button>
         <button data-view="dsm" aria-pressed="false">Matrice DSM</button>
         <button data-view="metrics" aria-pressed="false">Cycles et métriques</button>
@@ -117,8 +118,12 @@
               >
             </div>
           </details>
+          <fieldset id="architecture-filters" hidden>
+            <legend>Types affichés</legend>
+            <div class="ds-toolbar" id="architecture-types"></div>
+          </fieldset>
           <div class="ds-toolbar" id="graph-tools">
-            <label class="ds-field"
+            <label class="ds-field" id="layout-field"
               >Disposition<select id="layout">
                 <option value="auto">Automatique</option>
                 <option value="architecture">Par couches (architecture)</option>
@@ -146,6 +151,11 @@
               <button id="fit" type="button">Cadrer</button>
             </div>
             <button id="png" class="ds-quiet" type="button">Exporter PNG</button>
+          </div>
+          <p id="architecture-empty" hidden>Aucun composant ne correspond aux filtres.</p>
+          <div id="graph-layout-feedback" hidden>
+            <p id="graph-layout-status" role="status"></p>
+            <progress id="graph-layout-progress" class="ds-progress" aria-label="Calcul de la carte"></progress>
           </div>
           <div id="graph-frame">
             <div id="graph" aria-label="Graphe des flux"></div>

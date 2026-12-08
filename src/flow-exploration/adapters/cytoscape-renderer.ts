@@ -21,13 +21,19 @@ export function wheelFactor(delta: number, mode: number, precision: boolean, vie
   return Math.exp(-Math.max(-240, Math.min(240, pixels)) * (precision ? 0.0023 : 0.0069));
 }
 
-export function highlightSelection(core: Core, selection: Selection | null): void {
+export function highlightSelection(core: Core, selection: Selection | null, upstream = false): void {
   core.batch(() => {
     core.elements().removeClass("dimmed");
     if (!selection) return;
     const target = core.getElementById((selection.kind === "node" ? "n:" : "e:") + selection.id);
     if (!target.length) return;
-    const related = selection.kind === "node" ? target.closedNeighborhood() : target.union(target.connectedNodes());
+    const related =
+      selection.kind === "flow"
+        ? target.union(target.connectedNodes())
+        : upstream
+          ? // Predecessors follows only incoming edges on this projected graph and visits each element once.
+            target.union(target.predecessors())
+          : target.closedNeighborhood();
     core.elements().difference(related).addClass("dimmed");
   });
 }
@@ -224,8 +230,8 @@ export function createCytoscapeRenderer(container: HTMLElement, overview: HTMLCa
       core.on("zoom", () => callback(core.zoom()));
       callback(core.zoom());
     },
-    highlight(selection) {
-      highlightSelection(core, selection);
+    highlight(selection, traceArchitectureCallers) {
+      highlightSelection(core, selection, traceArchitectureCallers === true && lastLayout === "architecture");
     },
     resize() {
       core.resize();

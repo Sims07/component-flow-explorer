@@ -22,6 +22,8 @@ La navigation des vues utilise un soulignement pour la sélection et défile hor
 
 L’import CSV/XLSX affiche une progression indéterminée et annonce les étapes de lecture, validation et construction de la cartographie. Le navigateur a une occasion de rendre l’état de chargement avant les traitements synchrones ; l’animation peut toutefois s’interrompre pendant un calcul synchrone. L’annulation conserve le jeu précédent et ignore les résultats tardifs. Aucun pourcentage non mesuré n’est affiché.
 
+Un changement de disposition affiche une progression indéterminée au-dessus du graphe, avant le calcul. Un choix suivant remplace un choix encore en attente ; l’export PNG est indisponible jusqu’à la fin du calcul. Les filtres et la sélection restent en place. Le dessin reste synchrone : le texte reste visible, mais l’animation peut marquer une pause pendant le calcul.
+
 Les tableaux triables utilisent des boutons natifs dans les en-têtes, des flèches visibles et `aria-sort` sur la colonne active. Le tri est numérique pour les mesures et alphabétique (français) pour les noms. Une nouvelle activation inverse le sens sans recréer les en-têtes ni déplacer le focus clavier.
 
 La matrice DSM utilise une scorecard à seuils fixes (0 gris, 1 vert, 2–4 jaune, 5–9 orange, 10 et plus rouge). Les nombres de flux exacts restent visibles et une légende explicite distingue intensité des échanges et criticité. Les mêmes seuils s'appliquent aux groupes et composants, indépendamment de la pagination et des filtres. Les en-têtes restent lisibles lors du défilement et la matrice conserve sa pagination.

@@ -125,6 +125,16 @@ main {
   align-items: end;
   padding: 0 var(--ds-space) var(--ds-gap);
 }
+#graph-layout-feedback {
+  padding: 0 var(--ds-space) var(--ds-gap);
+}
+#graph-layout-status {
+  margin: 0;
+}
+#graph-layout-progress {
+  margin: var(--ds-gap) 0 0;
+}
+
 #graph {
   height: min(72vh, 880px);
   min-height: 400px;
@@ -223,4 +233,20 @@ main {
   font-size: 0.85rem;
   padding: var(--ds-gap) var(--ds-space) 0;
   margin: 0;
+}
+
+#architecture-filters {
+  border: 0;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0 var(--ds-space) var(--ds-gap);
+}
+#architecture-filters legend {
+  margin-bottom: var(--ds-gap);
+  color: var(--ds-ink);
+  font-weight: 600;
+}
+#architecture-empty {
+  padding: 0 var(--ds-space);
+  color: var(--ds-muted);
 }

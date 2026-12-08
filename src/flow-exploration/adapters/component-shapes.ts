@@ -46,5 +46,7 @@ function cylinder(horizontal: boolean): StylesheetStyle {
 export const componentShapeStyles: StylesheetStyle[] = [
   cylinder(true),
   cylinder(false),
+  { selector: 'node[kind = "bff"]', style: { shape: "round-tag", width: 124, height: 48 } },
+  { selector: 'node[kind = "batch"]', style: { shape: "cut-rectangle", width: 116, height: 48 } },
   { selector: 'node[kind = "eip"]', style: { shape: "hexagon", width: 124, height: 50 } },
 ];

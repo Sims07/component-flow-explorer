@@ -1,9 +1,10 @@
 import type { Endpoint } from "./model";
 
-export type ComponentKind = "front" | "service" | "eip" | "topic" | "database" | "generic";
+export type ComponentKind = "front" | "bff" | "service" | "batch" | "eip" | "topic" | "database" | "generic";
 
 export const componentKinds = {
   "Front / interface": "front",
+  "Backend for Frontend (BFF)": "bff",
   "API / service": "service",
   EIP: "eip",
   Topic: "topic",
@@ -11,7 +12,7 @@ export const componentKinds = {
   Application: "generic",
   Middleware: "generic",
   "Système externe": "generic",
-  "Batch / traitement": "generic",
+  "Batch / traitement": "batch",
   Autre: "generic",
 } as const satisfies Record<string, ComponentKind>;
 
@@ -19,7 +20,9 @@ export type ComponentOverride = keyof typeof componentKinds;
 
 export const kindLabels: Record<ComponentKind, string> = {
   front: "Front / interface",
+  bff: "Backend for Frontend (BFF)",
   service: "API / service",
+  batch: "Batch / traitement",
   eip: "EIP",
   topic: "Topic",
   database: "Base de données",
@@ -43,6 +46,12 @@ function detect(label: string): ComponentKind {
   if (words.some((word) => word === "topic" || word === "topics")) return "topic";
   if (words.includes("bdd") || words.includes("database") || /\bbases? de donnees\b/.test(all)) return "database";
   if (words.includes("eip") || /\benterprise integration patterns?\b/.test(all)) return "eip";
+  if (words.includes("bff") || /\bback ?end for front ?end\b/.test(all)) return "bff";
+  if (
+    words.some((word) => ["batch", "batchs", "batches"].includes(word)) ||
+    /(?:^|[^a-z0-9])batch(?:s|es)?(?=$|[^a-z0-9])/i.test(label)
+  )
+    return "batch";
   if (words.some((word) => ["front", "frontend", "ihm", "ui", "portail"].includes(word))) return "front";
   if (words.some((word) => ["api", "service", "services", "microservice"].includes(word))) return "service";
   return "generic";
@@ -51,5 +60,14 @@ function detect(label: string): ComponentKind {
 export function classifyComponent(endpoint: Endpoint, override?: ComponentOverride): ComponentKind {
   if (override) return componentKinds[override];
   const technical = detect(endpoint.technicalName);
-  return technical === "generic" ? detect(endpoint.name) : technical;
+  if (
+    technical === "topic" ||
+    technical === "database" ||
+    technical === "eip" ||
+    technical === "bff" ||
+    technical === "batch"
+  )
+    return technical;
+  const displayed = detect(endpoint.name);
+  return displayed === "bff" || displayed === "batch" || technical === "generic" ? displayed : technical;
 }

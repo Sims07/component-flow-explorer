@@ -238,7 +238,8 @@ test("architecture mode recognizes component kinds and keeps imported topic dire
     });
   });
   const diagram = [
-    ["Consulte", "FrontPortail", "CommandesApi"],
+    ["Consulte", "FrontPortail", "CommandesBFF"],
+    ["Interroge", "CommandesBFF", "CommandesApi"],
     ["Initie", "CommandesApi", "OrdersTopic"],
     ["Consomme", "OrdersTopic", "EIP_Routeur"],
     ["Produit", "EIP_Routeur", "ValidatedTopic"],
@@ -257,14 +258,21 @@ test("architecture mode recognizes component kinds and keeps imported topic dire
     mimeType: "text/csv",
     buffer: Buffer.from([HEADERS.join(";"), ...rows].join("\n")),
   });
-  await expect(page.locator("#summary")).toContainText("6 composants");
+  await expect(page.locator("#summary")).toContainText("7 composants");
   await expect(page.locator("#legend")).toContainText("Topic : cylindre horizontal");
   await expect(page.locator("#legend")).toContainText("BDD : cylindre vertical");
   await expect(page.locator("#legend")).toContainText("EIP : hexagone");
+  await expect(page.locator("#legend")).toContainText("fronts → BFF → API/services");
   await page.getByLabel("Disposition").selectOption("architecture");
   await page.getByRole("button", { name: "Cycles et métriques" }).click();
-  await page.getByRole("button", { name: "EIP_Routeur", exact: true }).click();
   const inspector = page.getByRole("complementary", { name: "Inspecteur" });
+  await page.getByRole("button", { name: "CommandesBFF", exact: true }).click();
+  await expect(inspector.getByRole("heading", { name: "CommandesBFF" })).toBeVisible();
+  await expect(inspector.locator("dt", { hasText: "Type de composant" }).locator("+ dd")).toHaveText(
+    "Backend for Frontend (BFF)",
+  );
+  await page.getByRole("button", { name: "Cycles et métriques" }).click();
+  await page.getByRole("button", { name: "EIP_Routeur", exact: true }).click();
   await expect(inspector.getByRole("heading", { name: "EIP_Routeur" })).toBeVisible();
   await expect(inspector.locator("dt", { hasText: "Flux consommés depuis un topic" }).locator("+ dd")).toHaveText("1");
   await expect(inspector.locator("dt", { hasText: "Flux produits vers un topic" }).locator("+ dd")).toHaveText("1");
