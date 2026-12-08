@@ -148,7 +148,13 @@ it("uses two oriented cylinder polygons and a dedicated EIP shape without changi
   expect(database.style("shape")).toBe("polygon");
   expect(topic.style("shape-polygon-points")).not.toBe(database.style("shape-polygon-points"));
   expect(topic.style("background-image")).not.toBe(database.style("background-image"));
-  expect(core.getElementById("n:actor").style("shape")).toBe("ellipse");
+  const actor = core.getElementById("n:actor");
+  const actorIcon = componentSymbol("actor", architectureKindColor("actor"));
+  expect(actor.data("symbol")).toBe(actorIcon);
+  expect(actor.style("background-opacity")).toBe("0");
+  expect(actor.style("text-valign")).toBe("bottom");
+  expect(decodeURIComponent(actorIcon)).toContain("<circle");
+  expect(decodeURIComponent(actorIcon)).toContain("<path");
   expect(core.getElementById("n:external").style("shape")).toBe("round-diamond");
   expect(core.getElementById("n:bff").style("shape")).toBe("round-tag");
   expect(core.getElementById("n:batch").style("shape")).toBe("cut-rectangle");

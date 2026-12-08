@@ -34,7 +34,7 @@ const FILTERS = [
 const FLOW_LEGEND = "Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.";
 const LAYER_LEGEND = "Par couches : acteurs → fronts → BFF → API/services, EIP et batchs → topics et bases.";
 const COMPONENT_LEGEND =
-  "Acteur : ovale · Acteur externe : losange · Topic : cylindre horizontal · BDD : cylindre vertical · EIP : hexagone · BFF : étiquette à pointe · Batch : rectangle à coins coupés. " +
+  "Acteur : silhouette UML · Acteur externe : losange · Topic : cylindre horizontal · BDD : cylindre vertical · EIP : hexagone · BFF : étiquette à pointe · Batch : rectangle à coins coupés. " +
   LAYER_LEGEND;
 const ARCHITECTURE_TYPES = [
   ["actor", "Acteurs"],

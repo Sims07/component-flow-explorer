@@ -153,6 +153,47 @@ test("Architecture detects and filters caller and callee actors independently", 
       ),
     )
     .toBe(true);
+  const legendActor = types.getByText("Acteurs", { exact: true }).locator("img");
+  const actorIcon = await legendActor.getAttribute("src");
+  expect(decodeURIComponent(actorIcon ?? "")).toMatch(/<circle[^>]*>.*<path/);
+
+  // The graph uses the same colored silhouette: both the head and separated feet are rendered.
+  const canvas = page.locator('#graph canvas[data-id$="-node"]');
+  const cssColor = /fill="(#[0-9a-f]{6})"/i.exec(decodeURIComponent(actorIcon ?? ""))?.[1];
+  expect(cssColor).toBeDefined();
+  await expect
+    .poll(() =>
+      canvas.evaluate((surface: HTMLCanvasElement, hex) => {
+        const channels = hex!
+          .slice(1)
+          .match(/../g)!
+          .map((channel) => Number.parseInt(channel, 16));
+        const { width, height } = surface;
+        const rgba = surface.getContext("2d")!.getImageData(0, 0, width, height).data;
+        let minY = height;
+        let maxY = -1;
+        for (let i = 0; i < rgba.length; i += 4) {
+          if (rgba[i + 3]! < 240 || channels.some((channel, index) => Math.abs(rgba[i + index]! - channel) > 2))
+            continue;
+          const y = Math.floor(i / 4 / width);
+          minY = Math.min(minY, y);
+          maxY = Math.max(maxY, y);
+        }
+        if (maxY <= minY) return false;
+        const y = Math.floor(minY + (maxY - minY) * 0.85);
+        let groups = 0;
+        let wasMatch = false;
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4;
+          const match =
+            rgba[i + 3]! >= 240 && channels.every((channel, index) => Math.abs(rgba[i + index]! - channel) <= 2);
+          if (match && !wasMatch) groups++;
+          wasMatch = match;
+        }
+        return groups >= 2;
+      }, cssColor),
+    )
+    .toBe(true);
   await external.uncheck();
   await expect(stats).toContainText("2 composants");
   await expect(stats).toContainText("1 flux");

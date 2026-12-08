@@ -59,7 +59,6 @@ function cylinder(horizontal: boolean): StylesheetStyle {
 }
 
 const outlines = {
-  actor: { shape: "ellipse", width: 122, height: 54, path: "M4 20a46 16 0 1 0 92 0a46 16 0 1 0-92 0" },
   "external-actor": {
     shape: "round-diamond",
     width: 142,
@@ -79,6 +78,23 @@ const outlines = {
 export const componentShapeStyles: StylesheetStyle[] = [
   cylinder(true),
   cylinder(false),
+  {
+    selector: 'node[kind = "actor"]',
+    style: {
+      shape: "rectangle",
+      width: 52,
+      height: 57,
+      "background-opacity": 0,
+      "background-image": "data(symbol)",
+      "background-fit": "contain",
+      "background-width": "100%",
+      "background-height": "100%",
+      color: "#24384c",
+      "text-valign": "bottom",
+      "text-margin-y": 3,
+      "text-max-width": "110px",
+    },
+  },
   ...Object.entries(outlines).map(([kind, { shape, width, height }]) => ({
     selector: 'node[kind = "' + kind + '"]',
     style: { shape, width, height },
@@ -86,6 +102,17 @@ export const componentShapeStyles: StylesheetStyle[] = [
 ];
 
 export function componentSymbol(kind: ComponentKind, fill: string): string {
+  if (kind === "actor") {
+    return svgUrl(
+      100,
+      '<circle cx="50" cy="17" r="13" fill="' +
+        fill +
+        '"/>' +
+        '<path d="M50 34v27m-25-14h50M50 61 29 92m21-31 21 31" fill="none" stroke="' +
+        fill +
+        '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>',
+    );
+  }
   if (kind === "topic" || kind === "database") {
     const horizontal = kind === "topic";
     const coordinates = cylinderPolygon(horizontal)

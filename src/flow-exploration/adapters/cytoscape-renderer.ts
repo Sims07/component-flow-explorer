@@ -22,6 +22,8 @@ export function architectureKindColor(kind: ComponentKind): string {
   return categoryColor(kind === "generic" ? "Non renseigné" : kindLabels[kind]);
 }
 
+const actorSymbol = componentSymbol("actor", architectureKindColor("actor"));
+
 export function wheelFactor(delta: number, mode: number, precision: boolean, viewportHeight: number): number {
   const pixels = delta * (mode === 1 ? 16 : mode === 2 ? viewportHeight : 1);
   return Math.exp(-Math.max(-240, Math.min(240, pixels)) * (precision ? 0.0023 : 0.0069));
@@ -56,6 +58,7 @@ export function synchronize(core: Core, scene: GraphScene): boolean {
         color:
           scene.layout === "architecture" && node.kind ? architectureKindColor(node.kind) : categoryColor(node.type),
         kind: node.kind ?? "generic",
+        symbol: node.kind === "actor" ? actorSymbol : "",
       },
     });
   for (const edge of scene.edges)

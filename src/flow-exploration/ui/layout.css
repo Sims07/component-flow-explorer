@@ -255,5 +255,5 @@ main {
   display: block;
   inline-size: 1.5rem;
   block-size: 1rem;
-  object-fit: fill;
+  object-fit: contain;
 }
