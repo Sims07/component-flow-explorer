@@ -9,31 +9,87 @@ header h1 {
   font-size: 1.35rem;
   letter-spacing: -0.035em;
 }
-header p,
-#last-import-status,
-#status {
+.app-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-gap);
+}
+.source-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--ds-gap));
+  inset-inline-end: 0;
+  width: min(32rem, 100%);
+  max-height: min(32rem, calc(100dvh - 5.5rem));
+  overflow: auto;
+  color: var(--ds-text);
+}
+.source-menu :is(h2, p) {
   margin: 0;
 }
-header .ds-toolbar {
-  justify-content: space-between;
+.source-menu p,
+.source-start span {
+  color: var(--ds-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }
-header button {
-  color: var(--ds-ink);
+.source-menu [role="alert"] {
+  color: var(--ds-error);
+}
+.source-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ds-gap);
+  padding-block: var(--ds-space);
+  border-bottom: 1px solid var(--ds-border);
+}
+.source-feedback {
+  grid-column: 1 / -1;
+}
+.source-warning {
+  display: none;
+}
+#sources:has(.source-feedback [role="alert"]:not([hidden])) .source-warning {
+  display: inline;
+}
+.source-management {
+  padding-top: var(--ds-gap);
+}
+.source-management > summary {
+  cursor: pointer;
+  padding-block: var(--ds-gap);
+}
+.source-management .ds-toolbar {
+  margin-top: var(--ds-gap);
+}
+#source-work:not(:has(progress:not([hidden]))),
+.source-work-row:not(:has(progress:not([hidden]))) {
+  display: none;
+}
+.source-work-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-gap);
+}
+.source-work-row progress {
+  flex: 1;
+  margin: 0;
+}
+.source-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--ds-gap);
 }
 main {
   padding: var(--ds-space) clamp(0.75rem, 1.5vw, 2rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ds-gap);
-}
-#last-import-status,
-#status {
-  color: var(--ds-muted);
-  overflow-wrap: anywhere;
-}
-#last-import-status[role="alert"],
-#status[role="alert"] {
-  color: var(--ds-error);
 }
 .summary-panel {
   display: grid;
@@ -265,14 +321,6 @@ main {
   display: grid;
   gap: var(--ds-gap);
   padding: var(--ds-gap) clamp(0.75rem, 1.5vw, 2rem) 0;
-}
-#ssa-source-status {
-  overflow-wrap: anywhere;
-  color: var(--ds-muted);
-  margin: 0;
-}
-#ssa-source-status[role="alert"] {
-  color: var(--ds-error);
 }
 [data-ssa-graph-frame] {
   position: relative;

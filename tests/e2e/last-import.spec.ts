@@ -48,7 +48,9 @@ test("remembers a valid import after reload, keeps it after invalid or cancelled
   }, xlsx.name);
   await input.setInputFiles(xlsx);
   await expect(page.locator("html")).toHaveAttribute("data-import-read", "paused");
+  await page.locator("#sources-trigger").click();
   await page.getByRole("button", { name: "Annuler l’import" }).click();
+  await page.keyboard.press("Escape");
   await page.evaluate(() => window.dispatchEvent(new Event("release-test-import")));
   await expect(page.locator("html")).toHaveAttribute("data-import-read", "ended");
   await expect(importStatus).toContainText("Import annulé");
@@ -73,6 +75,8 @@ test("remembers a valid import after reload, keeps it after invalid or cancelled
         };
       }),
   );
+  await page.locator("#sources-trigger").click();
+  await page.getByText("Copies locales et démonstration", { exact: true }).click();
   await page.getByRole("button", { name: "Données fictives" }).click();
   await expect(importStatus).toContainText("Données fictives");
   await page.reload();
@@ -107,6 +111,8 @@ test("commits an XLSX replacement and only stores normalized cells, not the sour
   const input = page.locator("#file");
   await expect(input).toBeEnabled();
   await input.setInputFiles(csv);
+  await page.locator("#sources-trigger").click();
+  await page.getByText("Copies locales et démonstration", { exact: true }).click();
   await expect(page.getByRole("button", { name: "Effacer l’import mémorisé" })).toBeVisible();
   await input.setInputFiles(xlsx);
   await expect(page.locator("#status")).toContainText("remplacement-fictif.xlsx");
