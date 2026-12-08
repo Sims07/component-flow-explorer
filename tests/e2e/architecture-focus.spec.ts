@@ -105,16 +105,17 @@ test("the Architecture tab filters components and incident links without changin
   const types = page.getByRole("group", { name: "Types affichés" });
   await expect(types).toBeVisible();
   await expect(page.getByLabel("Disposition")).toBeHidden();
-  await expect(types.getByRole("checkbox", { name: "BFF", exact: true })).toBeChecked();
-  await expect(types.getByRole("checkbox", { name: "EIP", exact: true })).toBeChecked();
-  await expect(types.getByRole("checkbox", { name: "Fronts", exact: true })).toBeChecked();
-  await types.getByRole("checkbox", { name: "BFF", exact: true }).uncheck();
+  await expect(types.getByRole("checkbox", { name: "BFF (1)", exact: true })).toBeChecked();
+  await expect(types.getByRole("checkbox", { name: "EIP (1)", exact: true })).toBeChecked();
+  await expect(types.getByRole("checkbox", { name: "Fronts (1)", exact: true })).toBeChecked();
+  await expect(types.getByRole("checkbox", { name: "Topics (0)", exact: true })).toBeChecked();
+  await types.getByRole("checkbox", { name: "BFF (1)", exact: true }).uncheck();
   await expect(stats).toContainText("5 composants");
   await expect(stats).toContainText("3 flux");
-  await types.getByRole("checkbox", { name: "Batchs", exact: true }).uncheck();
+  await types.getByRole("checkbox", { name: "Batchs (1)", exact: true }).uncheck();
   await expect(stats).toContainText("4 composants");
   await expect(stats).toContainText("1 flux");
-  await types.getByRole("checkbox", { name: "Bases de données", exact: true }).uncheck();
+  await types.getByRole("checkbox", { name: "Bases de données (1)", exact: true }).uncheck();
   await expect(stats).toContainText("3 composants");
   await page.getByRole("button", { name: "Cartographie", exact: true }).click();
   await expect(types).toBeHidden();
@@ -122,7 +123,7 @@ test("the Architecture tab filters components and incident links without changin
   await expect(stats).toContainText("5 flux");
   await architecture.click();
   await expect(stats).toContainText("3 composants");
-  await expect(types.getByRole("checkbox", { name: "BFF", exact: true })).not.toBeChecked();
+  await expect(types.getByRole("checkbox", { name: "BFF (1)", exact: true })).not.toBeChecked();
 });
 
 test("Architecture detects and filters caller and callee actors independently", async ({ page }) => {
@@ -142,9 +143,9 @@ test("Architecture detects and filters caller and callee actors independently", 
   await expect(stats).toContainText("3 composants");
   await page.getByRole("button", { name: "Architecture", exact: true }).click();
   const types = page.getByRole("group", { name: "Types affichés" });
-  const external = types.getByRole("checkbox", { name: "Acteurs externes", exact: true });
+  const external = types.getByRole("checkbox", { name: "Acteurs externes (1)", exact: true });
   const symbols = types.locator("label > img");
-  await expect(symbols).toHaveCount(10);
+  await expect(symbols).toHaveCount(11);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect
     .poll(() =>
@@ -153,7 +154,7 @@ test("Architecture detects and filters caller and callee actors independently", 
       ),
     )
     .toBe(true);
-  const legendActor = types.getByText("Acteurs", { exact: true }).locator("img");
+  const legendActor = types.locator("label").filter({ hasText: "Acteurs (1)" }).locator("img");
   const actorIcon = await legendActor.getAttribute("src");
   expect(decodeURIComponent(actorIcon ?? "")).toMatch(/<circle[^>]*>.*<path/);
 
@@ -197,10 +198,38 @@ test("Architecture detects and filters caller and callee actors independently", 
   await external.uncheck();
   await expect(stats).toContainText("2 composants");
   await expect(stats).toContainText("1 flux");
-  await types.getByRole("checkbox", { name: "Acteurs", exact: true }).uncheck();
+  await types.getByRole("checkbox", { name: "Acteurs (1)", exact: true }).uncheck();
   await expect(stats).toContainText("1 composants");
   await expect(stats).toContainText("0 flux");
   await external.check();
   await expect(stats).toContainText("2 composants");
   await expect(stats).toContainText("1 flux");
+});
+
+test("Architecture can hide a Gravity AM Gateway and only its incident flows", async ({ page }) => {
+  await page.goto("/");
+  const csv = [
+    "Nom;Appelant;Appelé",
+    "Authentifie;Portail - Front;Gravity AM Gateway",
+    "Autorise;Gravity AM Gateway;Commandes - API",
+    "Enregistre;Commandes - API;Historique - BDD",
+  ].join("\n");
+  await page.locator("#file").setInputFiles({
+    name: "passerelle-fictive.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  const stats = page.locator("#summary");
+  await expect(stats).toContainText("4 composants");
+  await page.getByRole("button", { name: "Architecture", exact: true }).click();
+  const legend = page.getByRole("group", { name: "Types affichés" });
+  const gateway = legend.getByRole("checkbox", { name: "AM Gateway (1)", exact: true });
+  await expect(gateway).toBeChecked();
+  await expect(legend.getByRole("checkbox", { name: "Acteurs (0)", exact: true })).toBeChecked();
+  await gateway.uncheck();
+  await expect(stats).toContainText("3 composants");
+  await expect(stats).toContainText("1 flux");
+  await expect(gateway).not.toBeChecked();
+  await gateway.check();
+  await expect(stats).toContainText("3 flux");
 });

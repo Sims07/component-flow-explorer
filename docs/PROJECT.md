@@ -30,7 +30,7 @@ Les imports doivent reconnaître Nom, Etat, Type de contrat, Appelant, Nom techn
 
 ## Source applicative SSA
 
-L’export SSA a ses propres en-têtes Émetteur/Récepteur, Code SSA, Patrimoine et URL de site projet. Il complète la source technique sans l’écraser. Les vues Patrimoines et SSA reposent exclusivement sur cet export ; aucun raccord automatique aux composants n’est effectué.
+L’export SSA requiert les noms Émetteur et Récepteur ; Code SSA, Patrimoine et URL de site projet sont facultatifs. Il complète la source technique sans l’écraser. Les vues Patrimoines et SSA reposent exclusivement sur cet export ; aucun raccord automatique aux composants n’est effectué.
 
 ## Exigences non fonctionnelles
 

@@ -6,16 +6,17 @@ const tier: Record<ComponentKind, number> = {
   "external-actor": 0,
   front: 1,
   bff: 2,
-  service: 3,
-  batch: 3,
-  eip: 3,
-  generic: 3,
-  topic: 4,
-  database: 4,
+  "am-gateway": 3,
+  service: 4,
+  batch: 4,
+  eip: 4,
+  generic: 4,
+  topic: 5,
+  database: 5,
 };
 
 export function architecturePositions(nodes: readonly RenderNode[]): Map<string, { x: number; y: number }> {
-  const bands: RenderNode[][] = [[], [], [], [], []];
+  const bands: RenderNode[][] = [[], [], [], [], [], []];
   for (const node of nodes) bands[tier[node.kind ?? "generic"]]!.push(node);
   const columns = Math.max(1, Math.ceil(Math.sqrt(nodes.length * 1.5)));
   const positions = new Map<string, { x: number; y: number }>();

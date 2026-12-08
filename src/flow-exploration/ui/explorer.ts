@@ -32,15 +32,17 @@ const FILTERS = [
   COLUMN.cf,
 ];
 const FLOW_LEGEND = "Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.";
-const LAYER_LEGEND = "Par couches : acteurs → fronts → BFF → API/services, EIP et batchs → topics et bases.";
+const LAYER_LEGEND =
+  "Par couches : acteurs → fronts → BFF → AM Gateway → API/services, EIP et batchs → topics et bases.";
 const COMPONENT_LEGEND =
-  "Acteur : silhouette UML · Acteur externe : losange · Topic : cylindre horizontal · BDD : cylindre vertical · EIP : hexagone · BFF : étiquette à pointe · Batch : rectangle à coins coupés. " +
+  "Acteur : silhouette UML · Acteur externe : losange · Topic : cylindre horizontal · BDD : cylindre vertical · EIP : hexagone · BFF : étiquette à pointe · Batch : rectangle à coins coupés · AM Gateway : pentagone. " +
   LAYER_LEGEND;
 const ARCHITECTURE_TYPES = [
   ["actor", "Acteurs"],
   ["external-actor", "Acteurs externes"],
   ["front", "Fronts"],
   ["bff", "BFF"],
+  ["am-gateway", "AM Gateway"],
   ["service", "API / services"],
   ["eip", "EIP"],
   ["batch", "Batchs"],
@@ -117,6 +119,7 @@ export function mountExplorer(
   const filters = new Map<number, string>();
   const types = new Map<string, ComponentOverride>();
   const hiddenKinds = new Set<ComponentKind>();
+  const kindCountLabels = new Map<ComponentKind, HTMLElement>();
   let projection = project(dataset, { search: "", filters, focus: "", depth: 1, direction: "both" });
 
   function setPanel(panel: HTMLElement, toggle: string, visible: boolean) {
@@ -436,6 +439,15 @@ export function mountExplorer(
     });
     const architecture = view === "architecture";
     if (architecture) {
+      const counts = new Map<ComponentKind, number>();
+      for (const component of dataset.graph.components) {
+        const kind = classifyComponent(component, types.get(component.id));
+        counts.set(kind, (counts.get(kind) ?? 0) + 1);
+      }
+      for (const [kind, label] of ARCHITECTURE_TYPES) {
+        const counter = kindCountLabels.get(kind);
+        if (counter) counter.textContent = label + " (" + (counts.get(kind) ?? 0) + ")";
+      }
       projection = filterComponentKinds(projection, hiddenKinds, types);
       if (
         selection &&
@@ -715,7 +727,9 @@ export function mountExplorer(
     symbol.className = "architecture-kind-icon";
     symbol.src = renderer.kindIcon(kind);
     symbol.alt = "";
-    field.append(input, symbol, label);
+    const countLabel = element("span", label);
+    kindCountLabels.set(kind, countLabel);
+    field.append(input, symbol, countLabel);
     get("architecture-types").append(field);
   }
   renderer.onSelect(showSelection);

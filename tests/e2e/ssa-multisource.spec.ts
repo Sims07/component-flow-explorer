@@ -89,7 +89,7 @@ test("supports SSA without a technical import and a later replacement only switc
         name: "Échanges",
         rows: [
           SSA_HEADERS,
-          ["Dossier exporté", "Actif", "Producteur", "001", "Dossiers", "", "Récepteur", "004", "Archives", ""],
+          ["Dossier exporté", "Actif", "SSA Producteur", null, "Dossiers", "", "SSA Récepteur", null, "Archives", ""],
         ],
       }),
     ),
@@ -102,7 +102,15 @@ test("supports SSA without a technical import and a later replacement only switc
     .getByRole("navigation", { name: "Maille d’exploration" })
     .getByRole("button", { name: "Patrimoines", exact: true })
     .click();
-  await expect(page.locator("#ssa-app")).toBeVisible();
+  const macro = page.locator("#ssa-app");
+  await expect(macro).toBeVisible();
+  await macro.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
+  await macro.getByRole("button", { name: "Dossiers", exact: true }).click();
+  const inspector = macro.getByRole("complementary", { name: "Inspecteur SSA" });
+  await inspector.getByText("1 sous-système(s) applicatif(s)", { exact: true }).click();
+  await inspector.getByRole("button", { name: "Voir SSA Producteur", exact: true }).click();
+  await expect(macro.getByLabel("Sous-système de référence")).toHaveValue("name:SSA Producteur");
+  await expect(inspector.getByRole("heading", { name: "SSA Producteur", exact: true })).toBeVisible();
 });
 
 test("restores both source files from the installed PWA while offline", async ({ page }) => {

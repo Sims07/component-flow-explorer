@@ -54,3 +54,10 @@ it("recognizes the Ext_SI prefix in either name, before the actor rule and regar
   expect(classifyComponent({ name: "Application - Ext_SI", technicalName: "" })).toBe("generic");
   expect(classifyComponent({ name: "Ext_SI-Partenaire", technicalName: "" }, "Acteur")).toBe("actor");
 });
+
+it("recognizes the explicit AM Gateway expression before the dashless actor convention", () => {
+  expect(classifyComponent({ name: "Gravity AM Gateway", technicalName: "IdentityService" })).toBe("am-gateway");
+  expect(classifyComponent({ name: "Identités - Proxy", technicalName: "Gravity am   gateway" })).toBe("am-gateway");
+  expect(classifyComponent({ name: "SIAM Gateway", technicalName: "" })).toBe("actor");
+  expect(classifyComponent({ name: "Ext_SI Gravity AM Gateway", technicalName: "" })).toBe("external-actor");
+});

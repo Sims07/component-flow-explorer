@@ -231,9 +231,9 @@ export function mountSsaExplorer(
 
   const nameOf = (id: string) => {
     const system = systems.get(id);
-    return system?.name && system.name !== system.code
+    return system?.name && system.code && system.name !== system.code
       ? system.name + " (" + system.code + ")"
-      : (system?.code ?? groups.get(id)?.name ?? id);
+      : system?.name || system?.code || groups.get(id)?.name || id;
   };
   function flowButton(flow: Flow) {
     const button = action(flow.name || "Échange", () => inspectOriginal(flow));
@@ -348,7 +348,7 @@ export function mountSsaExplorer(
           entry.append(
             element("h4", nameOf(member.id)),
             systemDetails(member),
-            action("Voir le SSA " + member.code, () => focusOnMember(member.id)),
+            action(member.code ? "Voir le SSA " + member.code : "Voir " + member.name, () => focusOnMember(member.id)),
           );
           return entry;
         },

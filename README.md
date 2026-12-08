@@ -43,8 +43,10 @@ Ouvrir [Component Flow Explorer](https://sims07.github.io/component-flow-explore
 
 La **version** affichée correspond à la page réellement chargée, y compris hors connexion. **Rechercher une mise à jour** ne modifie aucun import ; lorsqu’une nouvelle version est prête, **Installer la mise à jour** l’active puis recharge uniquement cette fenêtre. L’installation est différée si un import ou une écriture locale est en cours.
 
+Dans **Architecture**, la légende donne le nombre de composants uniques par type dans le jeu technique chargé. Les compteurs ne diminuent pas lorsqu’un filtre masque des composants. Décoche **AM Gateway** pour masquer les gateways d’authentification et leurs liaisons directes dans cette vue, sans modifier les données.
+
 ## Échanges applicatifs et patrimoines
 
 Utiliser **Importer les échanges applicatifs (SSA)** pour le fichier orienté Émetteur → Récepteur, et **Importer les échanges techniques** pour le fichier Appelant → Appelé. Aucun des fichiers n’est obligatoire pour explorer l’autre. Ils sont restaurés séparément au démarrage et le remplacement d’un fichier n’efface pas l’autre.
 
-Les vues **SSA** et **Patrimoines** utilisent les codes et rattachements déclarés. Les échanges entre patrimoines peuvent être suivis jusqu’aux SSA sources. Les liens de sites projets s’ouvrent uniquement à la demande. Aucune correspondance SSA → composants techniques n’est déduite. Voir [ADR SSA](docs/adr/0007-ssa-views.md).
+Les vues **SSA** et **Patrimoines** identifient les sous-systèmes par leurs noms Émetteur et Récepteur et utilisent les rattachements déclarés. Les codes sont facultatifs. Les échanges entre patrimoines peuvent être suivis jusqu’aux SSA sources. Les liens de sites projets s’ouvrent uniquement à la demande. Aucune correspondance SSA → composants techniques n’est déduite. Voir [ADR SSA](docs/adr/0007-ssa-views.md).

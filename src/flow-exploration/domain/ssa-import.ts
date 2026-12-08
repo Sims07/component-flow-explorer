@@ -70,7 +70,7 @@ export function findSsaHeader(matrix: SsaMatrix): { index: number; columns: Posi
       if (columns[field] !== undefined) duplicate = true;
       else columns[field] = position;
     }
-    if (!["source", "sourceCode", "target", "targetCode"].every((field) => Object.hasOwn(columns, field))) continue;
+    if (!["source", "target"].every((field) => Object.hasOwn(columns, field))) continue;
     if (duplicate) throw new Error("Plusieurs colonnes SSA portent le même nom.");
     if (result) throw new Error("Plusieurs lignes d’en-têtes SSA possibles.");
     result = { index, columns };
@@ -86,8 +86,12 @@ function text(value: SsaCell | undefined): string {
       : String(value).trim();
 }
 
-function systemId(code: string): string {
-  return componentId({ technicalName: code, name: "" });
+function nameId(name: string): string {
+  return componentId({ name, technicalName: "" });
+}
+
+function legacyId(code: string): string {
+  return componentId({ name: "", technicalName: code });
 }
 
 type Link = { id: string; name: string; source: string; target: string; state: string };
@@ -102,7 +106,12 @@ const MAX_COUNT = 1_000_000;
 const MAX_CHARACTERS = 100_000_000;
 
 function assemble(systems: readonly SsaSystem[], links: readonly Link[], warnings: readonly string[]): SsaDataset {
-  const endpoints = new Map(systems.map(({ id, code, name }) => [id, { name: name || code, technicalName: code }]));
+  const endpoints = new Map(
+    systems.map(({ id, code, name }) => [
+      id,
+      { name: name || code, technicalName: id.startsWith("technical:") ? code : "" },
+    ]),
+  );
   const graph = buildGraph(
     links.map(({ id, name, source, target }) => {
       const caller = endpoints.get(source);
@@ -114,34 +123,30 @@ function assemble(systems: readonly SsaSystem[], links: readonly Link[], warning
   return { graph, systems, states: new Map(links.map(({ id, state }) => [id, state])), warnings };
 }
 
-type MetadataField = "name" | "patrimoine" | "projectUrl";
+type MetadataField = "code" | "patrimoine" | "projectUrl";
 type Values = Record<MetadataField, Set<string>>;
 
 export function importSsaMatrix(matrix: SsaMatrix, normalizeUrl: SsaUrlNormalizer): SsaDataset {
   const header = findSsaHeader(matrix);
-  if (!header)
-    throw new Error(
-      "En-têtes SSA introuvables : Émetteur, Code SSA Émetteur, Récepteur et Code SSA Récepteur sont requis.",
-    );
-  const byCode = new Map<string, Values>();
+  if (!header) throw new Error("En-têtes SSA introuvables : Émetteur et Récepteur sont requis.");
+  const byName = new Map<string, Values>();
   const links: Link[] = [];
-  let missingCodes = 0;
-  let nonTextCodes = 0;
+  let missingNames = 0;
   let invalidUrls = 0;
-  function collect(code: string, name: string, patrimoine: string, projectUrl: string) {
-    const values = byCode.get(code) ?? {
-      name: new Set<string>(),
+  function collect(name: string, code: SsaCell | undefined, patrimoine: string, projectUrl: string) {
+    const values = byName.get(name) ?? {
+      code: new Set<string>(),
       patrimoine: new Set<string>(),
       projectUrl: new Set<string>(),
     };
-    if (name) values.name.add(name);
+    if (typeof code === "string" && code.trim()) values.code.add(code.trim());
     if (patrimoine) values.patrimoine.add(patrimoine);
     if (projectUrl) {
       const normalized = normalizeUrl(projectUrl);
       if (normalized) values.projectUrl.add(normalized);
       else invalidUrls++;
     }
-    byCode.set(code, values);
+    byName.set(name, values);
   }
   for (let index = header.index + 1; index < matrix.length; index++) {
     const row = matrix[index]!;
@@ -150,53 +155,49 @@ export function importSsaMatrix(matrix: SsaMatrix, normalizeUrl: SsaUrlNormalize
       const position = header.columns[key];
       return position === undefined ? undefined : row[position];
     };
-    const sourceCell = field("sourceCode");
-    const targetCell = field("targetCode");
-    if (!text(sourceCell) || !text(targetCell)) {
-      missingCodes++;
+    const label = (key: "source" | "target") => {
+      const value = field(key);
+      return typeof value === "string" ? value.trim() : "";
+    };
+    const source = label("source");
+    const target = label("target");
+    if (!source || !target) {
+      missingNames++;
       continue;
     }
-    if (typeof sourceCell !== "string" || typeof targetCell !== "string") {
-      nonTextCodes++;
-      continue;
-    }
-    const source = sourceCell.trim();
-    const target = targetCell.trim();
-    collect(source, text(field("source")), text(field("sourcePatrimoine")), text(field("sourceUrl")));
-    collect(target, text(field("target")), text(field("targetPatrimoine")), text(field("targetUrl")));
+    collect(source, field("sourceCode"), text(field("sourcePatrimoine")), text(field("sourceUrl")));
+    collect(target, field("targetCode"), text(field("targetPatrimoine")), text(field("targetUrl")));
     links.push({
       id: "ssa-flow-" + (index + 1),
       name: text(field("name")),
-      source: systemId(source),
-      target: systemId(target),
+      source: nameId(source),
+      target: nameId(target),
       state: text(field("state")),
     });
   }
-  if (!links.length)
-    throw new Error("Aucun flux SSA exploitable. Les deux codes SSA sont requis et doivent être au format texte.");
+  if (!links.length) throw new Error("Aucun flux SSA exploitable. Les noms Émetteur et Récepteur sont requis.");
   const warnings: string[] = [];
-  if (missingCodes) warnings.push("Lignes ignorées (code SSA absent) : " + missingCodes + ".");
-  if (nonTextCodes)
-    warnings.push("Lignes ignorées (code SSA Excel non textuel ; utiliser le format texte) : " + nonTextCodes + ".");
+  if (missingNames)
+    warnings.push("Lignes ignorées (nom Émetteur ou Récepteur absent ou non textuel) : " + missingNames + ".");
   if (invalidUrls)
     warnings.push("URL de projet non valides ignorées (HTTP ou HTTPS uniquement) : " + invalidUrls + ".");
   let conflicts = 0;
   const systems: SsaSystem[] = [];
-  for (const [code, values] of byCode) {
+  for (const [name, values] of byName) {
     const unique = (key: MetadataField) => {
       const choices = values[key];
       if (choices.size > 1) conflicts++;
       return choices.size === 1 ? [...choices][0]! : "";
     };
     systems.push({
-      id: systemId(code),
-      code,
-      name: unique("name"),
+      id: nameId(name),
+      code: unique("code"),
+      name,
       patrimoine: unique("patrimoine"),
       projectUrl: unique("projectUrl"),
     });
   }
-  if (conflicts) warnings.push(conflicts + " champs contradictoires pour un même code SSA laissés vides.");
+  if (conflicts) warnings.push(conflicts + " champs contradictoires pour un même nom SSA laissés vides.");
   return assemble(systems, links, warnings);
 }
 
@@ -256,11 +257,11 @@ export function restoreSsaSnapshot(value: unknown, normalizeUrl: SsaUrlNormalize
     if (
       !bounded(id) ||
       !bounded(code) ||
-      !code ||
       code.trim() !== code ||
-      id !== systemId(code) ||
       identities.has(id) ||
       !bounded(name) ||
+      name.trim() !== name ||
+      !((name && id === nameId(name)) || (code && id === legacyId(code))) ||
       !bounded(patrimoine) ||
       !bounded(projectUrl) ||
       (projectUrl && normalizeUrl(projectUrl) !== projectUrl)
