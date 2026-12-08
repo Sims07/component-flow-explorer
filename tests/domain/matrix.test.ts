@@ -13,11 +13,11 @@ it("keeps both axes ordered alike and preserves exact filtered flows and totals"
   expect([...all.outgoing.values()].reduce((a, b) => a + b, 0)).toBe(5);
   const sync = matrixData(graph, topology, false, "synchronous", "name");
   expect(sync.nodes.map((node) => node.label)).toEqual([
-    "Dossiers",
-    "Notifications",
-    "Portail",
-    "Référentiel",
-    "Stockage",
+    "Dossiers - Composant",
+    "Notifications - Composant",
+    "Portail - Front",
+    "Référentiel - Composant",
+    "Stockage - Composant",
   ]);
   expect(sync.total).toBe(2);
   const source = "technical:DEMO_Portail";
@@ -31,7 +31,7 @@ it("keeps both axes ordered alike and preserves exact filtered flows and totals"
   expect(sync.cycleOf.get(source)).toBe(sync.cycleOf.get(target));
   expect(sync.cycleOf.has("technical:DEMO_Stockage")).toBe(false);
   const ranked = matrixData(graph, topology, false, "all", "volume");
-  expect(ranked.nodes[0]?.label).toBe("Dossiers");
+  expect(ranked.nodes[0]?.label).toBe("Dossiers - Composant");
 });
 
 it("retains internal group flows without declaring group cycles", () => {

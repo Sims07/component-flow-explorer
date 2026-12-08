@@ -2,12 +2,13 @@ import { expect, it } from "vitest";
 import cytoscape from "cytoscape";
 import {
   categoryColor,
+  architectureKindColor,
   highlightSelection,
   synchronize,
   wheelFactor,
 } from "../../src/flow-exploration/adapters/cytoscape-renderer";
 import { architecturePositions } from "../../src/flow-exploration/adapters/architecture-layout";
-import { componentShapeStyles } from "../../src/flow-exploration/adapters/component-shapes";
+import { componentShapeStyles, componentSymbol } from "../../src/flow-exploration/adapters/component-shapes";
 import { overviewTransform } from "../../src/flow-exploration/adapters/graph-overview";
 import type { GraphScene } from "../../src/flow-exploration/ports/graph-renderer";
 
@@ -80,6 +81,8 @@ it("fits overview coordinates without changing aspect ratio, including a single 
 
 it("places BFF nodes between fronts and services, with topics and databases below", () => {
   const sceneNodes = [
+    { id: "actor", label: "Acteur", type: "", kind: "actor" },
+    { id: "external", label: "Acteur externe", type: "", kind: "external-actor" },
     { id: "front", label: "Front", type: "", kind: "front" },
     { id: "bff", label: "BFF", type: "", kind: "bff" },
     { id: "api", label: "API", type: "", kind: "service" },
@@ -90,6 +93,8 @@ it("places BFF nodes between fronts and services, with topics and databases belo
     { id: "bdd", label: "BDD", type: "", kind: "database" },
   ] satisfies GraphScene["nodes"];
   const positions = architecturePositions(sceneNodes);
+  expect(positions.get("n:actor")!.y).toBeLessThan(positions.get("n:front")!.y);
+  expect(positions.get("n:external")!.y).toBe(positions.get("n:actor")!.y);
   expect(positions.get("n:front")!.y).toBeLessThan(positions.get("n:bff")!.y);
   expect(positions.get("n:bff")!.y).toBeLessThan(positions.get("n:api")!.y);
   expect(positions.get("n:api")!.y).toBe(positions.get("n:eip")!.y);
@@ -111,6 +116,8 @@ it("uses two oriented cylinder polygons and a dedicated EIP shape without changi
       { id: "router", label: "EIP", type: "EIP", kind: "eip" },
       { id: "out", label: "Topic aval", type: "Topic", kind: "topic" },
       { id: "store", label: "BDD", type: "Base de données", kind: "database" },
+      { id: "actor", label: "Acteur", type: "Acteur", kind: "actor" },
+      { id: "external", label: "Ext_SI", type: "Acteur externe", kind: "external-actor" },
       { id: "bff", label: "BFF", type: "Backend for Frontend (BFF)", kind: "bff" },
       { id: "batch", label: "Batch", type: "Batch / traitement", kind: "batch" },
     ],
@@ -141,11 +148,34 @@ it("uses two oriented cylinder polygons and a dedicated EIP shape without changi
   expect(database.style("shape")).toBe("polygon");
   expect(topic.style("shape-polygon-points")).not.toBe(database.style("shape-polygon-points"));
   expect(topic.style("background-image")).not.toBe(database.style("background-image"));
+  const actor = core.getElementById("n:actor");
+  const actorIcon = componentSymbol("actor", architectureKindColor("actor"));
+  expect(actor.data("symbol")).toBe(actorIcon);
+  expect(actor.style("background-opacity")).toBe("0");
+  expect(actor.style("text-valign")).toBe("bottom");
+  expect(decodeURIComponent(actorIcon)).toContain("<circle");
+  expect(decodeURIComponent(actorIcon)).toContain("<path");
+  expect(core.getElementById("n:external").style("shape")).toBe("round-diamond");
   expect(core.getElementById("n:bff").style("shape")).toBe("round-tag");
   expect(core.getElementById("n:batch").style("shape")).toBe("cut-rectangle");
   expect(core.getElementById("n:router").style("shape")).toBe("hexagon");
   expect(core.getElementById("e:consume").target().id()).toBe("n:router");
   expect(core.getElementById("e:publish").source().id()).toBe("n:router");
   expect(core.edges()).toHaveLength(2);
+  core.destroy();
+});
+
+it("uses the same architecture type palette for overrides and swatches", () => {
+  const core = cytoscape({ headless: true });
+  synchronize(core, {
+    nodes: [{ id: "external", label: "Partenaire", type: "Système externe", kind: "external-actor" }],
+    edges: [],
+    labels: false,
+    layout: "architecture",
+  });
+  const color = architectureKindColor("external-actor");
+  expect(core.getElementById("n:external").data("color")).toBe(color);
+  expect(decodeURIComponent(componentSymbol("external-actor", color))).toContain('fill="' + color + '"');
+  expect(componentSymbol("topic", color)).not.toBe(componentSymbol("database", color));
   core.destroy();
 });

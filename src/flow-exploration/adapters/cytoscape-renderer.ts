@@ -3,7 +3,9 @@ import type { Core, ElementDefinition } from "cytoscape";
 import type { GraphRenderer, GraphScene, Selection } from "../ports/graph-renderer";
 import { attachOverview } from "./graph-overview";
 import { architecturePositions } from "./architecture-layout";
-import { componentShapeStyles } from "./component-shapes";
+import { componentShapeStyles, componentSymbol } from "./component-shapes";
+import { kindLabels } from "../domain/component-kind";
+import type { ComponentKind } from "../domain/component-kind";
 
 const COLORS = ["#2563a6", "#a46a23", "#517f63", "#7655a8", "#a84251", "#527984"];
 
@@ -15,6 +17,12 @@ export function categoryColor(category: string): string {
   for (const char of category) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return COLORS[hash % COLORS.length]!;
 }
+
+export function architectureKindColor(kind: ComponentKind): string {
+  return categoryColor(kind === "generic" ? "Non renseigné" : kindLabels[kind]);
+}
+
+const actorSymbol = componentSymbol("actor", architectureKindColor("actor"));
 
 export function wheelFactor(delta: number, mode: number, precision: boolean, viewportHeight: number): number {
   const pixels = delta * (mode === 1 ? 16 : mode === 2 ? viewportHeight : 1);
@@ -47,8 +55,10 @@ export function synchronize(core: Core, scene: GraphScene): boolean {
         id: "n:" + node.id,
         key: node.id,
         label: node.label,
-        color: categoryColor(node.type),
+        color:
+          scene.layout === "architecture" && node.kind ? architectureKindColor(node.kind) : categoryColor(node.type),
         kind: node.kind ?? "generic",
+        symbol: node.kind === "actor" ? actorSymbol : "",
       },
     });
   for (const edge of scene.edges)
@@ -199,6 +209,7 @@ export function createCytoscapeRenderer(container: HTMLElement, overview: HTMLCa
     if (event.target === core) select(null);
   });
   return {
+    kindIcon: (kind) => componentSymbol(kind, architectureKindColor(kind)),
     update(scene) {
       core.resize();
       const added = synchronize(core, scene);

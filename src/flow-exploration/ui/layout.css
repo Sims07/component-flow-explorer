@@ -250,3 +250,10 @@ main {
   padding: 0 var(--ds-space);
   color: var(--ds-muted);
 }
+
+.architecture-kind-icon {
+  display: block;
+  inline-size: 1.5rem;
+  block-size: 1rem;
+  object-fit: contain;
+}

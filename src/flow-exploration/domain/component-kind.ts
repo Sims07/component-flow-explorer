@@ -1,8 +1,11 @@
 import type { Endpoint } from "./model";
 
-export type ComponentKind = "front" | "bff" | "service" | "batch" | "eip" | "topic" | "database" | "generic";
+export type ComponentKind =
+  "actor" | "external-actor" | "front" | "bff" | "service" | "batch" | "eip" | "topic" | "database" | "generic";
 
 export const componentKinds = {
+  Acteur: "actor",
+  "Acteur externe": "external-actor",
   "Front / interface": "front",
   "Backend for Frontend (BFF)": "bff",
   "API / service": "service",
@@ -11,7 +14,7 @@ export const componentKinds = {
   "Base de données": "database",
   Application: "generic",
   Middleware: "generic",
-  "Système externe": "generic",
+  "Système externe": "external-actor",
   "Batch / traitement": "batch",
   Autre: "generic",
 } as const satisfies Record<string, ComponentKind>;
@@ -19,6 +22,8 @@ export const componentKinds = {
 export type ComponentOverride = keyof typeof componentKinds;
 
 export const kindLabels: Record<ComponentKind, string> = {
+  actor: "Acteur",
+  "external-actor": "Acteur externe",
   front: "Front / interface",
   bff: "Backend for Frontend (BFF)",
   service: "API / service",
@@ -59,6 +64,10 @@ function detect(label: string): ComponentKind {
 
 export function classifyComponent(endpoint: Endpoint, override?: ComponentOverride): ComponentKind {
   if (override) return componentKinds[override];
+  const name = endpoint.name.trim();
+  if ([name, endpoint.technicalName.trim()].some((value) => /^ext_si/i.test(value))) return "external-actor";
+  // This is a convention of the readable Appelant/Appelé columns, not a rule for technical IDs.
+  if (name && !/[-\p{Dash_Punctuation}]/u.test(name)) return "actor";
   const technical = detect(endpoint.technicalName);
   if (
     technical === "topic" ||

@@ -1,4 +1,5 @@
 import type { StylesheetStyle } from "cytoscape";
+import type { ComponentKind } from "../domain/component-kind";
 
 // The same polygon rotated ninety degrees gives both cylinder orientations.
 // The oval face is a static local overlay; the fill remains the node's color.
@@ -15,14 +16,28 @@ function cylinderPolygon(horizontal: boolean): string {
     .join(" ");
 }
 
+function svgUrl(height: number, body: string): string {
+  return (
+    "data:image/svg+xml;charset=utf-8," +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="' +
+        height +
+        '" viewBox="0 0 100 ' +
+        height +
+        '">' +
+        body +
+        "</svg>",
+    )
+  );
+}
+
 function cylinderFace(horizontal: boolean): string {
   const transform = horizontal ? 'transform="translate(0 100) rotate(-90)"' : "";
-  const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">' +
+  return (
     '<ellipse cx="50" cy="15" rx="49" ry="14" fill="white" fill-opacity=".12" stroke="white" stroke-opacity=".8" stroke-width="1.5" ' +
     transform +
-    "/></svg>";
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    "/>"
+  );
 }
 
 function cylinder(horizontal: boolean): StylesheetStyle {
@@ -31,7 +46,7 @@ function cylinder(horizontal: boolean): StylesheetStyle {
     style: {
       shape: "polygon",
       "shape-polygon-points": cylinderPolygon(horizontal),
-      "background-image": cylinderFace(horizontal),
+      "background-image": svgUrl(100, cylinderFace(horizontal)),
       "background-width": "100%",
       "background-height": "100%",
       width: horizontal ? 136 : 100,
@@ -43,10 +58,82 @@ function cylinder(horizontal: boolean): StylesheetStyle {
   };
 }
 
+const outlines = {
+  "external-actor": {
+    shape: "round-diamond",
+    width: 142,
+    height: 72,
+    path: "M4 20Q4 18 10 16L44 3Q50 1 56 3L90 16Q96 18 96 20Q96 22 90 24L56 37Q50 39 44 37L10 24Q4 22 4 20Z",
+  },
+  bff: {
+    shape: "round-tag",
+    width: 124,
+    height: 48,
+    path: "M8 5H70Q75 5 80 9L94 18Q97 20 94 22L80 31Q75 35 70 35H8Q4 35 4 31V9Q4 5 8 5Z",
+  },
+  batch: { shape: "cut-rectangle", width: 116, height: 48, path: "M14 4H86L96 14V26L86 36H14L4 26V14Z" },
+  eip: { shape: "hexagon", width: 124, height: 50, path: "M25 4H75L96 20L75 36H25L4 20Z" },
+} as const;
+
 export const componentShapeStyles: StylesheetStyle[] = [
   cylinder(true),
   cylinder(false),
-  { selector: 'node[kind = "bff"]', style: { shape: "round-tag", width: 124, height: 48 } },
-  { selector: 'node[kind = "batch"]', style: { shape: "cut-rectangle", width: 116, height: 48 } },
-  { selector: 'node[kind = "eip"]', style: { shape: "hexagon", width: 124, height: 50 } },
+  {
+    selector: 'node[kind = "actor"]',
+    style: {
+      shape: "rectangle",
+      width: 52,
+      height: 57,
+      "background-opacity": 0,
+      "background-image": "data(symbol)",
+      "background-fit": "contain",
+      "background-width": "100%",
+      "background-height": "100%",
+      color: "#24384c",
+      "text-valign": "bottom",
+      "text-margin-y": 3,
+      "text-max-width": "110px",
+    },
+  },
+  ...Object.entries(outlines).map(([kind, { shape, width, height }]) => ({
+    selector: 'node[kind = "' + kind + '"]',
+    style: { shape, width, height },
+  })),
 ];
+
+export function componentSymbol(kind: ComponentKind, fill: string): string {
+  if (kind === "actor") {
+    return svgUrl(
+      100,
+      '<circle cx="50" cy="17" r="13" fill="' +
+        fill +
+        '"/>' +
+        '<path d="M50 34v27m-25-14h50M50 61 29 92m21-31 21 31" fill="none" stroke="' +
+        fill +
+        '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>',
+    );
+  }
+  if (kind === "topic" || kind === "database") {
+    const horizontal = kind === "topic";
+    const coordinates = cylinderPolygon(horizontal)
+      .split(" ")
+      .map((value) => ((Number(value) + 1) * 50).toFixed(2));
+    return svgUrl(
+      40,
+      '<svg x="' +
+        (horizontal ? '4" width="92' : '32" width="36') +
+        '" y="2" height="36" viewBox="0 0 100 100" preserveAspectRatio="none">' +
+        '<polygon points="' +
+        coordinates.join(" ") +
+        '" fill="' +
+        fill +
+        '"/>' +
+        cylinderFace(horizontal) +
+        "</svg>",
+    );
+  }
+  if (kind === "front" || kind === "service" || kind === "generic") {
+    return svgUrl(40, '<rect x="4" y="5" width="92" height="30" rx="6" fill="' + fill + '"/>');
+  }
+  return svgUrl(40, '<path d="' + outlines[kind].path + '" fill="' + fill + '"/>');
+}

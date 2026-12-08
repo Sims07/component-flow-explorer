@@ -13,9 +13,9 @@ export function syntheticDataset() {
     Object.assign(row, {
       0: name,
       1: "Actif",
-      3: source,
+      3: source + (source === "Portail" ? " - Front" : " - Composant"),
       4: "DEMO_" + source,
-      5: target,
+      5: target + (target === "Portail" ? " - Front" : " - Composant"),
       6: "DEMO_" + target,
       7: protocol,
       9: middleware,

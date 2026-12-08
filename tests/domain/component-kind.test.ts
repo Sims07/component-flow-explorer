@@ -22,21 +22,35 @@ it.each([
   ["InvoiceService", "service"],
   ["frontière de périmètre", "generic"],
 ] as const)("classifies the technical or readable name %s as %s", (name, kind) => {
-  expect(classifyComponent({ name, technicalName: "" })).toBe(kind);
-  expect(classifyComponent({ name: "Facturation", technicalName: name })).toBe(kind);
+  expect(classifyComponent({ name: name + " - Module", technicalName: "" })).toBe(kind);
+  expect(classifyComponent({ name: "Facturation - Module", technicalName: name })).toBe(kind);
 });
 
 it("uses the technical identifier first and supports temporary manual overrides", () => {
-  const component = { name: "Service de paiement", technicalName: "ORDERS_TOPIC" };
+  const component = { name: "Service de paiement - Module", technicalName: "ORDERS_TOPIC" };
   expect(classifyComponent(component)).toBe("topic");
   expect(classifyComponent(component, "Base de données")).toBe("database");
   expect(classifyComponent(component, "Autre")).toBe("generic");
 });
 
 it("lets an explicit readable BFF refine a generic API without overriding specialized technical names", () => {
-  expect(classifyComponent({ name: "Commandes BFF", technicalName: "OrdersAPI" })).toBe("bff");
-  expect(classifyComponent({ name: "Commandes BFF", technicalName: "OrdersTopic" })).toBe("topic");
-  expect(classifyComponent({ name: "Facturation", technicalName: "OrdersAPI" }, "Backend for Frontend (BFF)")).toBe(
-    "bff",
-  );
+  expect(classifyComponent({ name: "Commandes BFF - Module", technicalName: "OrdersAPI" })).toBe("bff");
+  expect(classifyComponent({ name: "Commandes BFF - Module", technicalName: "OrdersTopic" })).toBe("topic");
+  expect(
+    classifyComponent({ name: "Facturation - Module", technicalName: "OrdersAPI" }, "Backend for Frontend (BFF)"),
+  ).toBe("bff");
+});
+
+it("uses the nonempty readable label for actors, even when the technical name looks like a service", () => {
+  expect(classifyComponent({ name: " Service instructeur ", technicalName: "ServiceAPI" })).toBe("actor");
+  expect(classifyComponent({ name: "Équipe – Nord", technicalName: "" })).toBe("generic");
+  expect(classifyComponent({ name: "   ", technicalName: "ServiceAPI" })).toBe("service");
+  expect(classifyComponent({ name: "Équipe démo", technicalName: "" }, "API / service")).toBe("service");
+});
+
+it("recognizes the Ext_SI prefix in either name, before the actor rule and regardless of dashes", () => {
+  expect(classifyComponent({ name: " Ext_SI-Partenaire", technicalName: "ServiceAPI" })).toBe("external-actor");
+  expect(classifyComponent({ name: "Partenaire", technicalName: "ext_siHub" })).toBe("external-actor");
+  expect(classifyComponent({ name: "Application - Ext_SI", technicalName: "" })).toBe("generic");
+  expect(classifyComponent({ name: "Ext_SI-Partenaire", technicalName: "" }, "Acteur")).toBe("actor");
 });

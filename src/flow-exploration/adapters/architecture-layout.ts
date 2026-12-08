@@ -2,18 +2,20 @@ import type { ComponentKind } from "../domain/component-kind";
 import type { RenderNode } from "../ports/graph-renderer";
 
 const tier: Record<ComponentKind, number> = {
-  front: 0,
-  bff: 1,
-  service: 2,
-  batch: 2,
-  eip: 2,
-  generic: 2,
-  topic: 3,
-  database: 3,
+  actor: 0,
+  "external-actor": 0,
+  front: 1,
+  bff: 2,
+  service: 3,
+  batch: 3,
+  eip: 3,
+  generic: 3,
+  topic: 4,
+  database: 4,
 };
 
 export function architecturePositions(nodes: readonly RenderNode[]): Map<string, { x: number; y: number }> {
-  const bands: RenderNode[][] = [[], [], [], []];
+  const bands: RenderNode[][] = [[], [], [], [], []];
   for (const node of nodes) bands[tier[node.kind ?? "generic"]]!.push(node);
   const columns = Math.max(1, Math.ceil(Math.sqrt(nodes.length * 1.5)));
   const positions = new Map<string, { x: number; y: number }>();

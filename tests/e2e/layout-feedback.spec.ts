@@ -6,8 +6,8 @@ test("architecture layout announces loading before calculating a large synthetic
   const rows = Array.from({ length: 889 }, (_, index) => {
     const row = HEADERS.map(() => "");
     row[0] = "Flux fictif " + index;
-    row[3] = "Front fictif " + (index % 426);
-    row[5] = "Front fictif " + ((index + 1 + Math.floor(index / 426)) % 426);
+    row[3] = "Front - Fictif " + (index % 426);
+    row[5] = "Front - Fictif " + ((index + 1 + Math.floor(index / 426)) % 426);
     row[10] = "S";
     return row.join(";");
   });

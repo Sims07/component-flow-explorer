@@ -5,9 +5,9 @@ import { HEADERS } from "../../src/flow-exploration/domain/flow-import";
 test("clicking an architecture node highlights its distant caller but not its outgoing flow", async ({ page }) => {
   await page.goto("/");
   const fixture = [
-    ["Portail", "Service commandes"],
-    ["Service commandes", "Commandes_BDD"],
-    ["Commandes_BDD", "SortieTopic"],
+    ["Portail - Module", "Service commandes - Module"],
+    ["Service commandes - Module", "Commandes_BDD - Module"],
+    ["Commandes_BDD - Module", "SortieTopic - Module"],
   ];
   const rows = fixture.map(([source, target], index) => {
     const row = HEADERS.map(() => "");
@@ -68,7 +68,7 @@ test("clicking an architecture node highlights its distant caller but not its ou
   await page.mouse.click(bounds!.x + target!.x, bounds!.y + target!.y);
   await expect(
     page.getByRole("complementary", { name: "Inspecteur" }).getByRole("heading", {
-      name: "Commandes_BDD",
+      name: "Commandes_BDD - Module",
     }),
   ).toBeVisible();
   await expect.poll(() => findNode("Topic")).toBeNull();
@@ -80,11 +80,11 @@ test("clicking an architecture node highlights its distant caller but not its ou
 test("the Architecture tab filters components and incident links without changing Cartographie", async ({ page }) => {
   await page.goto("/");
   const chain = [
-    ["Portail", "PortailBFF"],
-    ["PortailBFF", "Service commandes"],
-    ["Service commandes", "BatchArchive"],
-    ["BatchArchive", "Archives_BDD"],
-    ["Service commandes", "EIP_Routeur"],
+    ["Portail - Module", "PortailBFF - Module"],
+    ["PortailBFF - Module", "Service commandes - Module"],
+    ["Service commandes - Module", "BatchArchive - Module"],
+    ["BatchArchive - Module", "Archives_BDD - Module"],
+    ["Service commandes - Module", "EIP_Routeur - Module"],
   ];
   const rows = chain.map(([source, destination], index) => {
     const row = HEADERS.map(() => "");
@@ -123,4 +123,84 @@ test("the Architecture tab filters components and incident links without changin
   await architecture.click();
   await expect(stats).toContainText("3 composants");
   await expect(types.getByRole("checkbox", { name: "BFF", exact: true })).not.toBeChecked();
+});
+
+test("Architecture detects and filters caller and callee actors independently", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const csv = [
+    "Nom;Appelant;Nom technique Appelant;Appelé;Nom technique Appelé",
+    "Demande;Gestionnaire;agent01;Portail - Front;front01",
+    "Retour;Portail - Front;front01;Ext_SI-Partenaire;ext01",
+  ].join("\n");
+  await page.locator("#file").setInputFiles({
+    name: "acteurs-fictifs.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  const stats = page.locator("#summary");
+  await expect(stats).toContainText("3 composants");
+  await page.getByRole("button", { name: "Architecture", exact: true }).click();
+  const types = page.getByRole("group", { name: "Types affichés" });
+  const external = types.getByRole("checkbox", { name: "Acteurs externes", exact: true });
+  const symbols = types.locator("label > img");
+  await expect(symbols).toHaveCount(10);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect
+    .poll(() =>
+      symbols.evaluateAll((images) =>
+        images.every((image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0),
+      ),
+    )
+    .toBe(true);
+  const legendActor = types.getByText("Acteurs", { exact: true }).locator("img");
+  const actorIcon = await legendActor.getAttribute("src");
+  expect(decodeURIComponent(actorIcon ?? "")).toMatch(/<circle[^>]*>.*<path/);
+
+  // The graph uses the same colored silhouette: both the head and separated feet are rendered.
+  const canvas = page.locator('#graph canvas[data-id$="-node"]');
+  const cssColor = /fill="(#[0-9a-f]{6})"/i.exec(decodeURIComponent(actorIcon ?? ""))?.[1];
+  expect(cssColor).toBeDefined();
+  await expect
+    .poll(() =>
+      canvas.evaluate((surface: HTMLCanvasElement, hex) => {
+        const channels = hex!
+          .slice(1)
+          .match(/../g)!
+          .map((channel) => Number.parseInt(channel, 16));
+        const { width, height } = surface;
+        const rgba = surface.getContext("2d")!.getImageData(0, 0, width, height).data;
+        let minY = height;
+        let maxY = -1;
+        for (let i = 0; i < rgba.length; i += 4) {
+          if (rgba[i + 3]! < 240 || channels.some((channel, index) => Math.abs(rgba[i + index]! - channel) > 2))
+            continue;
+          const y = Math.floor(i / 4 / width);
+          minY = Math.min(minY, y);
+          maxY = Math.max(maxY, y);
+        }
+        if (maxY <= minY) return false;
+        const y = Math.floor(minY + (maxY - minY) * 0.85);
+        let groups = 0;
+        let wasMatch = false;
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4;
+          const match =
+            rgba[i + 3]! >= 240 && channels.every((channel, index) => Math.abs(rgba[i + index]! - channel) <= 2);
+          if (match && !wasMatch) groups++;
+          wasMatch = match;
+        }
+        return groups >= 2;
+      }, cssColor),
+    )
+    .toBe(true);
+  await external.uncheck();
+  await expect(stats).toContainText("2 composants");
+  await expect(stats).toContainText("1 flux");
+  await types.getByRole("checkbox", { name: "Acteurs", exact: true }).uncheck();
+  await expect(stats).toContainText("1 composants");
+  await expect(stats).toContainText("0 flux");
+  await external.check();
+  await expect(stats).toContainText("2 composants");
+  await expect(stats).toContainText("1 flux");
 });

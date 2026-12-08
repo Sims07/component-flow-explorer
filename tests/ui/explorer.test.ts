@@ -9,6 +9,7 @@ import { scoreCell, scoreLegend, sortableTable } from "../../src/shared/ui/desig
 
 let selection: (value: Selection | null) => void;
 const renderer: GraphRenderer = {
+  kindIcon: (kind) => "data:image/svg+xml," + kind,
   update: vi.fn(),
   onSelect: (callback) => {
     selection = callback;
@@ -188,24 +189,30 @@ it("sorts metrics numerically and alphabetically, independently of cycle sorting
   const [metrics, cycles] = node("table").querySelectorAll("table");
   const metricHeaders = metrics!.querySelectorAll("th");
   const names = () => [...metrics!.querySelectorAll("tbody button")].map((button) => button.textContent);
-  expect(names()[0]).toBe("Dossiers");
+  expect(names()[0]).toBe("Dossiers - Composant");
   expect(metricHeaders[4]!.getAttribute("aria-sort")).toBe("descending");
   metricHeaders[2]!.querySelector("button")!.click();
-  expect(names()[0]).toBe("Dossiers");
+  expect(names()[0]).toBe("Dossiers - Composant");
   expect(metricHeaders[2]!.getAttribute("aria-sort")).toBe("descending");
   metricHeaders[2]!.querySelector("button")!.click();
   expect(metricHeaders[2]!.getAttribute("aria-sort")).toBe("ascending");
-  expect(names()[0]).toBe("Référentiel");
+  expect(names()[0]).toBe("Référentiel - Composant");
   metricHeaders[0]!.querySelector("button")!.click();
-  expect(names()).toEqual(["Dossiers", "Notifications", "Portail", "Référentiel", "Stockage"]);
+  expect(names()).toEqual([
+    "Dossiers - Composant",
+    "Notifications - Composant",
+    "Portail - Front",
+    "Référentiel - Composant",
+    "Stockage - Composant",
+  ]);
   metricHeaders[0]!.querySelector("button")!.click();
-  expect(names()[0]).toBe("Stockage");
+  expect(names()[0]).toBe("Stockage - Composant");
   const cycleHeaders = cycles!.querySelectorAll("th");
   expect(cycleHeaders[1]!.getAttribute("aria-sort")).toBe("descending");
   cycleHeaders[0]!.querySelector("button")!.click();
   expect(cycleHeaders[0]!.getAttribute("aria-sort")).toBe("ascending");
   expect(metricHeaders[0]!.getAttribute("aria-sort")).toBe("descending");
-  expect(cycles!.querySelector("summary")!.textContent).toBe("Dossiers");
+  expect(cycles!.querySelector("summary")!.textContent).toBe("Dossiers - Composant");
 });
 
 it("ranks the full input before limiting rows, using numeric rather than text order", () => {
@@ -250,7 +257,7 @@ it("uses fixed scorecard bands and preserves exact counts", () => {
 it("collapses panels independently, retains filters and reopens inspection on selection", () => {
   expect(node("zoom-level").textContent).toBe("50 %");
   const search = node<HTMLInputElement>("search");
-  search.value = "Dossiers";
+  search.value = "Dossiers - Composant";
   search.dispatchEvent(new Event("input"));
   click("toggle-filters");
   expect(node("search-panel").hidden).toBe(true);
@@ -261,7 +268,7 @@ it("collapses panels independently, retains filters and reopens inspection on se
   expect(node("inspector").hidden).toBe(false);
   expect(node("toggle-inspector").getAttribute("aria-expanded")).toBe("true");
   click("toggle-filters");
-  expect(search.value).toBe("Dossiers");
+  expect(search.value).toBe("Dossiers - Composant");
   change(node<HTMLSelectElement>("filter-width"), "wide");
   change(node<HTMLSelectElement>("inspector-width"), "wide");
   expect(node("workspace").dataset.filterWidth).toBe("wide");
@@ -291,7 +298,7 @@ it("jumps to a DSM component, aligns pages, and inspects filtered flow details",
   expect(node("table").querySelectorAll(".ds-matrix-anchor")).toHaveLength(2);
   expect(node("table").querySelector("tfoot td:last-child")?.textContent).toBe("5");
   const button = node("table").querySelector<HTMLButtonElement>(
-    'button[aria-label="Portail → Dossiers : 1 flux · Cycle structurel"]',
+    'button[aria-label="Portail - Front → Dossiers - Composant : 1 flux · Cycle structurel"]',
   )!;
   button.click();
   expect(node("inspector").textContent).toContain("1 flux dans cette cellule DSM");
