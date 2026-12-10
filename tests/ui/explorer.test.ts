@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { syntheticDataset } from "../../src/flow-exploration/application/example";
+import { importMatrix } from "../../src/flow-exploration/domain/flow-import";
 import type { GraphRenderer, Selection } from "../../src/flow-exploration/ports/graph-renderer";
 import type { FileImporter } from "../../src/flow-exploration/ports/io";
 import { mountExplorer } from "../../src/flow-exploration/ui/explorer";
@@ -395,4 +396,41 @@ it("keeps the previous saved dataset removable when a replacement exceeds browse
   await vi.waitFor(() => expect(clear).toHaveBeenCalledTimes(1));
   await vi.waitFor(() => expect(node("last-import-status").textContent).toContain("Import mémorisé effacé"));
   expect(node("status").textContent).toContain("Fichier fictif");
+});
+
+it("shortens imported map labels without losing their original identity when filtered or inspected", async () => {
+  const fullName = "DEMO_SI--API Comptes";
+  const dataset = importMatrix([
+    ["Nom", "Appelant", "Nom technique Appelant", "Appelé", "Nom technique Appelé"],
+    ["Consultation", "DEMO_SI--Portail Front", "front-demo", fullName, "api-demo"],
+    ["Lecture", fullName, "api-demo", "DEMO_SI--BDD Archives", "db-demo"],
+  ]);
+  vi.mocked(importer.read).mockResolvedValueOnce({ dataset, label: "Noms de carte fictifs" });
+  chooseFile("libelles-fictifs.csv");
+  const scene = () => vi.mocked(renderer.update).mock.calls.at(-1)?.[0];
+  const api = () => scene()?.nodes.find(({ id }) => id === "technical:api-demo");
+  await vi.waitFor(() => expect(api()).toMatchObject({ label: "API Comptes", kind: "service" }));
+
+  view("architecture");
+  await vi.waitFor(() => expect(scene()?.layout).toBe("architecture"));
+  expect(api()?.label).toBe("API Comptes");
+  const search = node<HTMLInputElement>("search");
+  search.value = fullName;
+  search.dispatchEvent(new Event("input"));
+  expect(api()?.label).toBe("API Comptes");
+  search.value = "DEMO_SI--BDD Archives";
+  search.dispatchEvent(new Event("input"));
+  expect(scene()?.nodes).toHaveLength(2);
+  expect(api()?.label).toBe("API Comptes");
+  selection({ kind: "node", id: "technical:api-demo" });
+  expect(node("inspector").querySelector("h3")?.textContent).toBe(fullName);
+  expect(node("inspector").textContent).toContain("api-demo");
+  expect(dataset.rows[0]?.values).toContain(fullName);
+
+  view("middleware");
+  expect(api()?.label).toBe(fullName);
+  view("global");
+  expect(api()?.label).toBe("API Comptes");
+  click("demo");
+  expect(api()).toBeUndefined();
 });

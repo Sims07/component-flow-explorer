@@ -32,6 +32,8 @@ Les noms techniques, puis les noms affichés, donnent des indices : `Topic` (cyl
 
 L’onglet **Architecture** garde la disposition par couches et permet de masquer chaque type de composant, sans modifier la Cartographie. Les cases reprennent formes et couleurs du graphe et servent de légende. Les flux reliés à des composants masqués disparaissent également, sans créer de liens de substitution.
 
+Dans **Cartographie** et **Architecture**, un préfixe de code suivi de `--` est masqué dans les libellés de la carte s'il est partagé par au moins trois composants du jeu technique chargé. Un libellé reste entier si le raccourcir ferait apparaître un doublon. Les filtres n'affectent pas cette détection ; les noms d'origine restent dans l'inspecteur, la recherche et les exports de données.
+
 Dans **Architecture** et dans la Cartographie par couches, le **Mode focus** met en évidence tous les appelants directs et indirects du composant sélectionné jusqu'aux racines, sur les flux visibles après filtrage. Les autres flux restent en arrière-plan.
 
 Dans les libellés Appelant et Appelé, un nom renseigné sans tiret désigne un **acteur** (silhouette UML). Le préfixe `Ext_SI` dans le libellé ou le nom technique désigne un **acteur externe** (losange), même en présence d’un tiret. Les deux catégories ont leur filtre et se placent au-dessus des fronts. L’inspecteur permet de corriger un cas atypique.

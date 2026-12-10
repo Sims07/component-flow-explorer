@@ -10,7 +10,7 @@ import type { Flow } from "../domain/model";
 import type { GraphRenderer, Selection } from "../ports/graph-renderer";
 import type { FileImporter, ImportResult, LastImportStore } from "../ports/io";
 import { action, element, field, option, renderStats, status } from "../../shared/ui/design-system/controls";
-import { createScene, resolveLayout } from "./scene";
+import { componentMapLabels, createScene, resolveLayout } from "./scene";
 import { analyzeTopology, groupGraph } from "../domain/topology";
 import type { Topology } from "../domain/topology";
 import { aggregateScene, initialMatrix, renderMatrix, renderMetrics } from "./topology";
@@ -108,6 +108,7 @@ export function mountExplorer(
   let layoutTicket = 0;
   let layoutPending = false;
   let dataset = syntheticDataset();
+  let mapLabels = componentMapLabels(dataset.graph.components);
   let view: View = "global";
   let selection: Selection | null = null;
   let serial = 0;
@@ -394,6 +395,7 @@ export function mountExplorer(
           color.value as ColorMode,
           view === "architecture" ? "architecture" : layout.value,
           labels.checked,
+          view === "architecture" || view === "global" ? mapLabels : undefined,
         ),
       );
     }
@@ -591,6 +593,7 @@ export function mountExplorer(
 
   function replace(next: Dataset, label: string) {
     dataset = next;
+    mapLabels = componentMapLabels(next.graph.components);
     groupId = "";
     matrix = initialMatrix;
     matrixPair = null;

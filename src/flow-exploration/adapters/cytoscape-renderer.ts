@@ -177,7 +177,7 @@ export function createCytoscapeRenderer(
           "border-color": "data(ink)",
           "border-width": 1.5,
           color: "data(ink)",
-          "font-size": 15,
+          "font-size": 13,
           "font-weight": 600,
         },
       },
