@@ -273,3 +273,49 @@ test("Architecture counts DESIR as ESB and hides only its incident flows", async
   await expect(totals).toContainText("4 composants");
   await expect(totals).toContainText("3 flux");
 });
+
+test("a clipped technical node label is readable on hover without opening the inspector", async ({ page }) => {
+  await page.goto("/");
+  const name = "BDD Référentiel historique des commandes de démonstration - sauvegardes trimestrielles";
+  const csv = ["Nom;Appelant;Appelé", "Lit;Service - API;" + name].join("\n");
+  const input = page.locator("#file");
+  await expect(input).toBeEnabled();
+  await input.setInputFiles({ name: "libelle-long-fictif.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await expect(page.locator("#summary")).toContainText("2 composants");
+  await page.getByRole("button", { name: "Architecture", exact: true }).click();
+  await expect(page.locator("#graph-layout-status")).toHaveText("Disposition appliquée.");
+  const canvas = page.locator('#graph canvas[data-id$="-node"]');
+  await canvas.scrollIntoViewIfNeeded();
+  const findDatabase = () =>
+    canvas.evaluate((surface: HTMLCanvasElement, hex) => {
+      const expected = hex
+        .slice(1)
+        .match(/../g)!
+        .map((value) => Number.parseInt(value, 16));
+      const { width, height } = surface;
+      const rgba = surface.getContext("2d")!.getImageData(0, 0, width, height).data;
+      let count = 0,
+        totalX = 0,
+        totalY = 0;
+      for (let i = 0; i < rgba.length; i += 4) {
+        if (rgba[i + 3]! < 248 || expected.some((value, j) => Math.abs(rgba[i + j]! - value) > 2)) continue;
+        count++;
+        totalX += (i / 4) % width;
+        totalY += Math.floor(i / 4 / width);
+      }
+      return count
+        ? { x: (totalX / count / width) * surface.clientWidth, y: (totalY / count / height) * surface.clientHeight }
+        : null;
+    }, architectureKindFill("database"));
+  await expect.poll(findDatabase).not.toBeNull();
+  const position = (await findDatabase())!;
+  const bounds = (await canvas.boundingBox())!;
+  await page.mouse.move(bounds.x + position.x, bounds.y + position.y);
+  const tooltip = page.getByRole("tooltip");
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toHaveText(name);
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toBeHidden();
+  await page.mouse.click(bounds.x + position.x, bounds.y + position.y);
+  await expect(page.getByRole("complementary", { name: "Inspecteur" }).getByRole("heading", { name })).toBeVisible();
+});
