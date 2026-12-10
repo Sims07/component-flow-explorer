@@ -71,14 +71,26 @@ test("switches the architecture edge tracing without moving the viewport", async
   await expect(routing).toHaveValue("direct");
   await page.getByRole("button", { name: "Agrandir", exact: true }).click();
   const zoom = await page.locator("#zoom-level").innerText();
-  const pixels = () =>
-    page.locator('#graph canvas[data-id$="-node"]').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
-  // Wait for the map to be painted before recording its original tracing.
+  // Compare the gap containing the two links, not browser-dependent text rasterization.
+  const linkMask = () =>
+    page.locator('#graph canvas[data-id$="-node"]').evaluate((canvas: HTMLCanvasElement) => {
+      const y = Math.floor(canvas.height * 0.34);
+      const h = Math.floor(canvas.height * 0.21);
+      const { data } = canvas.getContext("2d")!.getImageData(0, y, canvas.width, h);
+      let mask = "";
+      for (let row = 0; row < h; row += 3)
+        for (let x = 0; x < canvas.width; x += 3) mask += data[(row * canvas.width + x) * 4 + 3]! > 100 ? "1" : "0";
+      return mask;
+    });
   await page.locator("#graph").evaluate(() => new Promise(requestAnimationFrame));
-  const direct = await pixels();
+  const direct = await linkMask();
+  const changedSamples = async () => {
+    const next = await linkMask();
+    return Array.from(next).filter((value, i) => value !== direct[i]).length;
+  };
   await routing.selectOption("orthogonal");
-  await expect.poll(pixels).not.toBe(direct);
+  await expect.poll(changedSamples).toBeGreaterThan(30);
   await expect(page.locator("#zoom-level")).toHaveText(zoom);
   await routing.selectOption("direct");
-  await expect.poll(pixels).toBe(direct);
+  await expect.poll(changedSamples).toBeLessThan(5);
 });
