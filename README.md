@@ -36,6 +36,8 @@ Dans **Cartographie** et **Architecture**, un préfixe de code suivi de `--` est
 
 Les composants dont l'un des noms contient le mot `DESIR` sont affichés comme **DESIR (ESB)**, en turquoise avec un symbole de routage, dans la couche Services et intégration. La légende Architecture les compte et permet de les masquer avec leurs flux incidents.
 
+Dans la barre de la carte technique, **Tracé des flux → Orthogonal (90°)** remplace le tracé direct par des coudes sans déplacer les composants. Les boucles et les flux parallèles ou réciproques restent courbes pour éviter de les superposer.
+
 Dans **Architecture** et dans la Cartographie par couches, le **Mode focus** met en évidence tous les appelants directs et indirects du composant sélectionné jusqu'aux racines, sur les flux visibles après filtrage. Les autres flux restent en arrière-plan.
 
 Dans les libellés Appelant et Appelé, un nom renseigné sans tiret désigne un **acteur** (silhouette UML). Le préfixe `Ext_SI` dans le libellé ou le nom technique désigne un **acteur externe** (losange), même en présence d’un tiret. Les deux catégories ont leur filtre et se placent au-dessus des fronts. L’inspecteur permet de corriger un cas atypique.

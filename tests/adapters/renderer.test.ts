@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import cytoscape from "cytoscape";
 import {
   categoryColor,
+  applyEdgeRouting,
   architectureKindColor,
   highlightSelection,
   synchronize,
@@ -197,5 +198,32 @@ it("renders an ESB as a turquoise barrel with a dedicated routing glyph", () => 
   expect(bus.data("color")).toBe(architectureKindColor("esb"));
   expect(decodeURIComponent(bus.data("symbol"))).toContain("M18 29H35");
   expect(decodeURIComponent(componentSymbol("esb", architectureKindColor("esb")))).toContain("M18 29H35");
+  core.destroy();
+});
+
+it("routes single links orthogonally without collapsing reciprocal links or loops", () => {
+  const core = cytoscape({ headless: true });
+  const scene: GraphScene = {
+    nodes: ["a", "b", "c"].map((id) => ({ id, label: id, type: "Service" })),
+    edges: [
+      { id: "ab", source: "a", target: "b" },
+      { id: "ba", source: "b", target: "a" },
+      { id: "bc", source: "b", target: "c" },
+      { id: "aa", source: "a", target: "a" },
+    ].map((edge) => ({ ...edge, label: edge.id, category: "unknown", exchange: "unknown" })),
+    layout: "architecture",
+    labels: true,
+  };
+  synchronize(core, scene);
+  const position = core.getElementById("n:a").position();
+  applyEdgeRouting(core, "orthogonal");
+  expect(core.edges(".orthogonal").map((edge) => edge.id())).toEqual(["e:bc"]);
+  synchronize(core, { ...scene, edges: scene.edges.filter(({ id }) => id !== "ba") });
+  applyEdgeRouting(core, "orthogonal");
+  expect(core.edges(".orthogonal").map((edge) => edge.id())).toEqual(["e:ab", "e:bc"]);
+  expect(core.getElementById("n:a").position()).toEqual(position);
+  applyEdgeRouting(core, "direct");
+  expect(core.edges(".orthogonal")).toHaveLength(0);
+  expect(core.getElementById("e:ab").target().id()).toBe("n:b");
   core.destroy();
 });

@@ -81,6 +81,7 @@ export function mountExplorer(
   const direction = get<HTMLSelectElement>("direction");
   const depth = get<HTMLSelectElement>("depth");
   const layout = get<HTMLSelectElement>("layout");
+  const edgeRouting = get<HTMLSelectElement>("edge-routing");
   const color = get<HTMLSelectElement>("color");
   const labels = get<HTMLInputElement>("labels");
   const focusMode = get<HTMLInputElement>("graph-focus");
@@ -760,6 +761,7 @@ export function mountExplorer(
   for (const button of doc.querySelectorAll<HTMLButtonElement>("[data-view]"))
     button.onclick = () => switchView(button.dataset.view as View);
   for (const control of [focus, direction, depth, color, labels]) control.onchange = render;
+  edgeRouting.onchange = () => renderer.setEdgeRouting(edgeRouting.value === "orthogonal" ? "orthogonal" : "direct");
   layout.onchange = () => {
     if (graphFrame.hidden) return;
     void renderWithLayoutFeedback(() => {

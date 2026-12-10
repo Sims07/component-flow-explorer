@@ -47,3 +47,50 @@ test("the Carnet overview centers statistics and gives the architecture map the 
   await expect(filters).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("switches the architecture edge tracing without moving the viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/");
+  await expect(page.locator("#file")).toBeEnabled();
+  await page.locator("#file").setInputFiles({
+    name: "liaisons-fictives.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      [
+        "Nom;Appelant;Appelé",
+        "Consulte;Client;Portail - Front",
+        "Recherche;Portail - Front;Dossiers - API",
+        "Classe;Portail - Front;Archives - API",
+      ].join("\n"),
+    ),
+  });
+  await expect(page.locator("#summary")).toContainText("4 composants");
+  await page.getByRole("button", { name: "Architecture", exact: true }).click();
+  await expect(page.locator("#graph .architecture-lane")).toHaveCount(3);
+  const routing = page.getByRole("combobox", { name: "Tracé des flux" });
+  await expect(routing).toHaveValue("direct");
+  await page.getByRole("button", { name: "Agrandir", exact: true }).click();
+  const zoom = await page.locator("#zoom-level").innerText();
+  // Compare the gap containing the two links, not browser-dependent text rasterization.
+  const linkMask = () =>
+    page.locator('#graph canvas[data-id$="-node"]').evaluate((canvas: HTMLCanvasElement) => {
+      const y = Math.floor(canvas.height * 0.34);
+      const h = Math.floor(canvas.height * 0.21);
+      const { data } = canvas.getContext("2d")!.getImageData(0, y, canvas.width, h);
+      let mask = "";
+      for (let row = 0; row < h; row += 3)
+        for (let x = 0; x < canvas.width; x += 3) mask += data[(row * canvas.width + x) * 4 + 3]! > 100 ? "1" : "0";
+      return mask;
+    });
+  await page.locator("#graph").evaluate(() => new Promise(requestAnimationFrame));
+  const direct = await linkMask();
+  const changedSamples = async () => {
+    const next = await linkMask();
+    return Array.from(next).filter((value, i) => value !== direct[i]).length;
+  };
+  await routing.selectOption("orthogonal");
+  await expect.poll(changedSamples).toBeGreaterThan(30);
+  await expect(page.locator("#zoom-level")).toHaveText(zoom);
+  await routing.selectOption("direct");
+  await expect.poll(changedSamples).toBeLessThan(5);
+});
