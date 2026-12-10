@@ -1,10 +1,12 @@
 import cytoscape from "cytoscape";
 import type { Core, ElementDefinition } from "cytoscape";
-import type { GraphRenderer, GraphScene, Selection } from "../ports/graph-renderer";
+import type { GraphRenderer, GraphScene, RenderNode, Selection } from "../ports/graph-renderer";
 import { attachOverview } from "./graph-overview";
 import { architectureLayout } from "./architecture-layout";
 import { componentShapeStyles, componentSymbol, esbRoutingIcon } from "./component-shapes";
 import type { ComponentKind } from "../domain/component-kind";
+import { fitNodeLabel } from "./node-labels";
+import type { FittedNodeLabel } from "./node-labels";
 
 const COLORS = ["#2563a6", "#a46a23", "#517f63", "#7655a8", "#a84251", "#527984"];
 
@@ -66,15 +68,23 @@ export function highlightSelection(core: Core, selection: Selection | null, upst
   });
 }
 
-export function synchronize(core: Core, scene: GraphScene): boolean {
+export function synchronize(
+  core: Core,
+  scene: GraphScene,
+  fitLabel?: (node: RenderNode, layout: GraphScene["layout"]) => FittedNodeLabel,
+): boolean {
   const next = new Map<string, ElementDefinition>();
-  for (const node of scene.nodes)
+  for (const node of scene.nodes) {
+    const fitted = fitLabel?.(node, scene.layout);
     next.set("n:" + node.id, {
       group: "nodes",
       data: {
         id: "n:" + node.id,
         key: node.id,
-        label: node.label,
+        label: fitted?.text ?? node.label,
+        fullLabel: node.label,
+        labelClipped: fitted?.clipped ?? false,
+        labelSize: fitted?.size ?? 10,
         color:
           node.color ??
           ((scene.layout === "architecture" || node.kind === "esb") && node.kind
@@ -87,6 +97,7 @@ export function synchronize(core: Core, scene: GraphScene): boolean {
         symbol: node.kind === "actor" ? actorSymbol : node.kind === "esb" ? esbSymbol : "",
       },
     });
+  }
   for (const edge of scene.edges)
     next.set("e:" + edge.id, {
       group: "edges",
@@ -132,6 +143,16 @@ export function createCytoscapeRenderer(
   presentation: "technical" | "macro" = "technical",
 ): GraphRenderer {
   const macro = presentation === "macro";
+  const doc = container.ownerDocument;
+  const context = macro ? null : doc.createElement("canvas").getContext("2d");
+  const fitLabel = context
+    ? (node: RenderNode, layout: GraphScene["layout"]) =>
+        fitNodeLabel(node, layout, (value, size, weight) => {
+          const font = weight + " " + size + "px sans-serif";
+          if (context.font !== font) context.font = font;
+          return context.measureText(value).width;
+        })
+    : undefined;
   const core = cytoscape({
     container,
     elements: [],
@@ -191,11 +212,68 @@ export function createCytoscapeRenderer(
           'node[architecture = 1][kind = "front"], node[architecture = 1][kind = "service"], node[architecture = 1][kind = "generic"]',
         style: { width: 136, height: 42, "text-max-width": "122px" },
       },
+      ...(fitLabel
+        ? [
+            {
+              selector: "node",
+              style: {
+                "font-family": "sans-serif",
+                "font-size": "data(labelSize)",
+                "text-wrap": "wrap",
+                // Only line breaks prepared above are wanted; never wrap a third line.
+                "text-max-width": "1000px",
+              },
+            } as const,
+          ]
+        : []),
       { selector: 'edge[line = "dashed"]', style: { "line-style": "dashed" } },
       { selector: ".dimmed", style: { opacity: 0.12 } },
       { selector: ":selected", style: { "overlay-color": "#24476c", "overlay-opacity": 0.2, "overlay-padding": 5 } },
     ],
   });
+  const tooltip = doc.createElement("div");
+  tooltip.className = "graph-node-label";
+  tooltip.hidden = true;
+  tooltip.setAttribute("role", "tooltip");
+  let hideTimer: ReturnType<typeof setTimeout> | undefined;
+  function cancelHide() {
+    clearTimeout(hideTimer);
+  }
+  function hideLabel() {
+    cancelHide();
+    tooltip.hidden = true;
+    tooltip.textContent = "";
+    doc.removeEventListener("keydown", dismissLabel);
+  }
+  function dismissLabel(event: KeyboardEvent) {
+    if (event.key === "Escape") hideLabel();
+  }
+  function deferHide() {
+    cancelHide();
+    hideTimer = setTimeout(hideLabel, 220);
+  }
+  if (fitLabel) {
+    container.append(tooltip);
+    tooltip.addEventListener("pointerenter", cancelHide);
+    tooltip.addEventListener("pointerleave", deferHide);
+    core.on("mouseover", "node", (event) => {
+      const node = event.target;
+      hideLabel();
+      if (!node.data("labelClipped")) return;
+      tooltip.textContent = node.data("fullLabel");
+      tooltip.hidden = false;
+      const bounds = node.renderedBoundingBox({ includeLabels: false, includeOverlays: false });
+      const limit = container.clientWidth - tooltip.offsetWidth - 8;
+      const left = (bounds.x1 + bounds.x2 - tooltip.offsetWidth) / 2;
+      const above = bounds.y1 - tooltip.offsetHeight - 4;
+      tooltip.style.left = Math.max(8, Math.min(limit, left)) + "px";
+      const topLimit = container.clientHeight - tooltip.offsetHeight - 4;
+      tooltip.style.top = Math.max(4, Math.min(topLimit, above >= 4 ? above : bounds.y2 + 4)) + "px";
+      doc.addEventListener("keydown", dismissLabel);
+    });
+    core.on("mouseout", "node", deferHide);
+    core.on("viewport tap", hideLabel);
+  }
   const laneOverlay = container.ownerDocument.createElement("div");
   laneOverlay.className = "architecture-lanes";
   laneOverlay.setAttribute("aria-hidden", "true");
@@ -285,7 +363,8 @@ export function createCytoscapeRenderer(
     kindIcon: (kind) => componentSymbol(kind, architectureKindColor(kind)),
     update(scene) {
       core.resize();
-      const added = synchronize(core, scene);
+      hideLabel();
+      const added = synchronize(core, scene, fitLabel);
       laneOverlay.hidden = macro || scene.layout !== "architecture" || !scene.nodes.length;
       if (scene.layout === "architecture") {
         const key = JSON.stringify(scene.nodes.map(({ id, kind }) => [id, kind]));
@@ -339,6 +418,7 @@ export function createCytoscapeRenderer(
       highlightSelection(core, selection, traceArchitectureCallers === true && lastLayout === "architecture");
     },
     resize() {
+      hideLabel();
       core.resize();
       refreshOverview();
     },

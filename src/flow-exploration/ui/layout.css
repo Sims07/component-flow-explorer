@@ -468,3 +468,20 @@ main {
     display: none;
   }
 }
+
+.graph-node-label {
+  position: absolute;
+  z-index: 5;
+  max-inline-size: min(28rem, calc(100% - 1rem));
+  max-block-size: calc(100% - 0.5rem);
+  overflow: auto;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  box-shadow: var(--ds-shadow);
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
