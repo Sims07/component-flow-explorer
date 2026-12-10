@@ -10,7 +10,7 @@ import type { Flow } from "../domain/model";
 import type { GraphRenderer, Selection } from "../ports/graph-renderer";
 import type { FileImporter, ImportResult, LastImportStore } from "../ports/io";
 import { action, element, field, option, renderStats, status } from "../../shared/ui/design-system/controls";
-import { createScene, resolveLayout } from "./scene";
+import { componentMapLabels, createScene, resolveLayout } from "./scene";
 import { analyzeTopology, groupGraph } from "../domain/topology";
 import type { Topology } from "../domain/topology";
 import { aggregateScene, initialMatrix, renderMatrix, renderMetrics } from "./topology";
@@ -35,7 +35,7 @@ const FLOW_LEGEND = "Trait continu : synchrone · tirets : asynchrone · état i
 const LAYER_LEGEND =
   "Par couches : acteurs → fronts → BFF → AM Gateway → API/services, EIP et batchs → topics et bases.";
 const COMPONENT_LEGEND =
-  "Acteur : silhouette UML · Acteur externe : losange · Topic : cylindre horizontal · BDD : cylindre vertical · EIP : hexagone · BFF : étiquette à pointe · Batch : rectangle à coins coupés · AM Gateway : pentagone. " +
+  "Acteur : silhouette UML · Acteur externe : losange · Topic : cylindre horizontal · BDD : cylindre vertical · EIP : hexagone · DESIR (ESB) : symbole de routage · BFF : étiquette à pointe · Batch : rectangle à coins coupés · AM Gateway : pentagone. " +
   LAYER_LEGEND;
 const ARCHITECTURE_TYPES = [
   ["actor", "Acteurs"],
@@ -45,6 +45,7 @@ const ARCHITECTURE_TYPES = [
   ["am-gateway", "AM Gateway"],
   ["service", "API / services"],
   ["eip", "EIP"],
+  ["esb", "DESIR (ESB)"],
   ["batch", "Batchs"],
   ["topic", "Topics"],
   ["database", "Bases de données"],
@@ -108,6 +109,7 @@ export function mountExplorer(
   let layoutTicket = 0;
   let layoutPending = false;
   let dataset = syntheticDataset();
+  let mapLabels = componentMapLabels(dataset.graph.components);
   let view: View = "global";
   let selection: Selection | null = null;
   let serial = 0;
@@ -394,6 +396,7 @@ export function mountExplorer(
           color.value as ColorMode,
           view === "architecture" ? "architecture" : layout.value,
           labels.checked,
+          view === "architecture" || view === "global" ? mapLabels : undefined,
         ),
       );
     }
@@ -591,6 +594,7 @@ export function mountExplorer(
 
   function replace(next: Dataset, label: string) {
     dataset = next;
+    mapLabels = componentMapLabels(next.graph.components);
     groupId = "";
     matrix = initialMatrix;
     matrixPair = null;

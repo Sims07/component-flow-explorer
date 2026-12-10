@@ -149,7 +149,7 @@ test("Architecture detects and filters caller and callee actors independently", 
   const types = page.getByRole("group", { name: "Types affichés" });
   const external = types.getByRole("checkbox", { name: "Acteurs externes (1)", exact: true });
   const symbols = types.locator("label > img");
-  await expect(symbols).toHaveCount(11);
+  await expect(symbols).toHaveCount(12);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect
     .poll(() =>
@@ -237,4 +237,39 @@ test("Architecture can hide a Gravity AM Gateway and only its incident flows", a
   await expect(gateway).not.toBeChecked();
   await gateway.check();
   await expect(stats).toContainText("3 flux");
+});
+
+test("Architecture counts DESIR as ESB and hides only its incident flows", async ({ page }) => {
+  await page.goto("/");
+  const csv = [
+    "Nom;Appelant;Nom technique Appelant;Appelé;Nom technique Appelé",
+    "Route;DEMO_SI--Portail Front;front-fictif;DEMO_DESIR--Bus;bus-fictif",
+    "Transmet;DEMO_DESIR--Bus;bus-fictif;DEMO_SI--API Commandes;api-fictif",
+    "Stocke;DEMO_SI--API Commandes;api-fictif;DEMO_SI--BDD Archives;bdd-fictif",
+  ].join("\n");
+  await expect(page.locator("#file")).toBeEnabled();
+  await page.locator("#file").setInputFiles({
+    name: "bus-fictifs.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  const totals = page.locator("#summary");
+  await expect(totals).toContainText("4 composants");
+  await page.getByRole("button", { name: "Architecture", exact: true }).click();
+  const legend = page.getByRole("group", { name: "Types affichés" });
+  const bus = legend.getByRole("checkbox", { name: "DESIR (ESB) (1)", exact: true });
+  await expect(bus).toBeChecked();
+  const icon = legend.locator("label").filter({ hasText: "DESIR (ESB)" }).locator("img");
+  expect(decodeURIComponent((await icon.getAttribute("src")) ?? "")).toContain("M18 29H35");
+  await expect(page.locator("#graph .architecture-lane")).toHaveText([
+    "Front",
+    "Services et intégration",
+    "Données et événements",
+  ]);
+  await bus.uncheck();
+  await expect(totals).toContainText("3 composants");
+  await expect(totals).toContainText("1 flux");
+  await page.getByRole("button", { name: "Cartographie", exact: true }).click();
+  await expect(totals).toContainText("4 composants");
+  await expect(totals).toContainText("3 flux");
 });

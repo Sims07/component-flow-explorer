@@ -3,7 +3,7 @@ import type { Core, ElementDefinition } from "cytoscape";
 import type { GraphRenderer, GraphScene, Selection } from "../ports/graph-renderer";
 import { attachOverview } from "./graph-overview";
 import { architectureLayout } from "./architecture-layout";
-import { componentShapeStyles, componentSymbol } from "./component-shapes";
+import { componentShapeStyles, componentSymbol, esbRoutingIcon } from "./component-shapes";
 import type { ComponentKind } from "../domain/component-kind";
 
 const COLORS = ["#2563a6", "#a46a23", "#517f63", "#7655a8", "#a84251", "#527984"];
@@ -27,6 +27,7 @@ const architecturePalette: Record<ComponentKind, readonly [fill: string, ink: st
   service: ["#e0eee4", "#28614a"],
   batch: ["#e9edf7", "#3d5483"],
   eip: ["#f5e8cb", "#795516"],
+  esb: ["#cbedea", "#075c58"],
   topic: ["#f2e7ed", "#78415c"],
   database: ["#e5e9e3", "#4e6357"],
   generic: ["#eeeae1", "#5d574b"],
@@ -41,6 +42,7 @@ export function architectureKindFill(kind: ComponentKind): string {
 }
 
 const actorSymbol = componentSymbol("actor", architectureKindColor("actor"));
+const esbSymbol = esbRoutingIcon(architectureKindColor("esb"));
 
 export function wheelFactor(delta: number, mode: number, precision: boolean, viewportHeight: number): number {
   const pixels = delta * (mode === 1 ? 16 : mode === 2 ? viewportHeight : 1);
@@ -75,12 +77,14 @@ export function synchronize(core: Core, scene: GraphScene): boolean {
         label: node.label,
         color:
           node.color ??
-          (scene.layout === "architecture" && node.kind ? architectureKindColor(node.kind) : categoryColor(node.type)),
+          ((scene.layout === "architecture" || node.kind === "esb") && node.kind
+            ? architectureKindColor(node.kind)
+            : categoryColor(node.type)),
         kind: node.kind ?? "generic",
         architecture: scene.layout === "architecture" ? 1 : 0,
         paper: architectureKindFill(node.kind ?? "generic"),
         ink: architectureKindColor(node.kind ?? "generic"),
-        symbol: node.kind === "actor" ? actorSymbol : "",
+        symbol: node.kind === "actor" ? actorSymbol : node.kind === "esb" ? esbSymbol : "",
       },
     });
   for (const edge of scene.edges)
@@ -177,7 +181,7 @@ export function createCytoscapeRenderer(
           "border-color": "data(ink)",
           "border-width": 1.5,
           color: "data(ink)",
-          "font-size": 15,
+          "font-size": 13,
           "font-weight": 600,
         },
       },

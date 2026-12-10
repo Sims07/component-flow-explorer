@@ -9,6 +9,7 @@ export type ComponentKind =
   | "service"
   | "batch"
   | "eip"
+  | "esb"
   | "topic"
   | "database"
   | "generic";
@@ -22,6 +23,7 @@ const architectureTiers: Record<ComponentKind, number> = {
   service: 4,
   batch: 4,
   eip: 4,
+  esb: 4,
   generic: 4,
   topic: 5,
   database: 5,
@@ -48,6 +50,7 @@ export const componentKinds = {
   "AM Gateway": "am-gateway",
   "API / service": "service",
   EIP: "eip",
+  "DESIR (ESB)": "esb",
   Topic: "topic",
   "Base de données": "database",
   Application: "generic",
@@ -68,6 +71,7 @@ export const kindLabels: Record<ComponentKind, string> = {
   service: "API / service",
   batch: "Batch / traitement",
   eip: "EIP",
+  esb: "DESIR (ESB)",
   topic: "Topic",
   database: "Base de données",
   generic: "Non détecté",
@@ -106,6 +110,7 @@ export function classifyComponent(endpoint: Endpoint, override?: ComponentOverri
   const name = endpoint.name.trim();
   if ([name, endpoint.technicalName.trim()].some((value) => /^ext_si/i.test(value))) return "external-actor";
   if ([name, endpoint.technicalName].some((value) => /\bam\s+gateway\b/i.test(value))) return "am-gateway";
+  if ([name, endpoint.technicalName].some((value) => tokens(value).includes("desir"))) return "esb";
   // This is a convention of the readable Appelant/Appelé columns, not a rule for technical IDs.
   if (name && !/[-\p{Dash_Punctuation}]/u.test(name)) return "actor";
   const technical = detect(endpoint.technicalName);
