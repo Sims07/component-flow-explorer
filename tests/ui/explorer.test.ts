@@ -10,6 +10,7 @@ import { scoreCell, scoreLegend, sortableTable } from "../../src/shared/ui/desig
 
 let selection: (value: Selection | null) => void;
 const renderer: GraphRenderer = {
+  setEdgeRouting: vi.fn(),
   kindIcon: (kind) => "data:image/svg+xml," + kind,
   update: vi.fn(),
   onSelect: (callback) => {

@@ -1,6 +1,13 @@
 import cytoscape from "cytoscape";
 import type { Core, ElementDefinition } from "cytoscape";
-import type { GraphRenderer, GraphScene, RenderNode, Selection } from "../ports/graph-renderer";
+import type {
+  EdgeRouting,
+  GraphRenderer,
+  GraphScene,
+  RenderEdge,
+  RenderNode,
+  Selection,
+} from "../ports/graph-renderer";
 import { attachOverview } from "./graph-overview";
 import { architectureLayout } from "./architecture-layout";
 import { componentShapeStyles, componentSymbol, esbRoutingIcon } from "./component-shapes";
@@ -68,6 +75,21 @@ export function highlightSelection(core: Core, selection: Selection | null, upst
   });
 }
 
+// In either direction, multiple edges between the same endpoints share one bundle.
+function edgePair({ source, target }: RenderEdge): string {
+  return JSON.stringify(source < target ? [source, target] : [target, source]);
+}
+
+export function applyEdgeRouting(core: Core, routing: EdgeRouting): void {
+  core.batch(() => {
+    if (routing === "direct") core.edges(".orthogonal").removeClass("orthogonal");
+    else {
+      core.edges("[routable = 0].orthogonal").removeClass("orthogonal");
+      core.edges("[routable = 1]").addClass("orthogonal");
+    }
+  });
+}
+
 export function synchronize(
   core: Core,
   scene: GraphScene,
@@ -98,6 +120,11 @@ export function synchronize(
       },
     });
   }
+  const bundles = new Map<string, number>();
+  for (const edge of scene.edges) {
+    const pair = edgePair(edge);
+    bundles.set(pair, (bundles.get(pair) ?? 0) + 1);
+  }
   for (const edge of scene.edges)
     next.set("e:" + edge.id, {
       group: "edges",
@@ -107,6 +134,7 @@ export function synchronize(
         source: "n:" + edge.source,
         target: "n:" + edge.target,
         label: scene.labels ? edge.label : "",
+        routable: edge.source !== edge.target && bundles.get(edgePair(edge)) === 1 ? 1 : 0,
         color: edge.color ?? categoryColor(edge.category),
         width: Math.min(8, 1.5 + Math.log2(Math.max(1, edge.count ?? 1)) * 1.5),
         line: edge.exchange === "asynchronous" ? "dashed" : "solid",
@@ -194,6 +222,7 @@ export function createCytoscapeRenderer(
           "text-background-opacity": 0.85,
         },
       },
+      { selector: "edge.orthogonal", style: { "curve-style": "taxi" } },
       ...componentShapeStyles,
       {
         selector: "node[architecture = 1]",
@@ -359,12 +388,19 @@ export function createCytoscapeRenderer(
   core.on("tap", (event) => {
     if (event.target === core) select(null);
   });
+  let edgeRouting: EdgeRouting = "direct";
   return {
+    setEdgeRouting(routing) {
+      if (macro || routing === edgeRouting) return;
+      edgeRouting = routing;
+      applyEdgeRouting(core, routing);
+    },
     kindIcon: (kind) => componentSymbol(kind, architectureKindColor(kind)),
     update(scene) {
       core.resize();
       hideLabel();
       const added = synchronize(core, scene, fitLabel);
+      if (edgeRouting === "orthogonal") applyEdgeRouting(core, edgeRouting);
       laneOverlay.hidden = macro || scene.layout !== "architecture" || !scene.nodes.length;
       if (scene.layout === "architecture") {
         const key = JSON.stringify(scene.nodes.map(({ id, kind }) => [id, kind]));

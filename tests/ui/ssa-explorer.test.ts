@@ -50,6 +50,7 @@ const dataset: SsaDataset = {
 };
 let visualSelect: (selection: Selection | null) => void;
 const renderer: GraphRenderer = {
+  setEdgeRouting: vi.fn(),
   kindIcon: () => "",
   update: vi.fn(),
   onSelect(callback) {
