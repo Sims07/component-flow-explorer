@@ -61,3 +61,11 @@ it("recognizes the explicit AM Gateway expression before the dashless actor conv
   expect(classifyComponent({ name: "SIAM Gateway", technicalName: "" })).toBe("actor");
   expect(classifyComponent({ name: "Ext_SI Gravity AM Gateway", technicalName: "" })).toBe("external-actor");
 });
+
+it("recognizes the DESIR marker in either name without treating partial words as an ESB", () => {
+  expect(classifyComponent({ name: "DEMO_DESIR--Passerelle", technicalName: "TransitAPI" })).toBe("esb");
+  expect(classifyComponent({ name: "Passerelle", technicalName: "DEMO_Désir-Transit" })).toBe("esb");
+  expect(classifyComponent({ name: "Service - Désirable", technicalName: "UNDESIRABLE" })).toBe("service");
+  expect(classifyComponent({ name: "Ext_SI_DESIR--Partenaire", technicalName: "" })).toBe("external-actor");
+  expect(classifyComponent({ name: "DESIR - Module", technicalName: "" }, "API / service")).toBe("service");
+});

@@ -88,6 +88,7 @@ it("places BFF and AM Gateway in distinct bands between fronts and services", ()
     { id: "gateway", label: "AM Gateway", type: "", kind: "am-gateway" },
     { id: "api", label: "API", type: "", kind: "service" },
     { id: "eip", label: "EIP", type: "", kind: "eip" },
+    { id: "esb", label: "DESIR", type: "", kind: "esb" },
     { id: "batch", label: "Batch", type: "", kind: "batch" },
     { id: "unknown", label: "Inconnu", type: "" },
     { id: "topic", label: "Topic", type: "", kind: "topic" },
@@ -179,5 +180,22 @@ it("uses the same architecture type palette for overrides and swatches", () => {
   expect(core.getElementById("n:external").data("color")).toBe(color);
   expect(decodeURIComponent(componentSymbol("external-actor", color))).toContain('fill="' + color + '"');
   expect(componentSymbol("topic", color)).not.toBe(componentSymbol("database", color));
+  core.destroy();
+});
+
+it("renders an ESB as a turquoise barrel with a dedicated routing glyph", () => {
+  const core = cytoscape({ headless: true, styleEnabled: true, style: componentShapeStyles });
+  synchronize(core, {
+    nodes: [{ id: "bus", label: "DESIR", type: "ESB", kind: "esb" }],
+    edges: [],
+    layout: "grid",
+    labels: true,
+  });
+  const bus = core.getElementById("n:bus");
+  expect(bus.style("shape")).toBe("barrel");
+  expect(bus.data("paper")).not.toBe(bus.data("ink"));
+  expect(bus.data("color")).toBe(architectureKindColor("esb"));
+  expect(decodeURIComponent(bus.data("symbol"))).toContain("M18 29H35");
+  expect(decodeURIComponent(componentSymbol("esb", architectureKindColor("esb")))).toContain("M18 29H35");
   core.destroy();
 });

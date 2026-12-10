@@ -58,6 +58,19 @@ function cylinder(horizontal: boolean): StylesheetStyle {
   };
 }
 
+const routingPath = "M18 29H35L62 50H83M18 71H35L62 50M67 35L83 50L67 65";
+
+export function esbRoutingIcon(ink: string): string {
+  return svgUrl(
+    100,
+    '<path d="' +
+      routingPath +
+      '" fill="none" stroke="' +
+      ink +
+      '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>',
+  );
+}
+
 const outlines = {
   "external-actor": {
     shape: "round-diamond",
@@ -79,6 +92,24 @@ const outlines = {
 export const componentShapeStyles: StylesheetStyle[] = [
   cylinder(true),
   cylinder(false),
+  {
+    selector: 'node[kind = "esb"]',
+    style: {
+      shape: "barrel",
+      width: 150,
+      height: 48,
+      "background-color": "data(paper)",
+      "border-color": "data(ink)",
+      "border-width": 1.5,
+      color: "data(ink)",
+      "background-image": "data(symbol)",
+      "background-width": "24px",
+      "background-height": "24px",
+      "background-position-x": "8%",
+      "text-margin-x": 12,
+      "text-max-width": "110px",
+    },
+  },
   {
     selector: 'node[kind = "actor"]',
     style: {
@@ -103,6 +134,16 @@ export const componentShapeStyles: StylesheetStyle[] = [
 ];
 
 export function componentSymbol(kind: ComponentKind, fill: string): string {
+  if (kind === "esb") {
+    return svgUrl(
+      40,
+      '<path d="M12 5Q2 20 12 35H88Q98 20 88 5Z" fill="' +
+        fill +
+        '"/><path transform="translate(30 0) scale(.4)" d="' +
+        routingPath +
+        '" fill="none" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>',
+    );
+  }
   if (kind === "actor") {
     return svgUrl(
       100,
