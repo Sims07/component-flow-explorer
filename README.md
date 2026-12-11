@@ -40,7 +40,9 @@ L’onglet **Architecture** garde la disposition par couches et permet de masque
 
 Dans **Cartographie** et **Architecture**, un préfixe de code suivi de `--` est masqué dans les libellés de la carte s'il est partagé par au moins trois composants du jeu technique chargé. Un libellé reste entier si le raccourcir ferait apparaître un doublon. Les filtres n'affectent pas cette détection ; les noms d'origine restent dans l'inspecteur, la recherche et les exports de données. Sur les cartes techniques, les libellés peuvent occuper deux lignes. Si le texte reste abrégé, le libellé complet de la carte apparaît au survol ; l’inspecteur reste accessible sans souris.
 
-Les composants dont l'un des noms contient le mot `DESIR` sont affichés comme **DESIR (ESB)**, en turquoise avec un symbole de routage, dans la couche Services et intégration. La légende Architecture les compte et permet de les masquer avec leurs flux incidents.
+Les composants dont l'un des noms contient le mot `DESIR` sont affichés comme **DESIR (ESB)**, en turquoise avec un symbole de routage. Dans **Architecture**, ils occupent un couloir **Frontière**, entre le **SI interne** et le **Hors SI** (dont les `Ext_SI`). Les acteurs internes restent au-dessus des fronts. Les EIP se placent dans une bande juste au-dessus des topics, près de ceux avec lesquels ils échangent. Les bases ont leur propre bande. Les flèches restent celles du fichier, y compris les échanges directs avec un SI externe. La légende permet toujours de masquer chaque type et ses flux incidents.
+
+Quand **Mode focus** est actif, une vue d’ensemble de plus de 40 liens est atténuée avant la sélection. Décochez le mode pour retrouver tous les traits et, si activés, leurs libellés. La Cartographie classique conserve sa disposition.
 
 Dans la barre de la carte technique, **Tracé des flux → Orthogonal (90°)** remplace le tracé direct par des coudes sans déplacer les composants. Les boucles et les flux parallèles ou réciproques restent courbes pour éviter de les superposer.
 

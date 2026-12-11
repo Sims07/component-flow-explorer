@@ -261,11 +261,7 @@ test("Architecture counts DESIR as ESB and hides only its incident flows", async
   await expect(bus).toBeChecked();
   const icon = legend.locator("label").filter({ hasText: "DESIR (ESB)" }).locator("img");
   expect(decodeURIComponent((await icon.getAttribute("src")) ?? "")).toContain("M18 29H35");
-  await expect(page.locator("#graph .architecture-lane")).toHaveText([
-    "Front",
-    "Services et intégration",
-    "Données et événements",
-  ]);
+  await expect(page.locator("#graph .architecture-lane")).toHaveText(["Front", "Services et batchs", "Données"]);
   await bus.uncheck();
   await expect(totals).toContainText("3 composants");
   await expect(totals).toContainText("1 flux");
@@ -318,4 +314,52 @@ test("a clipped technical node label is readable on hover without opening the in
   await expect(tooltip).toBeHidden();
   await page.mouse.click(bounds.x + position.x, bounds.y + position.y);
   await expect(page.getByRole("complementary", { name: "Inspecteur" }).getByRole("heading", { name })).toBeVisible();
+});
+
+test("separates the exchanges boundary and the external SI only in Architecture", async ({ page }) => {
+  await page.goto("/");
+  const csv = [
+    "Nom;Appelant;Appelé",
+    "Route;Commande - API;DESIR - Bus",
+    "Envoi;DESIR - Bus;Ext_SI-Partenaire",
+    "Retour direct;Ext_SI-Partenaire;Commande - API",
+    "Mappe;Commande - API;Traitement - EIP",
+    "Produit;Traitement - EIP;Commandes - Topic",
+    "Lit;Commande - API;Commandes - BDD",
+  ].join("\n");
+  const input = page.locator("#file");
+  await expect(input).toBeEnabled();
+  await input.setInputFiles({
+    name: "frontiere-fictive.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  const button = page.getByRole("button", { name: "Architecture", exact: true });
+  await button.click();
+  const zones = page.locator("#graph .architecture-zone");
+  await expect(zones).toHaveText(["SI interne", "Frontière", "Hors SI"]);
+  const boxes = await zones.evaluateAll((elements) =>
+    elements.map((element) => {
+      const { left, right } = element.getBoundingClientRect();
+      return { left, right };
+    }),
+  );
+  expect(boxes[1]!.left).toBeGreaterThan(boxes[0]!.left);
+  expect(boxes[2]!.left).toBeGreaterThan(boxes[1]!.left);
+  await expect(page.locator("#graph .architecture-lane")).toHaveText([
+    "Services et batchs",
+    "EIP",
+    "Événements (topics)",
+    "Données",
+  ]);
+  const zoom = page.getByRole("button", { name: "Agrandir", exact: true });
+  const externalWidthBefore = (await zones.last().boundingBox())!.width;
+  await zoom.click();
+  expect((await zones.last().boundingBox())!.width).toBeGreaterThan(externalWidthBefore);
+  await page.getByRole("checkbox", { name: "DESIR (ESB) (1)", exact: true }).uncheck();
+  await expect(zones).toHaveText(["SI interne", "Hors SI"]);
+  await expect(page.locator("#summary")).toContainText("4 flux");
+  await page.getByRole("button", { name: "Cartographie", exact: true }).click();
+  await expect(zones.first()).toBeHidden();
+  await expect(page.locator("#summary")).toContainText("6 flux");
 });

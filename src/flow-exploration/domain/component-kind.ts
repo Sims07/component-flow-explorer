@@ -125,3 +125,31 @@ export function classifyComponent(endpoint: Endpoint, override?: ComponentOverri
   const displayed = detect(endpoint.name);
   return displayed === "bff" || displayed === "batch" || technical === "generic" ? displayed : technical;
 }
+
+export const internalArchitectureLabels = [
+  "Acteurs",
+  "Front",
+  "BFF",
+  "AM Gateway",
+  "Services et batchs",
+  "EIP",
+  "Événements (topics)",
+  "Données",
+] as const;
+
+/** The dedicated Architecture view keeps the system perimeter separate from the internal tiers. */
+export function internalArchitectureTier(kind: ComponentKind): number | undefined {
+  switch (kind) {
+    case "external-actor":
+    case "esb":
+      return undefined;
+    case "eip":
+      return 5;
+    case "topic":
+      return 6;
+    case "database":
+      return 7;
+    default:
+      return architectureTier(kind);
+  }
+}

@@ -31,7 +31,7 @@ test("the Carnet overview centers statistics and gives the architecture map the 
   await expect(page.getByRole("heading", { name: "Architecture par couches" })).toHaveCount(0);
   const map = page.locator("#graph");
   const lanes = map.locator(".architecture-lane");
-  await expect(lanes).toHaveText(["Acteurs", "Front", "BFF", "Services et intégration", "Données et événements"]);
+  await expect(lanes).toHaveText(["Acteurs", "Front", "BFF", "Services et batchs", "Données"]);
   const filters = page.getByRole("group", { name: "Types affichés" });
   const inspector = page.getByRole("complementary", { name: "Inspecteur" });
   expect((await filters.boundingBox())!.x).toBeGreaterThan((await map.boundingBox())!.x);

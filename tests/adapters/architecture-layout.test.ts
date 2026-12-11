@@ -1,0 +1,77 @@
+import { expect, it } from "vitest";
+import { zonedArchitectureLayout } from "../../src/flow-exploration/adapters/architecture-layout";
+import type { ComponentKind } from "../../src/flow-exploration/domain/component-kind";
+import type { RenderEdge, RenderNode } from "../../src/flow-exploration/ports/graph-renderer";
+
+function node(id: string, kind: ComponentKind): RenderNode {
+  return { id, kind, label: id, type: kind };
+}
+
+function edge(source: string, target: string): RenderEdge {
+  return { id: `${source}-${target}`, source, target, label: "", exchange: "unknown", category: "" };
+}
+
+it("separates internal layers, DESIR and external SI without changing any graph link", () => {
+  const nodes = [
+    node("agent", "actor"),
+    node("portail", "front"),
+    node("service", "service"),
+    node("ESB", "esb"),
+    node("extérieur", "external-actor"),
+    node("base", "database"),
+  ];
+  const edges = [edge("extérieur", "ESB"), edge("ESB", "service"), edge("service", "extérieur")];
+  const before = JSON.stringify(edges);
+  const { positions, lanes, zones } = zonedArchitectureLayout(nodes, edges);
+  expect(zones.map(({ key }) => key)).toEqual(["internal", "boundary", "external"]);
+  expect(lanes.map(({ label }) => label)).toEqual(["Acteurs", "Front", "Services et batchs", "Données"]);
+  const [inside, border, outside] = zones;
+  for (const [id, zone] of [
+    ["service", inside],
+    ["ESB", border],
+    ["extérieur", outside],
+  ] as const) {
+    expect(positions.get("n:" + id)!.x).toBeGreaterThan(zone!.left);
+    expect(positions.get("n:" + id)!.x).toBeLessThan(zone!.right);
+  }
+  expect(positions.get("n:agent")!.y).toBeLessThan(positions.get("n:portail")!.y);
+  expect(JSON.stringify(edges)).toBe(before);
+  expect(zonedArchitectureLayout([...nodes].reverse(), [...edges].reverse()).positions).toEqual(positions);
+});
+
+it("places EIPs immediately above their real subscribed and published topics, ignoring parallel exchanges", () => {
+  const nodes = [
+    node("zzz-eip", "eip"),
+    node("aaa-eip", "eip"),
+    node("topic-a", "topic"),
+    node("topic-z", "topic"),
+    node("base", "database"),
+  ];
+  const links = [edge("topic-a", "zzz-eip"), edge("aaa-eip", "topic-z")];
+  const layout = zonedArchitectureLayout(nodes, links);
+  const points = (id: string) => layout.positions.get("n:" + id)!;
+  expect(points("zzz-eip").x).toBeLessThan(points("aaa-eip").x);
+  expect(points("zzz-eip").y).toBeLessThan(points("topic-a").y);
+  expect(points("topic-z").y).toBeLessThan(points("base").y);
+  expect(Math.abs(points("zzz-eip").x - points("topic-a").x)).toBeLessThanOrEqual(85);
+  expect(zonedArchitectureLayout(nodes, [links[0]!, ...links]).positions).toEqual(layout.positions);
+  expect(zonedArchitectureLayout(nodes, []).positions.get("n:zzz-eip")!.x).toBeGreaterThan(
+    zonedArchitectureLayout(nodes, []).positions.get("n:aaa-eip")!.x,
+  );
+});
+
+it("does not reserve empty bands, avoids overlap and keeps a bounded graph for large projections", () => {
+  const nodes = [
+    ...Array.from({ length: 360 }, (_, i) => node("svc-" + i, "service")),
+    ...Array.from({ length: 18 }, (_, i) => node("eip-" + i, "eip")),
+    ...Array.from({ length: 120 }, (_, i) => node("ext-" + i, "external-actor")),
+  ];
+  const { zones, positions } = zonedArchitectureLayout(nodes, [edge("eip-0", "removed")]);
+  expect(zones.map(({ key }) => key)).toEqual(["internal", "external"]);
+  expect(new Set([...positions.values()].map(({ x, y }) => x + ":" + y)).size).toBe(nodes.length);
+  for (const { x, y } of positions.values()) expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true);
+  expect(zonedArchitectureLayout([node("SI externe", "external-actor")], []).zones.map(({ key }) => key)).toEqual([
+    "external",
+  ]);
+  expect(zonedArchitectureLayout([], []).zones).toEqual([]);
+});

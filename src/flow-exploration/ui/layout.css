@@ -469,6 +469,25 @@ main {
   }
 }
 
+.architecture-zone {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-block-start: 1px solid var(--ds-border);
+}
+.architecture-zone:not([data-zone="internal"]) {
+  border-inline-start: 1px dashed var(--ds-muted);
+}
+.architecture-zone span {
+  display: block;
+  padding-inline: var(--ds-space);
+  font-size: 0.75rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .graph-node-label {
   position: absolute;
   z-index: 5;

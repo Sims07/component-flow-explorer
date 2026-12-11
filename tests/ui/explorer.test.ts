@@ -283,12 +283,12 @@ it("collapses panels independently, retains filters and reopens inspection on se
 it("toggles visual focus without changing filters or losing the selected component", () => {
   const target = { kind: "node", id: "technical:DEMO_Dossiers" } as const;
   selection(target);
-  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true);
+  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true, true);
   click("graph-focus");
-  expect(renderer.highlight).toHaveBeenLastCalledWith(null, true);
+  expect(renderer.highlight).toHaveBeenLastCalledWith(null, true, false);
   expect(node("inspector").textContent).toContain("Flux entrants");
   click("graph-focus");
-  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true);
+  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true, true);
   expect(node("summary").textContent).toContain("5 flux");
 });
 
@@ -331,7 +331,7 @@ it("shows layout feedback before rendering and applies only the latest choice", 
   await vi.waitFor(() => expect(node("graph-layout-progress").hidden).toBe(true));
   expect(update).toHaveBeenCalledTimes(1);
   expect(update.mock.calls[0]![0].layout).toBe("architecture");
-  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true);
+  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true, true);
   expect(node("inspector").textContent).toContain("Flux entrants");
   expect(node("graph-layout-status").textContent).toBe("Disposition appliquée.");
   expect(node("graph-frame").getAttribute("aria-busy")).toBe("false");

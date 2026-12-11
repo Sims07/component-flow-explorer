@@ -1,5 +1,10 @@
-import { architectureTier, architectureTierLabels } from "../domain/component-kind";
-import type { RenderNode } from "../ports/graph-renderer";
+import {
+  architectureTier,
+  architectureTierLabels,
+  internalArchitectureTier,
+  internalArchitectureLabels,
+} from "../domain/component-kind";
+import type { RenderEdge, RenderNode } from "../ports/graph-renderer";
 
 export function architectureLayout(nodes: readonly RenderNode[]) {
   const bands: RenderNode[][] = architectureTierLabels.map(() => []);
@@ -32,4 +37,135 @@ export function architectureLayout(nodes: readonly RenderNode[]) {
 
 export function architecturePositions(nodes: readonly RenderNode[]): Map<string, { x: number; y: number }> {
   return architectureLayout(nodes).positions;
+}
+
+export type ArchitectureZone = {
+  key: "internal" | "boundary" | "external";
+  label: string;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
+
+type Position = { x: number; y: number };
+
+const columnSpacing = 170;
+const sideMinimumWidth = 250;
+
+export function zonedArchitectureLayout(nodes: readonly RenderNode[], edges: readonly RenderEdge[]) {
+  const internal = internalArchitectureLabels.map((): RenderNode[] => []);
+  const boundary: RenderNode[] = [];
+  const external: RenderNode[] = [];
+  for (const node of nodes) {
+    const tier = internalArchitectureTier(node.kind ?? "generic");
+    if (tier !== undefined) internal[tier]!.push(node);
+    else if (node.kind === "esb") boundary.push(node);
+    else external.push(node);
+  }
+  const names = new Intl.Collator("fr", { numeric: true });
+  const compare = (a: RenderNode, b: RenderNode) => names.compare(a.label, b.label) || a.id.localeCompare(b.id);
+  const count = internal.reduce((sum, band) => sum + band.length, 0);
+  const columns = Math.max(1, Math.ceil(Math.sqrt(count * 1.5)));
+  const rowSpacing = nodes.length <= 40 ? 92 : 104;
+  const laneGap = nodes.length <= 40 ? 30 : 56;
+  const inset = (rowSpacing + laneGap) / 2;
+  const positions = new Map<string, Position>();
+  const lanes: { label: string; top: number; bottom: number }[] = [];
+  const topicLinks = new Map<string, Set<string>>();
+  const kinds = new Map(nodes.map((node) => [node.id, node.kind]));
+  for (const { source, target } of edges) {
+    const [eip, topic] = kinds.get(source) === "eip" ? [source, target] : [target, source];
+    if (kinds.get(eip) !== "eip" || kinds.get(topic) !== "topic") continue;
+    const linked = topicLinks.get(eip) ?? new Set<string>();
+    linked.add(topic);
+    topicLinks.set(eip, linked);
+  }
+
+  let nextTop = 0;
+  let populatedWidth = 0;
+  const location = new Map<number, number>();
+  for (const [tier, band] of internal.entries()) {
+    if (!band.length) continue;
+    band.sort(compare);
+    location.set(tier, nextTop);
+    const occupiedColumns = Math.min(columns, band.length);
+    populatedWidth = Math.max(populatedWidth, occupiedColumns * columnSpacing);
+    const next = nextTop + Math.ceil(band.length / columns) * rowSpacing + laneGap;
+    lanes.push({ label: internalArchitectureLabels[tier]!, top: nextTop - inset, bottom: next - inset });
+    if (tier !== internalArchitectureTier("eip")) {
+      for (const [i, node] of band.entries()) {
+        const size = Math.min(columns, band.length - Math.floor(i / columns) * columns);
+        positions.set("n:" + node.id, {
+          x: ((i % columns) - (size - 1) / 2) * columnSpacing,
+          y: nextTop + Math.floor(i / columns) * rowSpacing,
+        });
+      }
+    }
+    nextTop = next;
+  }
+
+  const eipTier = internalArchitectureTier("eip")!;
+  const preferred = internal[eipTier]!.map((node) => {
+    const linked = [...(topicLinks.get(node.id) ?? [])].flatMap((id) => {
+      const position = positions.get("n:" + id);
+      return position ? [position.x] : [];
+    });
+    return { node, x: linked.length ? linked.reduce((sum, x) => sum + x, 0) / linked.length : 0 };
+  });
+  // Fill the nearest free slot for each EIP, one row at a time; repeated contracts
+  // do not pull it toward a topic. Sorting keeps the layout independent of import order.
+  preferred.sort((a, b) => a.x - b.x || compare(a.node, b.node));
+  const slots = Math.max(1, Math.round(populatedWidth / columnSpacing));
+  for (let first = 0; first < preferred.length; first += columns) {
+    const used = new Set<number>();
+    for (const { node, x } of preferred.slice(first, first + columns)) {
+      let best = -1;
+      let distance = Infinity;
+      for (let index = 0; index < slots; index++) {
+        const offset = (index - (slots - 1) / 2) * columnSpacing;
+        if (!used.has(index) && Math.abs(offset - x) < distance) {
+          distance = Math.abs(offset - x);
+          best = index;
+        }
+      }
+      used.add(best);
+      positions.set("n:" + node.id, {
+        x: (best - (slots - 1) / 2) * columnSpacing,
+        y: location.get(eipTier)! + Math.floor(first / columns) * rowSpacing,
+      });
+    }
+  }
+
+  const zones: ArchitectureZone[] = [];
+  const top = -inset - 42;
+  let right = populatedWidth / 2 + 24;
+  let bottom = Math.max(inset, nextTop - inset);
+  const sideStart = location.get(4) ?? 0;
+  const sideRows = Math.max(3, Math.floor((bottom - sideStart) / rowSpacing) + 1);
+  if (count) zones.push({ key: "internal", label: "SI interne", left: -right, right, top, bottom });
+  for (const [key, label, band] of [
+    ["boundary", "Frontière", boundary],
+    ["external", "Hors SI", external],
+  ] as const) {
+    if (!band.length) continue;
+    const left = zones.length ? right : -sideMinimumWidth / 2;
+    const width = Math.max(
+      sideMinimumWidth,
+      sideMinimumWidth + (Math.ceil(band.length / sideRows) - 1) * columnSpacing,
+    );
+    right = left + width;
+    band.sort(compare).forEach((node, index) => {
+      // Stagger the columns: a direct crossing should not look like a connection through an ESB.
+      const offset = key === "boundary" ? 0.55 : -0.5;
+      const y = sideStart + ((index % sideRows) + offset) * rowSpacing;
+      positions.set("n:" + node.id, {
+        x: left + sideMinimumWidth / 2 + Math.floor(index / sideRows) * columnSpacing,
+        y,
+      });
+      bottom = Math.max(bottom, y + inset);
+    });
+    zones.push({ key, label, left, right, top, bottom });
+  }
+  return { positions, lanes, zones: zones.map((zone) => ({ ...zone, bottom })) };
 }
