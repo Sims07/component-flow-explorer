@@ -462,7 +462,8 @@
     font-weight: inherit;
   }
   .ds-scorecard .ds-score-action:hover,
-  .ds-scorecard .ds-score-action:focus-visible {
+  .ds-scorecard .ds-score-action:focus-visible,
+  .ds-scorecard .ds-score-action[aria-current="true"] {
     background: transparent;
     color: inherit;
     outline: 2px solid currentColor;

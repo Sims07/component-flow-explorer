@@ -41,7 +41,7 @@ function indexes(graph: DependencyGraph) {
   return { outgoing, incoming };
 }
 
-function stronglyConnected(
+export function stronglyConnected(
   ids: readonly string[],
   outgoing: ReadonlyMap<string, Set<string>>,
   incoming: ReadonlyMap<string, Set<string>>,
