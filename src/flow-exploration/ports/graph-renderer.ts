@@ -24,6 +24,7 @@ export interface GraphScene {
   readonly edges: readonly RenderEdge[];
   readonly layout: "cose" | "breadthfirst" | "circle" | "grid" | "architecture";
   readonly labels: boolean;
+  readonly architectureZones?: boolean;
 }
 
 export type Selection = { readonly kind: "node" | "flow"; readonly id: string };
@@ -36,7 +37,7 @@ export interface GraphRenderer {
   update(scene: GraphScene): void;
   onSelect(callback: (selection: Selection | null) => void): void;
   onZoom(callback: (level: number) => void): void;
-  highlight(selection: Selection | null, traceArchitectureCallers?: boolean): void;
+  highlight(selection: Selection | null, traceArchitectureCallers?: boolean, showOverviewFocus?: boolean): void;
   resize(): void;
   fit(): void;
   zoom(factor: number): void;

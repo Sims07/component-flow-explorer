@@ -23,3 +23,22 @@ Les libellés de Cartographie et Architecture peuvent masquer un préfixe de cod
 Le moteur de rendu des cartes techniques mesure le libellé dans la police utilisée sur le graphe. Il affiche au plus deux lignes, réduit légèrement la police si nécessaire en Architecture et propose le libellé complet au survol si les deux lignes ne suffisent pas. L’inspecteur conserve l’accès au nom source. La maille macro et les données ne changent pas.
 
 Les cartes techniques gardent le tracé direct par défaut. Le contrôle « Tracé des flux » active le tracé orthogonal natif de Cytoscape (`taxi`) sans recalculer la disposition. Les boucles et les liaisons multiples entre les mêmes extrémités, y compris réciproques, restent courbes pour éviter leur superposition. Ce tracé ne cherche pas à contourner les autres composants ; il ne modifie ni les données ni les cartes macro.
+
+## SI interne et frontière des échanges
+
+La vue Architecture dédiée sépare horizontalement le SI interne, le couloir
+« Frontière » (DESIR/ESB identifiés) et « Hors SI » (acteurs externes). Une zone
+vide n'occupe pas de place. Cartographie garde sa disposition existante. Les
+acteurs internes restent au-dessus des fronts ; les EIP ont leur bande juste
+au-dessus des événements, distincte des bases de données. Le placement des EIP
+privilégie les colonnes des topics directement liés dans l’un ou l’autre sens,
+sans compter plusieurs fois les échanges parallèles. Un EIP sans lien visible
+reste dans sa bande sans proximité prétendument inférée.
+
+Les zones sont des repères graphiques, pas une règle d’appartenance métier
+ni un changement de routage. Un échange direct reste direct et une entrée
+externe garde son sens. Les filtres n’ajoutent aucun flux de remplacement.
+Sur une carte de plus de 40 liens, sans sélection et avec Mode focus actif,
+les liens sont atténués et leurs libellés masqués. La sélection conserve la
+mise en évidence des appelants jusqu’à la racine ; couper Mode focus restitue
+l’ensemble des traits. Le calcul reste local et testable sur données fictives.

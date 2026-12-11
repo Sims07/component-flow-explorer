@@ -1,4 +1,4 @@
-import { architectureTier, classifyComponent, componentKinds, kindLabels } from "../domain/component-kind";
+import { internalArchitectureTier, classifyComponent, componentKinds, kindLabels } from "../domain/component-kind";
 import type { ComponentKind, ComponentOverride } from "../domain/component-kind";
 import { syntheticDataset } from "../application/example";
 import { csvExport, filterComponentKinds, optionsFor, project, rankVolumes } from "../application/query";
@@ -174,7 +174,11 @@ export function mountExplorer(
   }
 
   function highlightFocus(next: Selection | null) {
-    renderer.highlight(focusMode.checked ? next : null, view === "global" || view === "architecture");
+    renderer.highlight(
+      focusMode.checked ? next : null,
+      view === "global" || view === "architecture",
+      focusMode.checked,
+    );
   }
 
   function showSelection(next: Selection | null, reveal = true) {
@@ -390,16 +394,15 @@ export function mountExplorer(
             ),
       );
     } else {
-      renderer.update(
-        createScene(
-          projection,
-          types,
-          color.value as ColorMode,
-          view === "architecture" ? "architecture" : layout.value,
-          labels.checked,
-          view === "architecture" || view === "global" ? mapLabels : undefined,
-        ),
+      const scene = createScene(
+        projection,
+        types,
+        color.value as ColorMode,
+        view === "architecture" ? "architecture" : layout.value,
+        labels.checked,
+        view === "architecture" || view === "global" ? mapLabels : undefined,
       );
+      renderer.update(view === "architecture" ? { ...scene, architectureZones: true } : scene);
     }
   }
 
@@ -473,7 +476,9 @@ export function mountExplorer(
     const distribution = get("exchange-distribution");
     if (architecture) {
       const layers = new Set(
-        projection.graph.components.map((node) => architectureTier(classifyComponent(node, types.get(node.id)))),
+        projection.graph.components
+          .map((node) => internalArchitectureTier(classifyComponent(node, types.get(node.id))))
+          .filter((tier) => tier !== undefined),
       );
       renderStats(get("summary"), [
         [summary.components, summary.components === 1 ? "composant" : "composants"],
@@ -565,11 +570,16 @@ export function mountExplorer(
       renderMetrics(table, projection.graph, topology, focusOn);
     } else if (tabular) renderTable();
     else {
-      get("legend").textContent = FLOW_LEGEND + " " + (architecture ? LAYER_LEGEND : COMPONENT_LEGEND);
+      get("legend").textContent =
+        FLOW_LEGEND +
+        " " +
+        (architecture
+          ? "SI interne à gauche · DESIR (ESB) à la frontière · SI externes à droite. Les flèches suivent les flux du fichier."
+          : COMPONENT_LEGEND);
       refreshGraph();
     }
     if (selection) showSelection(selection, false);
-    else renderer.highlight(null);
+    else renderer.highlight(null, false, focusMode.checked);
   }
 
   function switchView(next: View) {
