@@ -10,3 +10,29 @@ La DSM conserve uniquement les cellules non nulles en mémoire ; elle rend au pl
 Les dispositions de rendu n'affectent ni le regroupement topologique ni les calculs. Le mode automatique utilise une force dirigée jusqu'à 120 nœuds et 600 liens puis une grille pour borner le coût du placement ; l'utilisateur peut choisir explicitement une autre disposition. L'épaisseur des liens agrégés suit une échelle logarithmique plafonnée (pas une mesure de criticité). L'atténuation du voisinage ne modifie pas les données, les indicateurs ni les exports CSV. La mini-carte est dessinée en mémoire à partir des positions du moteur, sans dépendance ni requête réseau.
 
 La projection DSM indexe les références des flux par paire orientée, sans matrice dense ; les totaux entrants/sortants sont calculés en un passage sur les flux retenus par la mesure. L’ordre topologique réutilise les groupes et leurs membres, sans optimisation de partition ni modification de leur sémantique. Les marqueurs de réciprocité suivent la mesure, tandis que les cycles de composants suivent la projection globale filtrée, tous types d’échange. Les liens internes aux groupes ne sont pas interprétés comme des cycles. Une cellule agrégée conserve la liste exacte des contrats et permet l’inspection paginée. La limite de 20 × 20 cellules de dépendance est inchangée.
+
+## Lecture locale des motifs de matrice
+
+Un encart au-dessus du tableau explique au plus trois motifs, avec des exemples
+de cellules qui ouvrent directement la bonne page de la DSM. Le calcul parcourt
+les paires orientées non nulles de la projection affichée, sur tous les axes,
+après les filtres et le choix du type de flux. Une paire répétée ou réflexive
+ne gonfle pas les motifs. Les formes sont des observations, pas un score de
+criticité ni une qualification automatique de l'architecture.
+
+- **Cycle** : plus grande composante fortement connexe d’au moins deux éléments,
+  avec un chemin témoin. En vue agrégée, on parle seulement de **cases en
+  miroir**, jamais d’un cycle réel de composants ou de SSA.
+- **Ligne / colonne chargée** : au moins 3 voisins distincts, et au moins la
+  racine du nombre d’éléments arrondie à l’entier supérieur. On montre la
+  plus forte concentration.
+- **Blocs isolés** : au moins deux ensembles faiblement connexes de deux
+  éléments ou plus. Les éléments isolés ne comptent pas. Ils forment des
+  blocs diagonaux si les axes sont réordonnés en conséquence.
+- **Triangle** : au moins quatre paires hors diagonale, toutes du même côté
+  dans le tri courant. Cela ne suffit pas à reconnaître des couches.
+
+L'analyse utilise des index clairsemés et réutilise la détection itérative
+des cycles. Elle ne modifie ni les données ni le tri, ne demande aucune
+configuration et n'appelle aucun service ni LLM. Tests : graphes synthétiques
+et accès au témoin à travers la pagination et les filtres.

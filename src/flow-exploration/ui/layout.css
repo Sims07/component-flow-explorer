@@ -485,3 +485,18 @@ main {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+.dsm-patterns {
+  margin-block-end: var(--ds-gap);
+}
+.dsm-patterns ul {
+  display: grid;
+  gap: var(--ds-gap);
+  padding-inline-start: 1.25rem;
+}
+.dsm-patterns li > p {
+  margin-block: 0.25rem;
+}
+.dsm-patterns li > details {
+  margin-block-start: 0.25rem;
+}
