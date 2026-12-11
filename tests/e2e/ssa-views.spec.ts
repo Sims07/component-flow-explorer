@@ -146,3 +146,48 @@ test("the mobile color legend stays accessible without a tall list above the cha
   await expect(legend.getByText("Groupe A", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("the DSM explains local patterns and reveals their cells across pages without conflating aggregates and SSA", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const rows = [
+    "Aller synthétique;Actif;Alpha;001;Métier A;;Zulu;002;Métier B;",
+    "Retour synthétique;Prévu;Zulu;002;Métier B;;Alpha;001;Métier A;",
+    ...Array.from({ length: 22 }, (_, i) => `Lecture ${i};Actif;Module ${i};;Métier A;;Zulu;002;Métier B;`),
+  ];
+  const input = page.locator("#ssa-file");
+  await expect(input).toBeEnabled();
+  await input.setInputFiles({
+    name: "motifs-demonstration.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from([SSA_HEADERS.join(";"), ...rows].join("\n")),
+  });
+  const macro = page.locator("#ssa-app");
+  const dsm = macro.getByRole("button", { name: "Matrice DSM", exact: true });
+  await dsm.click();
+  const panel = macro.locator(".dsm-patterns");
+  await expect(panel).toContainText("Cycle structurel");
+  await expect(panel).toContainText("23 émetteurs distincts");
+  await macro.getByLabel("Ordre des axes").selectOption("name");
+  await panel
+    .getByRole("button", { name: /Voir une cellule : Alpha .* → Zulu/ })
+    .first()
+    .click();
+  await expect(macro.getByLabel("Émetteurs")).toHaveValue("0");
+  await expect(macro.getByLabel("Récepteurs")).toHaveValue("20");
+  const evidence = macro.locator('[data-dsm-evidence="true"]');
+  await expect(evidence).toBeFocused();
+  await evidence.press("Enter");
+  await expect(macro.getByRole("button", { name: "Aller synthétique", exact: true })).toBeVisible();
+
+  await macro.getByLabel("État de l’échange").selectOption("v:Actif");
+  await expect(panel).not.toContainText("Cycle structurel");
+  await expect(evidence).toHaveCount(0);
+
+  await page.getByRole("combobox", { name: "Périmètre" }).selectOption("patrimoine");
+  await dsm.click();
+  await expect(panel).toContainText("Cases en miroir");
+  await expect(panel).toContainText("ne prouve pas un cycle");
+  await expect(panel).not.toContainText("Cycle structurel");
+});

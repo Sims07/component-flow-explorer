@@ -16,6 +16,12 @@ Les contrôles réellement passés sont ceux du SHA courant de la PR. Le dépôt
 
 CSV UTF-8/Windows-1252/UTF-16 avec séparateur reconnu et XLSX (feuille la plus compatible). 80 Mo maximum ; fichier invalide : jeu précédent conservé. Les 25 champs sont disponibles dans l'inspecteur. Les classifications manuelles sont uniquement en mémoire. Les vues Groupes, Matrice DSM et Cycles et métriques facilitent l'exploration de grands graphes. Au-delà de 100 composants, la vue Groupes est ouverte par défaut. Les groupes topologiques, limités à 24 membres, sont indicatifs et recalculés après filtrage. La DSM est orientée appelant → appelé, paginée par 20 lignes et colonnes. Les cycles sont des ensembles fortement connexes et non une preuve d'impact réel. L'export CSV conserve tous les flux filtrés, même lors d'un zoom sur un groupe. Storybook : `npm run storybook` / `npm run build-storybook`.
 
+Dans **Matrice DSM**, « Motifs de la matrice » explique les formes détectées (cycle,
+cases en miroir, ligne/colonne chargée, blocs isolés, triangle). Les exemples
+envoient à la cellule correspondante, même sur une autre page. La lecture se
+recalcule sur le périmètre et les filtres courants, intégralement dans le
+navigateur, sans LLM. Voir les [règles de détection](docs/adr/0003-large-scale-exploration.md#lecture-locale-des-motifs-de-matrice).
+
 ## Ergonomie de l’espace de travail
 
 Les panneaux Filtres et Inspecteur se replient séparément ; leurs largeurs sont réglables sur grand écran. La barre de navigation du graphe affiche le niveau de zoom réel et le mode plein écran est disponible si le navigateur le permet. Les préférences sont limitées à la session de la page.

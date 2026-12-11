@@ -1,3 +1,5 @@
+import { matrixPatterns, type MatrixPair } from "../domain/matrix-patterns";
+import { renderMatrixPatterns } from "./matrix-patterns";
 import { matrixData } from "../domain/matrix";
 import type { MatrixMeasure, MatrixOrder } from "../domain/matrix";
 import type { DependencyGraph, Flow } from "../domain/model";
@@ -41,6 +43,7 @@ export interface MatrixState {
   readonly order: MatrixOrder;
   readonly measure: MatrixMeasure;
   readonly anchor: string;
+  readonly evidence?: MatrixPair | undefined;
 }
 
 export const initialMatrix: MatrixState = {
@@ -103,7 +106,8 @@ export function renderMatrix(
   const last = Math.max(0, Math.floor((nodes.length - 1) / PAGE) * PAGE);
   const row = Math.min(state.row, last);
   const column = Math.min(state.column, last);
-  const reset = (next: Partial<MatrixState>) => change({ ...state, row: 0, column: 0, anchor: "", ...next });
+  const reset = (next: Partial<MatrixState>) =>
+    change({ ...state, row: 0, column: 0, anchor: "", evidence: undefined, ...next });
   const mode = element("select");
   mode.id = idPrefix + "dsm-level";
   mode.append(option("groups", "Groupes"), option("components", "Composants"));
@@ -138,7 +142,7 @@ export function renderMatrix(
   jump.onchange = () => {
     const index = nodes.findIndex((node) => node.id === jump.value);
     const page = index < 0 ? 0 : Math.floor(index / PAGE) * PAGE;
-    change({ ...state, row: page, column: page, anchor: jump.value });
+    change({ ...state, row: page, column: page, anchor: jump.value, evidence: undefined });
   };
   const toolbar = element("div");
   toolbar.className = "ds-toolbar ds-matrix-toolbar";
@@ -151,18 +155,20 @@ export function renderMatrix(
       macro ? "Émetteurs" : "Appelants",
       row,
       nodes.length,
-      (next) => change({ ...state, row: next, column, anchor: "" }),
+      (next) => change({ ...state, row: next, column, anchor: "", evidence: undefined }),
       idPrefix,
     ),
     paging(
       macro ? "Récepteurs" : "Appelés",
       column,
       nodes.length,
-      (next) => change({ ...state, row, column: next, anchor: "" }),
+      (next) => change({ ...state, row, column: next, anchor: "", evidence: undefined }),
       idPrefix,
     ),
   );
-  const diagonal = action("Aligner les axes", () => change({ ...state, row, column: row, anchor: "" }));
+  const diagonal = action("Aligner les axes", () =>
+    change({ ...state, row, column: row, anchor: "", evidence: undefined }),
+  );
   diagonal.id = idPrefix + "dsm-align";
   diagonal.disabled = row === column;
   toolbar.append(diagonal);
@@ -184,6 +190,20 @@ export function renderMatrix(
             (macro ? "échanges visibles" : "tous types de flux filtrés globalement") +
             ").",
     ),
+  );
+  const aggregate = state.grouped || Boolean(presentation.aggregate);
+  const axis = nodes.map(({ id }) => id);
+  const labels = new Map(nodes.map(({ id, label }) => [id, label]));
+  const patterns = renderMatrixPatterns(
+    matrixPatterns(axis, rows, aggregate),
+    state.grouped,
+    aggregate,
+    (id) => labels.get(id) ?? id,
+    (evidence) => {
+      const pageOf = (id: string) => Math.floor(axis.indexOf(id) / PAGE) * PAGE;
+      change({ ...state, row: pageOf(evidence.source), column: pageOf(evidence.target), anchor: "", evidence });
+      container.querySelector<HTMLButtonElement>("[data-dsm-evidence]")?.focus();
+    },
   );
   const table = element("table");
   table.className = "ds-scorecard";
@@ -240,6 +260,10 @@ export function renderMatrix(
         button.setAttribute("aria-label", label + " : " + flows.length + " " + exchanges + detail);
         button.title = button.getAttribute("aria-label") ?? "";
         cell.replaceChildren(button);
+        if (state.evidence?.source === node.id && state.evidence.target === target.id) {
+          button.dataset.dsmEvidence = "true";
+          button.setAttribute("aria-current", "true");
+        }
         if (mark) cell.dataset.mark = mark;
       }
       if (node.id === target.id) cell.classList.add("ds-matrix-diagonal");
@@ -263,7 +287,7 @@ export function renderMatrix(
     macro ? "Aucun élément ne correspond aux filtres." : "Aucun composant ne correspond aux filtres.",
   );
   empty.hidden = nodes.length > 0;
-  container.replaceChildren(toolbar, help, legend, empty, table);
+  container.replaceChildren(toolbar, ...(nodes.length ? [patterns] : []), help, legend, empty, table);
   table.hidden = nodes.length === 0;
 }
 
