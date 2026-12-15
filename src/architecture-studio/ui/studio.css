@@ -203,6 +203,10 @@
 }
 
 .studio-wire-label {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: ew-resize;
+  min-height: 26px;
   position: absolute;
   transform: translate(-50%, -50%);
   background: var(--ds-surface);
@@ -454,4 +458,17 @@
   .studio-saved {
     margin-inline-start: 0;
   }
+}
+
+.studio-wire-label[aria-pressed="true"] {
+  outline: 2px solid var(--ds-primary);
+  outline-offset: 2px;
+}
+
+.studio-edge.studio-edge-selected {
+  stroke-width: 3.2;
+}
+
+.studio-route-panel {
+  margin-block: 0.6rem;
 }
