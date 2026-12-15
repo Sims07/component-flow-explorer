@@ -1,4 +1,4 @@
-import { resolveLineageSsa, type LineageDataset } from "../flow-exploration/domain/lineage";
+import { resolveLineageComponent, resolveLineageSsa, type LineageDataset } from "../flow-exploration/domain/lineage";
 import type { SsaSystem } from "../flow-exploration/domain/ssa-import";
 import { mountLineageExplorer } from "../flow-exploration/ui/lineage-explorer";
 import { action, element } from "../shared/ui/design-system/controls";
@@ -8,7 +8,12 @@ import { mountSsaExplorer } from "../flow-exploration/ui/ssa-explorer";
 
 type Grain = "technical" | "ssa" | "patrimoine" | "lineage";
 
-export function mountGrains(doc: Document, technicalRenderer: GraphRenderer, createMacroRenderer: () => GraphRenderer) {
+export function mountGrains(
+  doc: Document,
+  technicalRenderer: GraphRenderer,
+  createMacroRenderer: () => GraphRenderer,
+  refreshTechnicalInspector: () => void = () => {},
+) {
   const technical = doc.getElementById("technical-app");
   const macro = doc.getElementById("ssa-app");
   const scope = doc.querySelector<HTMLSelectElement>("#exploration-scope");
@@ -82,10 +87,38 @@ export function mountGrains(doc: Document, technicalRenderer: GraphRenderer, cre
     if (selected !== "technical") choose("technical");
   });
   return {
+    componentLineage(name: string): HTMLElement | null {
+      if (!lineageDataset) return null;
+      const { clId, coKey, ssaIds } = resolveLineageComponent(lineageDataset, name);
+      if (!clId && !ssaIds.length) return null;
+      const section = element("div");
+      section.append(element("h3", "Référentiel"));
+      if (clId) {
+        section.append(
+          action("Voir les usages du CL", () => {
+            choose("lineage");
+            lineageView.showCl(clId);
+          }),
+        );
+      }
+      const [ssaId] = ssaIds;
+      if (ssaId && ssaIds.length === 1) {
+        section.append(
+          action("Voir la composition du CO", () => {
+            choose("lineage");
+            lineageView.showSsa(ssaId, coKey);
+          }),
+        );
+      } else if (ssaIds.length > 1) {
+        section.append(element("p", "Ce nom de CO figure dans plusieurs SSA : aucun lien automatique."));
+      }
+      return section;
+    },
     setLineageDataset(next: LineageDataset, imported: boolean) {
       lineageDataset = next;
       lineageView.setDataset(next);
       explorer?.refreshInspector();
+      refreshTechnicalInspector();
       if (imported) choose("lineage");
     },
     setDataset(next: SsaDataset, imported: boolean) {

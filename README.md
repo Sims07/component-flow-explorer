@@ -81,7 +81,7 @@ Le profil est mémorisé dans ce navigateur et réutilisé après un nouvel impo
 Dans **Sources**, importe le **Référentiel SSA / CO / CL** (CSV ou Excel). Ce troisième fichier ne remplace ni les flux techniques, ni les échanges SSA. Dans le périmètre **Référentiel SSA / CO / CL** :
 
 - **Composition SSA** ouvre les CO d’un SSA et liste leurs composants logiciels (CL). Les entrées sans CO explicite restent sous **CO non renseigné**. Le filtre **Masquer les CL dépréciés** s’applique à l’affichage.
-- **Usages d’un CL** montre tous ses rattachements SSA / CO. Pour les reconnaître entre plusieurs CO ou SSA, utilise les identifiants HOPEX des CL.
+- **Usages d’un CL** montre tous ses rattachements SSA / CO. Les rattachements sont regroupés par nom de CL, y compris si les identifiants HOPEX diffèrent.
 - **Modules de diffusion** présente les CL concernés, regroupés par libellé de mise en production, état et nature du module. Ce n’est pas un niveau de la hiérarchie du SSA.
 
-Dans l’inspecteur du périmètre **SSA**, **Voir sa composition** apparaît pour une correspondance unique. Le code SSA est prioritaire ; à défaut, le nom et le patrimoine renseigné sont utilisés s’ils désignent un seul SSA. Les conflits et homonymes ne sont pas reliés automatiquement. Le dernier référentiel est mémorisé séparément et localement dans le navigateur.
+Dans l’inspecteur du périmètre **SSA**, **Voir sa composition** apparaît pour une correspondance unique. La correspondance repose sur le nom ; le patrimoine ne sert qu’à départager les homonymes. Dans l’inspecteur technique, un nom de CL ouvre ses usages et un nom de CO non ambigu ouvre sa composition. Les IDs HOPEX et le Code SSA du référentiel ne participent pas aux rapprochements. Aucun flux n’est créé. Le dernier référentiel est mémorisé séparément et localement dans le navigateur.

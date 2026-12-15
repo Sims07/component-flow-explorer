@@ -72,8 +72,8 @@ export const lineageRows = [
     "",
     "",
     "MD-2",
-    "CL-1",
-    "HSA-2",
+    "DIFFÉRENT",
+    "HSA-1",
     "",
   ],
 ];

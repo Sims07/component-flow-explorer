@@ -1,4 +1,4 @@
-import type { LineageDataset, LineageRow } from "../domain/lineage";
+import { lineageCoKey, type LineageDataset, type LineageRow } from "../domain/lineage";
 import { action, element, field, option, renderStats, status } from "../../shared/ui/design-system/controls";
 
 type LineageView = "composition" | "usages" | "modules";
@@ -80,13 +80,15 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
   let skipped = 0;
   let mode: LineageView = "composition";
   let selected = "";
+  let focusedCo = "";
   let loaded = false;
   let bySsa = new Map<string, LineageRow[]>();
   let byCl = new Map<string, LineageRow[]>();
   let byModule = new Map<string, LineageRow[]>();
 
-  function switchView(view: LineageView, id = "") {
+  function switchView(view: LineageView, id = "", coKey = "") {
     mode = view;
+    focusedCo = coKey;
     search.value = "";
     selected = id;
     render();
@@ -105,14 +107,13 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
     content.append(
       facts([
         ["Patrimoine", system.patrimoine],
-        ["Code SSA", system.ssaCode],
         ["Définition", system.definition],
         ["Filière", system.filiere],
       ]),
     );
-    const groups = groupBy(ssa, (row) => key(row.coName));
+    const groups = groupBy(ssa, (row) => lineageCoKey(row.coName));
     const entries = ordered([...groups], ([, records]) => records[0]!.coName || "zz");
-    for (const [, records] of entries) {
+    for (const [coKey, records] of entries) {
       const list = element("ul");
       list.className = "lineage-list";
       const cls = ordered(
@@ -145,7 +146,13 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
         const item = element("li", "Aucun CL renseigné.");
         list.append(item);
       }
-      content.append(toggleGroup(`${title} · ${cls.length} CL`, list, entries.length === 1));
+      content.append(
+        toggleGroup(
+          `${title} · ${cls.length} CL`,
+          list,
+          entries.length === 1 || (Boolean(focusedCo) && focusedCo === coKey),
+        ),
+      );
     }
   }
 
@@ -157,7 +164,7 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
         ["Fabricant", [...new Set(cl.map((row) => row.manufacturer).filter(Boolean))].join(" · ")],
       ]),
     );
-    const usage = unique(cl, (row) => JSON.stringify([row.ssaId, key(row.coName)]));
+    const usage = unique(cl, (row) => JSON.stringify([row.ssaId, lineageCoKey(row.coName)]));
     const list = element("ul");
     list.className = "lineage-list";
     for (const row of ordered(usage, ssaLabel)) {
@@ -237,12 +244,7 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
     const visible: { id: string; label: string }[] = [];
     for (const [id, records] of source) {
       const name = getLabel(records[0]!);
-      if (
-        !key(name).includes(query) &&
-        !key(id).includes(query) &&
-        !(mode === "composition" && records.some((row) => key(row.ssaCode).includes(query)))
-      )
-        continue;
+      if (!key(name).includes(query)) continue;
       if (hideDeprecated.checked && records.every((row) => row.deprecated)) continue;
       visible.push({ id, label: name });
     }
@@ -280,6 +282,7 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
   );
   search.oninput = hideDeprecated.onchange = render;
   selection.onchange = () => {
+    focusedCo = "";
     selected = selection.value;
     render();
   };
@@ -300,7 +303,7 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
         (row) => row.moduleId,
       );
       const coCount = new Set(
-        rows.filter((row) => row.coName).map((row) => JSON.stringify([row.ssaId, key(row.coName)])),
+        rows.filter((row) => row.coName).map((row) => JSON.stringify([row.ssaId, lineageCoKey(row.coName)])),
       ).size;
       renderStats(summary, [
         [bySsa.size, "SSA"],
@@ -310,9 +313,14 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
       ]);
       switchView("composition");
     },
-    showSsa(id: string) {
+    showCl(id: string) {
       hideDeprecated.checked = false;
-      switchView("composition", id);
+      switchView("usages", id);
+      heading.focus();
+    },
+    showSsa(id: string, coKey = "") {
+      hideDeprecated.checked = false;
+      switchView("composition", id, coKey);
       heading.focus();
     },
   };
