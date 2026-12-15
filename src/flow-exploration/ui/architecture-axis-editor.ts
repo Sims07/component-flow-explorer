@@ -84,23 +84,58 @@ export function architectureAxisEditor<Id extends number | string>({
     firstRender = false;
     add.disabled = items.length >= builtins.length + architectureAxisLimit;
     list.replaceChildren(
-      ...items
-        .filter((item) => !builtins.some(({ id }) => id === item.id))
-        .map((item) => {
-          const index = items.findIndex(({ id }) => id === item.id);
-          const row = element("li");
-          row.append(element("strong", item.label));
-          const others = items.filter(({ id }) => id !== item.id);
-          const move = element("select");
-          move.setAttribute("aria-label", "Position de " + item.label);
-          locate(move, others, String(items[index - 1]?.id ?? ""));
-          move.onchange = () => {
-            change(insert(others, item, move.value));
-            status(hint, `Position de « ${item.label} » modifiée.`);
-            [...list.querySelectorAll("select")]
-              .find((select) => select.getAttribute("aria-label") === "Position de " + item.label)
-              ?.focus();
-          };
+      ...items.map((item, index) => {
+        const row = element("li");
+        const builtin = builtins.some(({ id }) => id === item.id);
+        const title = element("strong", item.label);
+        const move = element("select");
+        move.setAttribute("aria-label", "Position de " + item.label);
+        const others = items.filter(({ id }) => id !== item.id);
+        locate(move, others, String(items[index - 1]?.id ?? ""));
+        const focusMove = (label: string) => {
+          [...list.querySelectorAll("select")]
+            .find((select) => select.getAttribute("aria-label") === "Position de " + label)
+            ?.focus();
+        };
+        move.onchange = () => {
+          change(insert(others, item, move.value));
+          status(hint, `Position de « ${item.label} » modifiée.`);
+          focusMove(item.label);
+        };
+        const tools = element("div");
+        tools.className = "ds-toolbar architecture-axis-actions";
+        const renamePanel = element("div");
+        renamePanel.className = "architecture-axis-rename";
+        renamePanel.hidden = true;
+        const newName = element("input");
+        newName.maxLength = architectureAxisLabelLimit;
+        newName.value = item.label;
+        const rename = action("Renommer", () => {
+          renamePanel.hidden = !renamePanel.hidden;
+          rename.setAttribute("aria-expanded", String(!renamePanel.hidden));
+          if (!renamePanel.hidden) newName.focus();
+        });
+        rename.className = "ds-quiet";
+        rename.setAttribute("aria-label", "Renommer " + item.label);
+        rename.setAttribute("aria-expanded", "false");
+        const renameStatus = element("p");
+        const saveName = action("Valider le nom", () => {
+          const label = newName.value.trim();
+          if (architectureAxisNameConflict(others, label)) {
+            status(renameStatus, "Choisis un nom non vide et différent des noms existants.", true);
+            newName.focus();
+            return;
+          }
+          change(items.map((entry) => (entry.id === item.id ? { ...entry, label } : entry)));
+          status(hint, `« ${item.label} » renommé en « ${label} ».`);
+          focusMove(label);
+        });
+        newName.onkeydown = (event) => {
+          if (event.key === "Enter") saveName.click();
+        };
+        renamePanel.append(field("Nouveau nom", newName), saveName, renameStatus);
+        tools.append(rename);
+        if (!builtin) {
           const remove = action("Retirer", () => {
             if (isUsed(item.id)) {
               status(
@@ -114,10 +149,13 @@ export function architectureAxisEditor<Id extends number | string>({
             status(hint, `« ${item.label} » retiré.`);
             name.focus();
           });
+          remove.className = "ds-quiet";
           remove.setAttribute("aria-label", "Retirer " + item.label);
-          row.append(move, remove);
-          return row;
-        }),
+          tools.append(remove);
+        }
+        row.append(title, move, tools, renamePanel);
+        return row;
+      }),
     );
   }
 
