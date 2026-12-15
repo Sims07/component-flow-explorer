@@ -1,0 +1,89 @@
+import { readFile } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
+import { lineageMatrix } from "../fixtures/lineage";
+import { ssaWorkbookBytes } from "../fixtures/ssa-workbook";
+
+test("builds an architecture diagram from both existing sources and exports an editable drawing", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  const entry = page.getByRole("button", { name: "Schémas", exact: true });
+  const studio = page.getByRole("main", { name: "Atelier de schémas" });
+  await entry.click();
+  await expect(studio.getByText("Importe tes échanges SSA", { exact: false })).toBeVisible();
+  const sources = page.locator("#ssa-file");
+  await expect(sources).toBeEnabled();
+  await sources.setInputFiles({
+    name: "échanges-fictifs.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "Nom;Émetteur;Patrimoine Émetteur;Récepteur;Patrimoine Récepteur\nConsulter;Atlas;Dossiers;Boréal;Archives\nVérifier;Atlas;Dossiers;Boréal;Archives\nArchiver;Boréal;Archives;Atlas;Dossiers",
+    ),
+  });
+  const atlas = studio.getByRole("button", { name: "Ajouter : Atlas", exact: true });
+  await expect(atlas).toBeEnabled();
+  const drop = studio.getByLabel("Zone de dépôt des SSA");
+  if (isMobile) await atlas.tap();
+  else await atlas.dragTo(drop, { targetPosition: { x: 50, y: 95 } });
+  await expect(studio.getByRole("button", { name: "Sélectionner : Atlas" })).toBeVisible();
+  const lineage = page.locator("#lineage-file");
+  await expect(lineage).toBeEnabled();
+  await lineage.setInputFiles({
+    name: "référentiel-fictif.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(ssaWorkbookBytes({ name: "Composition", rows: lineageMatrix })),
+  });
+  const expand = studio.getByRole("button", { name: "Déplier : Atlas" });
+  await expect(expand).toBeEnabled();
+  await expand.click();
+  await expect(studio.locator(".studio-cl").getByText("CL Partagé")).toBeVisible();
+  await studio.getByRole("button", { name: "Ajouter : Boréal" }).click();
+  await expect(studio.getByRole("checkbox")).toHaveCount(3);
+  await expect(studio.locator(".studio-edge")).toHaveCount(0);
+  await studio.getByRole("checkbox", { name: /Consulter/ }).check();
+  await expect(studio.locator(".studio-edge.imported")).toHaveCount(1);
+  await expect(studio.getByText("1 affiché sur 3")).toBeVisible();
+
+  const card = studio.getByRole("button", { name: "Sélectionner : Atlas" });
+  const geometry = studio.locator("article.studio-ssa").first();
+  const x = await geometry.evaluate((el: HTMLElement) => parseFloat(el.style.left));
+  await card.press("Shift+ArrowRight");
+  await expect(geometry).toHaveCSS("left", x + 40 + "px");
+  const add = studio.getByRole("button", { name: "+ Composant libre", exact: true });
+  await add.click();
+  const modal = page.getByRole("dialog", { name: "Ajouter un composant" });
+  await modal.getByLabel("Nom du composant").fill("API cible");
+  await modal.getByRole("button", { name: "Valider" }).click();
+  await studio.getByRole("button", { name: "Tracer un flux" }).click();
+  await studio.getByRole("button", { name: "Sélectionner : API cible" }).click();
+  await studio.getByRole("button", { name: "Sélectionner : Boréal" }).click();
+  const link = page.getByRole("dialog", { name: "Tracer un flux" });
+  await link.getByLabel("Libellé du flux").fill("Flux cible");
+  await link.getByRole("button", { name: "Valider" }).click();
+  await expect(studio.locator(".studio-edge.manual")).toHaveCount(1);
+  const downloadPromise = page.waitForEvent("download");
+  await studio.getByRole("button", { name: "Exporter en draw.io" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.drawio$/);
+  const xml = await readFile((await download.path())!, "utf8");
+  expect(xml).toContain("CL Partagé");
+  expect(xml).toContain("Flux cible");
+  expect(xml).toContain("Consulter");
+  expect(xml).not.toContain("Vérifier");
+
+  await page.reload();
+  await entry.click();
+  await expect(studio.locator(".studio-edge")).toHaveCount(2);
+  await expect(geometry).toHaveCSS("left", x + 40 + "px");
+  await studio.getByRole("button", { name: "Nouveau", exact: true }).click();
+  const newDialog = page.getByRole("dialog", { name: "Nouveau schéma" });
+  await newDialog.getByLabel("Nom du schéma").fill("Schéma cible");
+  await newDialog.getByRole("button", { name: "Valider" }).click();
+  await expect(studio.locator(".studio-card")).toHaveCount(0);
+  await studio.getByLabel("Schémas enregistrés").selectOption({ label: "Nouveau schéma" });
+  await expect(studio.locator(".studio-edge")).toHaveCount(2);
+  await entry.click();
+  await expect(studio).toBeHidden();
+  await expect(page.getByLabel("Périmètre")).toBeVisible();
+});

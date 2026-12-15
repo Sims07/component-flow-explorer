@@ -85,3 +85,7 @@ Dans **Sources**, importe le **Référentiel SSA / CO / CL** (CSV ou Excel). Ce 
 - **Modules de diffusion** présente les CL concernés, regroupés par libellé de mise en production, état et nature du module. Ce n’est pas un niveau de la hiérarchie du SSA.
 
 Dans l’inspecteur du périmètre **SSA**, **Voir sa composition** apparaît pour une correspondance unique. La correspondance repose sur le nom ; le patrimoine ne sert qu’à départager les homonymes. Dans l’inspecteur technique, un nom de CL ouvre ses usages et un nom de CO non ambigu ouvre sa composition. Les IDs HOPEX et le Code SSA du référentiel ne participent pas aux rapprochements. Aucun flux n’est créé. Le dernier référentiel est mémorisé séparément et localement dans le navigateur.
+
+### Composer un schéma d’architecture
+
+Ouvre **Schémas** dans l’en-tête. Glisse un SSA de la **Bibliothèque** vers le plan de travail (ou clique dessus). Déplie les SSA utiles pour afficher leurs groupes CO et leurs composants CL. Coche les **Échanges** à droite : seules les liaisons importées entre SSA présents sont proposées, et leurs flèches restent rattachées aux cadres SSA. Tu peux aussi ajouter un composant, une note et tracer un flux manuel, affiché en pointillé. Les schémas sont mémorisés dans ce navigateur séparément des sources. **Exporter en draw.io** télécharge un fichier modifiable, sans envoyer les données à un serveur.

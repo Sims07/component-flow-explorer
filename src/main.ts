@@ -1,3 +1,9 @@
+import { mountStudio } from "./architecture-studio/ui/studio";
+import { createLocalStudio } from "./architecture-studio/adapters/local-studio";
+import { exportDrawio } from "./architecture-studio/adapters/drawio-export";
+import { studioCatalog } from "./shell/studio-catalog";
+import type { SsaDataset } from "./flow-exploration/domain/ssa-import";
+import type { LineageDataset } from "./flow-exploration/domain/lineage";
 import { createLineageFileImporter } from "./flow-exploration/adapters/lineage-file-importer";
 import { createIndexedDbLastLineageImport } from "./flow-exploration/adapters/indexed-db-last-lineage-import";
 import { mountLineageSource } from "./shell/mount-lineage-source";
@@ -19,6 +25,33 @@ const overview = document.getElementById("overview");
 if (!container || !(overview instanceof HTMLCanvasElement)) throw new Error("Missing graph container or overview.");
 const sourceMenu = mountSourceMenu(document);
 const technicalRenderer = createCytoscapeRenderer(container, overview);
+const studioRoot = document.getElementById("studio-app");
+if (!studioRoot) throw new Error("Missing studio panel.");
+const studio = mountStudio(
+  studioRoot,
+  createLocalStudio(() => window.localStorage, new URL("./", location.href).pathname),
+  (title, shapes, edges) => {
+    const url = URL.createObjectURL(new Blob([exportDrawio(title, shapes, edges)], { type: "application/xml" }));
+    const download = document.createElement("a");
+    download.href = url;
+    download.download =
+      (title
+        .replace(/[^\p{L}\p{N} _-]/gu, "")
+        .slice(0, 100)
+        .trim() || "architecture") + ".drawio";
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+  () =>
+    setTimeout(() => {
+      const sourceMenu = document.querySelector<HTMLDetailsElement>("#sources");
+      if (sourceMenu) sourceMenu.open = true;
+      document.getElementById("sources-trigger")?.focus();
+    }, 0),
+);
+let ssaCatalog: SsaDataset | null = null;
+let lineageCatalog: LineageDataset | null = null;
+const updateStudioCatalog = () => studio.setCatalog(studioCatalog(ssaCatalog, lineageCatalog));
 const grains = mountGrains(
   document,
   technicalRenderer,
@@ -29,6 +62,7 @@ const grains = mountGrains(
     return createCytoscapeRenderer(graph, map, "macro");
   },
   () => technical.refreshInspector(),
+  studio.resize,
 );
 const technical = mountExplorer(
   document,
@@ -43,7 +77,11 @@ mountSsaSource(
   document,
   createSsaFileImporter(),
   createIndexedDbLastSsaImport(() => window.indexedDB),
-  grains.setDataset,
+  (dataset, imported) => {
+    grains.setDataset(dataset, imported);
+    ssaCatalog = dataset;
+    updateStudioCatalog();
+  },
   (label) => sourceMenu.showSource("ssa", label),
 );
 
@@ -51,7 +89,11 @@ mountLineageSource(
   document,
   createLineageFileImporter(),
   createIndexedDbLastLineageImport(() => window.indexedDB),
-  grains.setLineageDataset,
+  (dataset, imported) => {
+    grains.setLineageDataset(dataset, imported);
+    lineageCatalog = dataset;
+    updateStudioCatalog();
+  },
   (label) => sourceMenu.showSource("lineage", label),
 );
 

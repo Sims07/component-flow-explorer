@@ -1,0 +1,767 @@
+import { action, element, field, option, status } from "../../shared/ui/design-system/controls";
+import {
+  addSsa,
+  addStudioItem,
+  createStudioBoard,
+  moveStudioNode,
+  putStudioEdge,
+  removeStudioEdge,
+  removeStudioNode,
+  renameStudioBoard,
+  replaceStudioGroups,
+  suggestStudioEdges,
+  toggleStudioSsa,
+  type StudioBoard,
+  type StudioEdge,
+  type StudioNode,
+} from "../domain/studio";
+import type { DiagramShape, StudioDocument, StudioExport, StudioWorkspaceStore } from "../ports/studio-workspace";
+import { studioRoute, studioShapes } from "./studio-layout";
+
+export interface StudioSystem {
+  readonly id: string;
+  readonly label: string;
+  readonly groups: readonly { label: string; components: readonly string[] }[];
+}
+
+export interface StudioCatalog {
+  readonly systems: readonly StudioSystem[];
+  readonly flows: readonly { id: string; source: string; target: string; label: string }[];
+}
+
+const svgNS = "http://www.w3.org/2000/svg";
+const DRAG_SSA = "application/x-cfe-studio-ssa";
+const unique = () => crypto.randomUUID();
+
+function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string> = {}) {
+  const shape = document.createElementNS(svgNS, tag);
+  for (const [k, v] of Object.entries(attrs)) shape.setAttribute(k, v);
+  return shape;
+}
+
+function section(title: string, cls: string) {
+  const aside = element("aside");
+  aside.className = "ds-panel " + cls;
+  aside.setAttribute("aria-label", title);
+  aside.append(element("h2", title));
+  return aside;
+}
+
+function badge(text: string) {
+  const pill = element("span", text);
+  pill.className = "studio-badge";
+  return pill;
+}
+
+function umlComponent() {
+  const icon = svg("svg", { viewBox: "0 0 24 24", width: "23", height: "23", "aria-hidden": "true" });
+  icon.append(
+    svg("path", {
+      d: "M5 7V3h16v18H5v-4m0-4v-2m-3-4h7v4H2zm0 6h7v4H2z",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "1.5",
+      "stroke-linejoin": "round",
+    }),
+  );
+  return icon;
+}
+
+export function mountStudio(
+  root: HTMLElement,
+  store: StudioWorkspaceStore,
+  exportDiagram: StudioExport,
+  openSources: () => void,
+) {
+  const first = { id: unique(), board: createStudioBoard("Nouveau schéma") };
+  let documents: readonly StudioDocument[] = [first];
+  let activeId: string = first.id;
+  let storageReadable = true;
+  try {
+    const saved = store.load();
+    if (saved) ({ documents, activeId } = saved);
+  } catch {
+    storageReadable = false;
+  }
+  let catalog: StudioCatalog = { systems: [], flows: [] };
+  let zoom = 1;
+  let selected = "";
+  let connecting: string | null = null;
+  let history: StudioBoard[] = [];
+  let moving: { id: string; clientX: number; clientY: number; x: number; y: number; active: boolean } | null = null;
+  const board = () => documents.find((doc) => doc.id === activeId)!.board;
+
+  const top = element("div");
+  top.className = "studio-top ds-toolbar";
+  const title = element("span", "Schémas ›");
+  title.className = "studio-breadcrumb";
+  title.setAttribute("aria-hidden", "true");
+  const docsPicker = element("select");
+  docsPicker.setAttribute("aria-label", "Schémas enregistrés");
+  const savedNotice = element("span");
+  savedNotice.className = "studio-saved";
+  savedNotice.setAttribute("aria-live", "polite");
+  savedNotice.textContent = storageReadable
+    ? "Sur cet appareil"
+    : "Schémas mémorisés illisibles. Les nouvelles modifications ne seront pas enregistrées.";
+  const exportButton = action("Exporter en draw.io", () => {
+    const current = board();
+    exportDiagram(current.title, current.nodes.flatMap(studioShapes), current.edges);
+  });
+  exportButton.classList.add("ds-primary");
+  const newButton = action("Nouveau", () => {
+    if (documents.length >= 40) return status(savedNotice, "Limite de 40 schémas atteinte.", true);
+    ask("Nouveau schéma", "Nom du schéma", "", (name) => {
+      const doc = { id: unique(), board: createStudioBoard(name) };
+      documents = [...documents, doc];
+      openDocument(doc.id);
+      save();
+    });
+  });
+  const titleEdit = action("Renommer", () =>
+    ask("Renommer le schéma", "Nom du schéma", board().title, (name) => edit(renameStudioBoard(board(), name))),
+  );
+  top.append(title, docsPicker, newButton, titleEdit, savedNotice, exportButton);
+
+  const layout = element("div");
+  layout.className = "studio-layout";
+  const library = section("Bibliothèque", "studio-library");
+  const search = element("input");
+  search.type = "search";
+  search.placeholder = "Rechercher un SSA…";
+  search.setAttribute("aria-label", "Rechercher un SSA");
+  const list = element("div");
+  list.className = "studio-library-list";
+  const libraryActions = element("div");
+  libraryActions.className = "studio-library-actions";
+  libraryActions.append(
+    element("h3", "Ajouter au schéma"),
+    action("+ Composant libre", () => addFree("component")),
+    action("+ Note", () => addFree("note")),
+  );
+  library.append(element("p", "Glisse un SSA vers le schéma, ou clique pour l’ajouter."), search, list, libraryActions);
+
+  const stage = element("section");
+  stage.className = "studio-stage";
+  stage.setAttribute("aria-label", "Plan de travail");
+  const toolbar = element("div");
+  toolbar.className = "ds-toolbar studio-tools";
+  const connect = action("Tracer un flux", () => {
+    if (connecting !== null) connecting = null;
+    else connecting = "";
+    renderTools();
+  });
+  const undo = action("Annuler", () => {
+    const previous = history.pop();
+    if (!previous) return;
+    apply(previous);
+  });
+  const zoomLabel = element("span");
+  zoomLabel.setAttribute("aria-live", "polite");
+  toolbar.append(
+    connect,
+    undo,
+    action("Aligner", align),
+    action("Ajuster", adjust),
+    action("−", () => setZoom(zoom - 0.1)),
+    zoomLabel,
+    action("+", () => setZoom(zoom + 0.1)),
+  );
+  const canvas = element("div");
+  canvas.className = "studio-scroll";
+  canvas.setAttribute("aria-label", "Zone de dépôt des SSA");
+  const spacer = element("div");
+  spacer.className = "studio-spacer";
+  const world = element("div");
+  world.className = "studio-world";
+  const wires = svg("svg", { class: "studio-wires", "aria-hidden": "true" });
+  const defs = svg("defs");
+  for (const kind of ["imported", "manual"]) {
+    const marker = svg("marker", {
+      id: "studio-arrow-" + kind,
+      markerWidth: "9",
+      markerHeight: "9",
+      refX: "8",
+      refY: "4.5",
+      orient: "auto",
+      markerUnits: "userSpaceOnUse",
+    });
+    marker.append(svg("path", { d: "M1 1L8 4.5L1 8", class: "studio-arrow " + kind }));
+    defs.append(marker);
+  }
+  const lines = svg("g");
+  wires.append(defs, lines);
+  const cards = element("div");
+  const labels = element("div");
+  labels.className = "studio-wire-labels";
+  const blank = element("p", "Glisse ici ton premier SSA depuis la bibliothèque.");
+  blank.className = "studio-blank";
+  world.append(wires, cards, labels, blank);
+  spacer.append(world);
+  canvas.append(spacer);
+  const legend = element("div");
+  legend.className = "studio-legend";
+  const importedLegend = element("span", "Flux importé");
+  const manualLegend = element("span", "Flux dessiné à la main");
+  importedLegend.className = "imported";
+  manualLegend.className = "manual";
+  legend.append(importedLegend, manualLegend);
+  const hint = element("p");
+  hint.className = "studio-hint";
+  hint.setAttribute("role", "status");
+  stage.append(toolbar, canvas, legend, hint);
+
+  const inspector = section("Échanges", "studio-inspector");
+  const flowCount = element("p");
+  flowCount.className = "studio-flow-count";
+  const flowList = element("div");
+  flowList.className = "studio-flow-list";
+  const selectionPanel = element("div");
+  selectionPanel.className = "studio-selection";
+  const grainNote = element(
+    "small",
+    "Un échange importé entre SSA reste attaché à leurs cadres, même si on déplie leurs composants.",
+  );
+  inspector.append(element("p", "Entre les SSA sur le schéma"), flowCount, flowList, grainNote, selectionPanel);
+  layout.append(library, stage, inspector);
+  const footer = element("p");
+  footer.className = "studio-footer";
+
+  const dialog = element("dialog");
+  dialog.className = "ds-panel studio-dialog";
+  const form = element("form");
+  const dialogTitle = element("h2");
+  dialogTitle.id = "studio-dialog-title";
+  dialog.setAttribute("aria-labelledby", dialogTitle.id);
+  const editLabel = element("input");
+  editLabel.required = true;
+  editLabel.maxLength = 180;
+  const editLabelContainer = field("Nom", editLabel);
+  const editLegend = element("span", "Nom");
+  editLabelContainer.replaceChildren(editLegend, editLabel);
+  const accept = element("button", "Valider");
+  accept.className = "ds-primary";
+  accept.type = "submit";
+  const cancel = action("Annuler", () => dialog.close());
+  const formActions = element("div");
+  formActions.className = "ds-toolbar";
+  formActions.append(cancel, accept);
+  form.append(dialogTitle, editLabelContainer, formActions);
+  dialog.append(form);
+  root.append(top, layout, footer, dialog);
+
+  let onAnswer: ((value: string) => void) | null = null;
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const label = editLabel.value.trim();
+    if (!label || !onAnswer) return;
+    const complete = onAnswer;
+    dialog.close();
+    complete(label);
+  };
+  function ask(titleText: string, label: string, value: string, done: (value: string) => void) {
+    dialogTitle.textContent = titleText;
+    editLegend.textContent = label;
+    editLabel.value = value;
+    onAnswer = done;
+    dialog.showModal();
+    editLabel.select();
+  }
+
+  function save() {
+    if (!storageReadable) return;
+    try {
+      store.save({ activeId, documents });
+      status(savedNotice, "Enregistré sur cet appareil");
+    } catch {
+      status(savedNotice, "Non enregistré sur cet appareil", true);
+    }
+  }
+
+  function apply(next: StudioBoard) {
+    documents = documents.map((doc) => (doc.id === activeId ? { ...doc, board: next } : doc));
+    save();
+    render();
+  }
+
+  function edit(next: StudioBoard) {
+    if (next === board()) return;
+    history = [...history.slice(-39), board()];
+    apply(next);
+  }
+
+  function openDocument(id: string) {
+    activeId = id;
+    selected = "";
+    connecting = null;
+    history = [];
+    zoom = 1;
+    render();
+    canvas.scrollTo(0, 0);
+  }
+
+  function point(clientX: number, clientY: number) {
+    const area = world.getBoundingClientRect();
+    return {
+      x: Math.max(12, Math.round((clientX - area.left) / zoom)),
+      y: Math.max(12, Math.round((clientY - area.top) / zoom)),
+    };
+  }
+
+  function nextPosition() {
+    const shapes = board().nodes.map((node) => studioShapes(node)[0]!);
+    const available = canvas.clientWidth / zoom;
+    const columns = available > 710 ? [38, Math.min(550, available - 247)] : [38];
+    for (let row = 0; row < 100; row++) {
+      for (const x of columns) {
+        const y = 110 + row * 145;
+        if (
+          !shapes.some(
+            (item) =>
+              x < item.x + item.width + 24 && x + 250 > item.x && y < item.y + item.height + 24 && y + 100 > item.y,
+          )
+        )
+          return { x, y };
+      }
+    }
+    return { x: 38, y: 120 };
+  }
+
+  function addSystem(system: StudioSystem, location = nextPosition()) {
+    if (board().nodes.some((node) => node.kind === "ssa" && node.sourceId === system.id)) return;
+    const id = unique();
+    const next = addSsa(board(), {
+      id,
+      label: system.label,
+      sourceId: system.id,
+      ...location,
+      groups: system.groups.map((group) => ({ ...group, components: [...group.components] })),
+    });
+    if (next === board()) return status(savedNotice, "Ce SSA est trop volumineux pour être ajouté au schéma.", true);
+    selected = id;
+    edit(next);
+  }
+
+  function addFree(kind: "component" | "note") {
+    ask(
+      kind === "note" ? "Ajouter une note" : "Ajouter un composant",
+      kind === "note" ? "Texte de la note" : "Nom du composant",
+      "",
+      (label) => {
+        const id = unique();
+        selected = id;
+        edit(addStudioItem(board(), { id, label, kind, ...nextPosition() }));
+      },
+    );
+  }
+
+  function renderLibrary() {
+    list.replaceChildren();
+    const term = search.value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const shown = catalog.systems.filter((entry) =>
+      entry.label.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().includes(term),
+    );
+    if (!catalog.systems.length) {
+      list.append(
+        element("p", "Importe tes échanges SSA ou ton référentiel pour remplir la bibliothèque."),
+        action("Ouvrir Sources", openSources),
+      );
+      return;
+    }
+    if (!shown.length) list.append(element("p", "Aucun SSA trouvé."));
+    const present = new Set(board().nodes.flatMap((node) => (node.kind === "ssa" ? [node.sourceId] : [])));
+    for (const system of shown.slice(0, 250)) {
+      const button = action("", () => {
+        addSystem(system);
+        focusCard(selected);
+      });
+      button.className = "studio-library-item";
+      const inBoard = present.has(system.id);
+      button.disabled = inBoard;
+      button.draggable = !inBoard;
+      const grip = element("span", "⠿");
+      grip.setAttribute("aria-hidden", "true");
+      const content = element("span");
+      const counts = `${system.groups.length} CO · ${system.groups.reduce((n, group) => n + group.components.length, 0)} CL`;
+      content.append(element("strong", system.label), element("small", inBoard ? "Sur le schéma" : counts));
+      button.setAttribute("aria-label", (inBoard ? "Déjà sur le schéma : " : "Ajouter : ") + system.label);
+      button.append(grip, content);
+      button.ondragstart = (evt) => {
+        evt.dataTransfer?.setData(DRAG_SSA, system.id);
+        if (evt.dataTransfer) evt.dataTransfer.effectAllowed = "copy";
+      };
+      list.append(button);
+    }
+    if (shown.length > 250) list.append(element("p", "Affichage limité aux 250 premiers SSA. Affine ta recherche."));
+  }
+
+  function focusCard(id: string) {
+    findCard(id)?.querySelector("button")?.focus({ preventScroll: true });
+  }
+  function findCard(id: string) {
+    return [...cards.children].find(
+      (item): item is HTMLElement => item instanceof HTMLElement && item.dataset.nodeId === id,
+    );
+  }
+
+  function chooseNode(node: StudioNode) {
+    selected = node.id;
+    if (connecting !== null && node.kind !== "note") {
+      if (!connecting) connecting = node.id;
+      else if (connecting !== node.id) {
+        const source = connecting;
+        connecting = null;
+        ask("Tracer un flux", "Libellé du flux", "", (label) => {
+          edit(putStudioEdge(board(), { id: unique(), source, target: node.id, label, kind: "manual" }));
+        });
+      }
+    }
+    highlight();
+    renderInspector();
+    renderTools();
+  }
+
+  const arrows: Readonly<Record<string, readonly [number, number]>> = {
+    ArrowLeft: [-1, 0],
+    ArrowUp: [0, -1],
+    ArrowRight: [1, 0],
+    ArrowDown: [0, 1],
+  };
+
+  function card(node: StudioNode, geometry: readonly DiagramShape[]) {
+    const parent = geometry[0]!;
+    const container = element("article");
+    container.className = "studio-card studio-" + node.kind;
+    container.dataset.nodeId = node.id;
+    container.style.left = parent.x + "px";
+    container.style.top = parent.y + "px";
+    container.style.width = parent.width + "px";
+    container.style.height = parent.height + "px";
+
+    const heading = element("div");
+    heading.className = "studio-card-heading";
+    const handle = action("", () => chooseNode(node));
+    handle.className = "studio-handle";
+    handle.setAttribute("aria-label", "Sélectionner : " + node.label);
+    handle.title = "Glisser pour déplacer. Au clavier : touches fléchées.";
+    const name = element("span", node.label);
+    name.className = "studio-node-name";
+    if (node.kind === "ssa") handle.append(badge("SSA"));
+    if (node.kind === "component") handle.append(umlComponent());
+    const words = element("span");
+    words.className = "studio-node-words";
+    if (node.kind === "note") words.append(badge("NOTE"));
+    words.append(name);
+    if (node.kind === "ssa")
+      words.append(
+        element("small", `${node.groups.length} CO · ${node.groups.reduce((n, g) => n + g.components.length, 0)} CL`),
+      );
+    handle.append(words);
+    handle.onpointerdown = (event) => {
+      if (event.button !== 0 || connecting !== null) return;
+      handle.setPointerCapture(event.pointerId);
+      moving = { id: node.id, clientX: event.clientX, clientY: event.clientY, x: node.x, y: node.y, active: false };
+    };
+    handle.onpointermove = (event) => {
+      if (moving?.id !== node.id) return;
+      const dx = (event.clientX - moving.clientX) / zoom;
+      const dy = (event.clientY - moving.clientY) / zoom;
+      if (!moving.active && Math.hypot(dx, dy) < 4) return;
+      moving.active = true;
+      const x = Math.max(12, Math.round(moving.x + dx));
+      const y = Math.max(12, Math.round(moving.y + dy));
+      container.style.left = x + "px";
+      container.style.top = y + "px";
+      renderWires(board().nodes.map((item) => (item.id === node.id ? { ...item, x, y } : item)));
+    };
+    handle.onpointercancel = () => {
+      moving = null;
+      renderScene();
+    };
+    handle.onpointerup = (event) => {
+      const start = moving;
+      moving = null;
+      if (!start?.active || start.id !== node.id) return;
+      const x = Math.max(12, Math.round(start.x + (event.clientX - start.clientX) / zoom));
+      const y = Math.max(12, Math.round(start.y + (event.clientY - start.clientY) / zoom));
+      selected = node.id;
+      const next = moveStudioNode(board(), node.id, x, y);
+      if (next === board()) renderScene();
+      else edit(next);
+      focusCard(node.id);
+    };
+    handle.onkeydown = (event) => {
+      const direction = Object.hasOwn(arrows, event.key) ? arrows[event.key] : undefined;
+      if (!direction) return;
+      event.preventDefault();
+      const distance = event.shiftKey ? 40 : 10;
+      selected = node.id;
+      edit(
+        moveStudioNode(
+          board(),
+          node.id,
+          Math.max(12, node.x + direction[0] * distance),
+          Math.max(12, node.y + direction[1] * distance),
+        ),
+      );
+      focusCard(node.id);
+    };
+    heading.append(handle);
+    if (node.kind === "ssa") {
+      const toggle = action(node.collapsed ? "›" : "⌄", () => {
+        edit(toggleStudioSsa(board(), node.id));
+        findCard(node.id)?.querySelector<HTMLButtonElement>(".studio-fold")?.focus({ preventScroll: true });
+      });
+      toggle.className = "studio-fold";
+      toggle.setAttribute("aria-expanded", String(!node.collapsed));
+      toggle.setAttribute("aria-label", (node.collapsed ? "Déplier : " : "Replier : ") + node.label);
+      toggle.disabled = !node.groups.length;
+      heading.append(toggle);
+    }
+    container.append(heading);
+    if (node.kind === "ssa" && !node.collapsed && !node.groups.length) {
+      const empty = element("small", "Aucune composition disponible.");
+      empty.className = "studio-no-composition";
+      container.append(empty);
+    }
+    for (const shape of geometry.slice(1)) {
+      const block = element("div");
+      block.className = "studio-child studio-" + shape.kind;
+      block.style.left = shape.x - parent.x + "px";
+      block.style.top = shape.y - parent.y + "px";
+      block.style.width = shape.width + "px";
+      block.style.height = shape.height + "px";
+      if (shape.kind === "co") block.append(badge("CO"), element("strong", shape.label));
+      else {
+        const childWords = element("span");
+        childWords.append(element("strong", shape.label), element("small", "CL"));
+        block.append(umlComponent(), childWords);
+      }
+      container.append(block);
+    }
+    return container;
+  }
+
+  function renderWires(nodes: readonly StudioNode[]) {
+    const points = new Map(nodes.map((node) => [node.id, studioShapes(node)[0]!]));
+    const all = board().edges;
+    const families = new Map<string, StudioEdge[]>();
+    for (const edge of all) {
+      const family = JSON.stringify([edge.source, edge.target].sort());
+      const set = families.get(family) ?? [];
+      set.push(edge);
+      families.set(family, set);
+    }
+    lines.replaceChildren();
+    labels.replaceChildren();
+    for (const group of families.values()) {
+      group.forEach((edge, index) => {
+        const source = points.get(edge.source);
+        const target = points.get(edge.target);
+        if (!source || !target) return;
+        const lane = (index - (group.length - 1) / 2) * Math.min(37, 68 / Math.max(1, group.length - 1));
+        const route = studioRoute(source, target, lane);
+        lines.append(
+          svg("path", {
+            d: route.path,
+            class: "studio-edge " + edge.kind,
+            "marker-end": `url(#studio-arrow-${edge.kind})`,
+          }),
+        );
+        const label = element("span", edge.label);
+        label.className = "studio-wire-label " + edge.kind;
+        label.title = edge.label;
+        label.style.left = route.labelX + "px";
+        label.style.top = route.labelY + "px";
+        labels.append(label);
+      });
+    }
+  }
+
+  function resizeWorld() {
+    const shapes = board().nodes.map((node) => studioShapes(node)[0]!);
+    const width = Math.max(850, canvas.clientWidth / zoom, ...shapes.map((item) => item.x + item.width + 180));
+    const height = Math.max(526, canvas.clientHeight / zoom, ...shapes.map((item) => item.y + item.height + 140));
+    world.style.width = width + "px";
+    world.style.height = height + "px";
+    world.style.transform = "scale(" + zoom + ")";
+    spacer.style.width = Math.ceil(width * zoom) + "px";
+    spacer.style.height = Math.ceil(height * zoom) + "px";
+  }
+
+  function highlight() {
+    for (const item of cards.children)
+      if (item instanceof HTMLElement) {
+        item.classList.toggle("studio-selected", item.dataset.nodeId === selected);
+      }
+  }
+
+  function renderScene() {
+    const nodes = board().nodes;
+    cards.replaceChildren(...nodes.map((node) => card(node, studioShapes(node))));
+    highlight();
+    blank.hidden = nodes.length > 0;
+    resizeWorld();
+    renderWires(nodes);
+  }
+
+  function setZoom(value: number) {
+    zoom = Math.max(0.35, Math.min(1.6, value));
+    resizeWorld();
+    renderTools();
+  }
+
+  function adjust() {
+    const shapes = board().nodes.map((node) => studioShapes(node)[0]!);
+    const w = Math.max(1, ...shapes.map((shape) => shape.x + shape.width + 30));
+    const h = Math.max(1, ...shapes.map((shape) => shape.y + shape.height + 30));
+    setZoom(Math.min(1, canvas.clientWidth / w, canvas.clientHeight / h));
+    canvas.scrollTo(0, 0);
+  }
+
+  function align() {
+    const current = board();
+    const y = Math.min(...current.nodes.map((node) => node.y), 100);
+    let x = 35;
+    let next = current;
+    for (const node of [...current.nodes].sort((a, b) => a.x - b.x)) {
+      next = moveStudioNode(next, node.id, x, y);
+      x += studioShapes(node)[0]!.width + 105;
+    }
+    edit(next);
+    adjust();
+  }
+
+  function renderInspector() {
+    const current = board();
+    const suggestions = suggestStudioEdges(current, catalog.flows);
+    const imported = new Map(current.edges.filter((edge) => edge.kind === "imported").map((edge) => [edge.id, edge]));
+    const available = new Map(suggestions.map((edge) => [edge.id, edge]));
+    for (const [id, edge] of imported) if (!available.has(id)) available.set(id, edge);
+    flowCount.textContent = `${imported.size} affiché${imported.size > 1 ? "s" : ""} sur ${available.size}`;
+    flowList.replaceChildren();
+    if (!available.size)
+      flowList.append(element("p", "Les échanges disponibles apparaissent lorsque leurs SSA sont sur le schéma."));
+    for (const edge of available.values()) {
+      const check = element("input");
+      check.type = "checkbox";
+      check.checked = imported.has(edge.id);
+      const label = element("label");
+      label.className = "studio-flow";
+      const text = element("span");
+      const from = current.nodes.find((node) => node.id === edge.source);
+      const to = current.nodes.find((node) => node.id === edge.target);
+      text.append(element("strong", edge.label), element("small", (from?.label ?? "?") + " → " + (to?.label ?? "?")));
+      check.onchange = () => {
+        edit(check.checked ? putStudioEdge(board(), edge) : removeStudioEdge(board(), edge.id));
+        [...flowList.querySelectorAll("input")]
+          .find((input) => input.dataset.edgeId === edge.id)
+          ?.focus({ preventScroll: true });
+      };
+      check.dataset.edgeId = edge.id;
+      label.append(check, text);
+      flowList.append(label);
+    }
+    const manual = current.edges.filter((edge) => edge.kind === "manual");
+    if (manual.length) {
+      flowList.append(element("h3", "Flux dessinés à la main"));
+      for (const edge of manual) {
+        const row = element("div");
+        row.className = "studio-manual";
+        const remove = action("Retirer", () => edit(removeStudioEdge(board(), edge.id)));
+        remove.setAttribute("aria-label", "Retirer le flux " + edge.label);
+        row.append(element("span", edge.label), remove);
+        flowList.append(row);
+      }
+    }
+    selectionPanel.replaceChildren();
+    const active = current.nodes.find((node) => node.id === selected);
+    selectionPanel.hidden = !active;
+    if (active) {
+      const remove = action("Retirer du schéma", () => {
+        selected = "";
+        connecting = null;
+        edit(removeStudioNode(board(), active.id));
+      });
+      selectionPanel.append(element("strong", active.label), remove);
+    }
+  }
+
+  function renderTools() {
+    const current = board();
+    const canConnect = current.nodes.filter((node) => node.kind !== "note").length > 1;
+    connect.disabled = !canConnect;
+    connect.setAttribute("aria-pressed", String(connecting !== null));
+    undo.disabled = !history.length;
+    zoomLabel.textContent = Math.round(zoom * 100) + " %";
+    hint.textContent =
+      connecting === null ? "" : connecting ? "Sélectionne la destination." : "Sélectionne le point de départ.";
+    hint.hidden = connecting === null;
+  }
+  function render() {
+    docsPicker.replaceChildren(...documents.map((doc) => option(doc.id, doc.board.title)));
+    docsPicker.value = activeId;
+    exportButton.disabled = !board().nodes.length;
+    renderLibrary();
+    renderScene();
+    renderInspector();
+    renderTools();
+    const n = board().nodes.filter((node) => node.kind === "ssa").length;
+    const e = board().edges.length;
+    footer.textContent = `${n} SSA sur le schéma · ${e} flux affiché${e === 1 ? "" : "s"}`;
+  }
+
+  docsPicker.onchange = () => {
+    if (documents.some((doc) => doc.id === docsPicker.value)) {
+      openDocument(docsPicker.value);
+      save();
+    }
+  };
+  search.oninput = renderLibrary;
+  canvas.ondragover = (event) => {
+    if (event.dataTransfer?.types.includes(DRAG_SSA)) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+      canvas.dataset.drag = "true";
+    }
+  };
+  canvas.ondragleave = (event) => {
+    if (!(event.relatedTarget instanceof Node) || !canvas.contains(event.relatedTarget)) delete canvas.dataset.drag;
+  };
+  canvas.ondrop = (event) => {
+    event.preventDefault();
+    delete canvas.dataset.drag;
+    const system = catalog.systems.find((entry) => entry.id === event.dataTransfer?.getData(DRAG_SSA));
+    if (system) addSystem(system, point(event.clientX, event.clientY));
+  };
+  root.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && connecting !== null) {
+      connecting = null;
+      renderTools();
+    }
+  });
+  new ResizeObserver(resizeWorld).observe(canvas);
+  render();
+
+  return {
+    setCatalog(next: StudioCatalog) {
+      catalog = next;
+      // Preserve captured compositions; fill a previously empty SSA when its reference arrives.
+      const current = board();
+      const systems = new Map(next.systems.map((system) => [system.id, system]));
+      let enriched = current;
+      for (const node of current.nodes) {
+        if (node.kind !== "ssa" || node.groups.length) continue;
+        const groups = systems.get(node.sourceId)?.groups;
+        if (groups?.length) enriched = replaceStudioGroups(enriched, node.id, groups);
+      }
+      if (enriched !== current) {
+        apply(enriched);
+        return;
+      }
+      renderLibrary();
+      renderInspector();
+    },
+    resize: resizeWorld,
+  };
+}
