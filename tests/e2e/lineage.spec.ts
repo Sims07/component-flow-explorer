@@ -14,7 +14,7 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
   await technical.setInputFiles({
     name: "technique-fictif.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from("Nom;Appelant;Appelé\nÉchange fictif;Portail - Front;Gestion - API"),
+    buffer: Buffer.from("Nom;Appelant;Appelé\nÉchange fictif;CL Partagé;CO--Socle"),
   });
   await expect(page.locator("#technical-source-label")).toHaveText("technique-fictif.csv");
   await expect(ssa).toBeEnabled();
@@ -22,7 +22,7 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
     name: "ssa-fictif.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(
-      "Nom;Émetteur;Code SSA Émetteur;Patrimoine Émetteur;Récepteur;Patrimoine Récepteur\nConsultation;Atlas;SSA-1;Dossiers;Boréal;Archives",
+      "Nom;Émetteur;Code SSA Émetteur;Patrimoine Émetteur;Récepteur;Patrimoine Récepteur\nConsultation;Atlas;ANCIEN-CODE;Dossiers;Boréal;Archives",
     ),
   });
   await expect(scope).toHaveValue("ssa");
@@ -47,7 +47,7 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
   await scope.selectOption("ssa");
   const macro = page.locator("#ssa-app");
   await macro.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
-  await macro.getByRole("button", { name: "Atlas (SSA-1)", exact: true }).click();
+  await macro.getByRole("button", { name: "Atlas (ANCIEN-CODE)", exact: true }).click();
   const inspector = macro.getByRole("complementary", { name: "Inspecteur SSA" });
   await inspector.getByRole("button", { name: "Voir sa composition" }).click();
   await expect(scope).toHaveValue("lineage");
@@ -59,6 +59,20 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
   await macro.getByRole("button", { name: "Boréal", exact: true }).click();
   await inspector.getByRole("button", { name: "Voir sa composition" }).click();
   await expect(app.getByRole("heading", { name: "SSA--Boréal · Archives" })).toBeVisible();
+
+  await scope.selectOption("technical");
+  const tech = page.locator("#technical-app");
+  await tech.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
+  await tech.getByRole("button", { name: "CL Partagé", exact: true }).click();
+  await tech.getByRole("button", { name: "Voir les usages du CL" }).click();
+  await expect(app.getByText("2 rattachements")).toBeVisible();
+
+  await scope.selectOption("technical");
+  await tech.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
+  await tech.getByRole("button", { name: "CO--Socle", exact: true }).click();
+  await tech.getByRole("button", { name: "Voir la composition du CO" }).click();
+  await expect(app.getByRole("heading", { name: "SSA--Atlas · Dossiers" })).toBeVisible();
+  await expect(app.locator("details[open] > summary")).toHaveText("CO--Socle · 1 CL");
 
   await page.reload();
   await expect(page.locator("#source-count")).toHaveText("(3)");

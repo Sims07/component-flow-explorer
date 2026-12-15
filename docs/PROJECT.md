@@ -30,7 +30,7 @@ Les imports doivent reconnaître Nom, Etat, Type de contrat, Appelant, Nom techn
 
 ## Source applicative SSA
 
-L’export SSA requiert les noms Émetteur et Récepteur ; Code SSA, Patrimoine et URL de site projet sont facultatifs. Il complète la source technique sans l’écraser. Les flux des vues Patrimoines et SSA reposent sur cet export. Un référentiel SSA / CO / CL facultatif sert à explorer la composition, les usages et les modules, sans raccorder les composants techniques. Voir [ADR-0009](adr/0009-ssa-lineage.md).
+L’export SSA requiert les noms Émetteur et Récepteur ; Code SSA, Patrimoine et URL de site projet sont facultatifs. Il complète la source technique sans l’écraser. Les flux des vues Patrimoines et SSA reposent sur cet export. Un référentiel SSA / CO / CL facultatif sert à explorer la composition, les usages et les modules, avec des liens de navigation par nom vers le référentiel depuis les composants techniques et les SSA, sans créer de flux. Voir [ADR-0009](adr/0009-ssa-lineage.md).
 
 ## Exigences non fonctionnelles
 

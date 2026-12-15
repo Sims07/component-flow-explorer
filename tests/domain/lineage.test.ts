@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { findLineageHeader, importLineageMatrix, resolveLineageSsa } from "../../src/flow-exploration/domain/lineage";
+import {
+  findLineageHeader,
+  importLineageMatrix,
+  resolveLineageComponent,
+  resolveLineageSsa,
+} from "../../src/flow-exploration/domain/lineage";
 
 const header = [
   " Module de   Diffusion ",
@@ -60,66 +65,55 @@ it("reads irregular headers and deduplicates identical source rows without losin
   const dataset = importLineageMatrix(matrix);
   expect(dataset.skipped).toBe(1);
   expect(dataset.rows).toHaveLength(3);
-  expect(dataset.rows.map(({ coName, clId, moduleId, deprecated }) => [coName, clId, moduleId, deprecated])).toEqual([
-    ["CO--Socle", "id:CL-1", "id:MD-1", false],
-    ["CO--Interface", "id:CL-1", "id:MD-1", true],
-    ["", "id:CL-1", "id:MD-2", false],
+  expect(dataset.rows.map(({ coName, clId, deprecated }) => [coName, clId, deprecated])).toEqual([
+    ["CO--Socle", "stockage", false],
+    ["CO--Interface", "stockage", true],
+    ["", "stockage", false],
   ]);
+  expect(new Set(dataset.rows.map((item) => item.moduleId)).size).toBe(1);
   expect(dataset.rows[1]?.deploymentLabel).toBe("2026-02-01T00:00:00.000Z");
   expect(dataset.rows[0]?.filiere).toBe("Filière");
   expect(dataset.rows[0]?.manufacturer).toBe("Atelier");
 });
 
-it("recovers explicit IDs only from matching in-file evidence, preserves shared usage and keeps name-only CLs scoped", () => {
+it("uses the three name columns, ignoring even conflicting IDs and codes", () => {
   const dataset = importLineageMatrix([
     header,
     row(),
-    row({ 13: "", 14: "", 15: "", 16: "", 6: true }),
-    row({ 7: "CO--Interface", 14: "" }),
-    row({ 8: "SSA--Boréal", 15: "SSA-2", 16: "CODE-2" }),
-    row({ 8: "SSA--Atlas", 10: "Patrimoine B", 15: "", 16: "", 14: "", 0: "", 13: "" }),
-    row({ 8: "SSA--Atlas", 10: "Patrimoine B", 15: "", 16: "CODE-B", 14: "", 0: "", 13: "" }),
+    row({ 13: "OTHER-MD", 14: "OTHER-CL", 15: "OTHER-SSA", 16: "OTHER-CODE" }),
+    row({ 7: "Interface", 14: "", 15: "" }),
+    row({ 8: "SSA--Boréal", 15: "SSA-1", 16: "CODE-1" }),
+    row({ 4: "Autre CL", 14: "CL-1" }),
   ]);
-  expect(dataset.rows[1]).toMatchObject({ ssaId: "id:SSA-1", clId: "id:CL-1", moduleId: "id:MD-1" });
-  expect(dataset.rows[2]?.clId).not.toBe("id:CL-1");
-  expect(dataset.rows[3]).toMatchObject({ ssaId: "id:SSA-2", clId: "id:CL-1" });
-  expect(dataset.rows[4]?.ssaId).toBe(dataset.rows[5]?.ssaId);
-  expect(dataset.rows[4]?.moduleId).toBe("");
-  expect(dataset.rows[4]?.clId).not.toBe(dataset.rows[2]?.clId);
+  expect(dataset.rows).toHaveLength(4);
+  expect(dataset.rows[1]?.coName).toBe("Interface");
+  const atlas = dataset.rows[0]!.ssaId;
+  const boreal = dataset.rows[2]!.ssaId;
+  expect(atlas).not.toBe(boreal);
+  expect(dataset.rows[3]?.clId).not.toBe(dataset.rows[0]?.clId);
+  expect(resolveLineageComponent(dataset, "  STOCKAGE ")).toMatchObject({ clId: "stockage" });
+  expect(resolveLineageComponent(dataset, "CO--Interface").ssaIds).toEqual([atlas]);
+  expect(resolveLineageComponent(dataset, "Socle").ssaIds).toEqual([atlas, boreal]);
+  expect(resolveLineageComponent(dataset, "CL-1")).toMatchObject({ clId: undefined, ssaIds: [] });
 });
 
-it("links by a unique code or exact scoped name, and exposes conflicts without guessing", () => {
+it("links SSA by name only, using patrimoine to distinguish homonyms", () => {
   const dataset = importLineageMatrix([
     header,
     row(),
-    row({ 15: "SSA-2", 16: "CODE-2", 10: "Patrimoine B" }),
-    row({ 15: "SSA-3", 16: "", 8: "SSA--Boréal" }),
+    row({ 15: "SSA-1", 16: "CODE-1", 10: "Patrimoine B" }),
+    row({ 15: "SSA-1", 16: "CODE-1", 8: "SSA--Boréal" }),
   ]);
-  expect(resolveLineageSsa(dataset, { name: "Ancien libellé", code: " CODE-1 " })).toEqual({
-    status: "matched",
-    id: "id:SSA-1",
-  });
-  expect(resolveLineageSsa(dataset, { name: "atlas", patrimoine: "Patrimoine A" })).toEqual({
-    status: "matched",
-    id: "id:SSA-1",
-  });
-  expect(resolveLineageSsa(dataset, { name: "SSA--Boréal", code: "ABSENT" })).toEqual({
-    status: "matched",
-    id: "id:SSA-3",
-  });
+  const ancienLibelle = { name: "Ancien libellé", code: "CODE-1" };
+  expect(resolveLineageSsa(dataset, ancienLibelle)).toEqual({ status: "unmatched" });
+  const atlas = { name: "  SSA--ATLAS", patrimoine: "Patrimoine A", code: "OBSOLETE" };
+  expect(resolveLineageSsa(dataset, atlas)).toEqual({ status: "matched", id: dataset.rows[0]?.ssaId });
   expect(resolveLineageSsa(dataset, { name: "atlas" })).toEqual({ status: "ambiguous" });
-  expect(resolveLineageSsa(dataset, { name: "atlas", code: "CODE-1", patrimoine: "Patrimoine B" })).toEqual({
-    status: "ambiguous",
-  });
-  expect(resolveLineageSsa(dataset, { name: "atlas", code: "UNKNOWN", patrimoine: "Patrimoine A" })).toEqual({
-    status: "ambiguous",
-  });
   expect(resolveLineageSsa(dataset, { name: "atl", patrimoine: "Patrimoine A" })).toEqual({ status: "unmatched" });
+  expect(resolveLineageSsa(dataset, { name: "Boréal" })).toEqual({ status: "matched", id: dataset.rows[2]?.ssaId });
 });
 
-it("detects duplicated codes and structurally invalid imports", () => {
-  const dataset = importLineageMatrix([header, row(), row({ 15: "SSA-2", 8: "SSA--Boréal" })]);
-  expect(resolveLineageSsa(dataset, { name: "atlas", code: "CODE-1" })).toEqual({ status: "ambiguous" });
+it("rejects structurally invalid imports", () => {
   expect(findLineageHeader([["Nom SSA--"]])).toBeNull();
   expect(() => importLineageMatrix([["Nom SSA--"]])).toThrow("Composant Logiciel");
   expect(() => importLineageMatrix([header, header])).toThrow("Plusieurs lignes");

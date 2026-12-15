@@ -86,7 +86,8 @@ export function mountExplorer(
   lastImport?: LastImportStore,
   onSource?: (label: string | null) => void,
   architectureProfile?: ArchitectureProfileStore,
-): void {
+  componentLineage?: (name: string) => HTMLElement | null,
+) {
   const get = <T extends HTMLElement>(id: string) => {
     const node = doc.getElementById(id);
     if (!node) throw new Error("Missing control: " + id);
@@ -281,6 +282,8 @@ export function mountExplorer(
       add("Flux produits vers un topic", String(outs.filter((flow) => topics.has(flow.target)).length));
     }
     inspector.append(detail);
+    const lineage = componentLineage?.(node.name);
+    if (lineage) inspector.append(lineage);
     const classification = element("select");
     const detected = classifyComponent(node);
     classification.append(option("", "Automatique · " + kindLabels[detected]));
@@ -913,4 +916,5 @@ export function mountExplorer(
   replace(dataset, "Données fictives");
   onSource?.(null);
   if (lastImport) void restoreImport(lastImport);
+  return { refreshInspector: () => showSelection(selection, false) };
 }

@@ -3,7 +3,6 @@ import { headerKey } from "./flow-import";
 export interface LineageRow {
   readonly ssaId: string;
   readonly ssaName: string;
-  readonly ssaCode: string;
   readonly patrimoine: string;
   readonly coName: string;
   readonly clId: string;
@@ -39,10 +38,6 @@ const fields = {
   patrimoine: "Nom Patrimoine",
   filiere: "Type de Filière",
   manufacturer: "Fabricant",
-  moduleId: "Id Hopex MD",
-  clId: "Id Hopex CL",
-  ssaId: "Id HOPEX SSA",
-  ssaCode: "Code SSA",
 } as const;
 
 type Field = keyof typeof fields;
@@ -79,44 +74,23 @@ function readCell(cell: unknown): string {
   return cell instanceof Date && Number.isFinite(cell.getTime()) ? cell.toISOString() : "";
 }
 
-function matchKey(name: string): string {
+export function lineageNameKey(name: string): string {
   return name.trim().replace(/\s+/gu, " ").normalize("NFC").toLowerCase();
 }
 
+const ssaPrefix = /^\s*ssa\s*[-–—]{2}\s*/iu;
+const coPrefix = /^\s*co\s*[-–—]{2}\s*/iu;
+
 function ssaNameKey(name: string): string {
-  return matchKey(name.replace(/^\s*ssa\s*[-–—]{2}\s*/iu, ""));
+  return lineageNameKey(name.replace(ssaPrefix, ""));
 }
 
-function sourceId(source: string): string {
-  return "id:" + source;
+export function lineageCoKey(name: string): string {
+  return ssaPrefix.test(name) ? "" : lineageNameKey(name.replace(coPrefix, ""));
 }
 
-function fallbackId(scope: readonly string[]): string {
-  return "label:" + JSON.stringify(scope);
-}
-
-function collectId(index: Map<string, Set<string>>, key: string, value: string): void {
-  if (!key || !value) return;
-  const ids = index.get(key) ?? new Set<string>();
-  ids.add(value);
-  index.set(key, ids);
-}
-
-function uniqueId(index: Map<string, Set<string>>, key: string): string {
-  const values = index.get(key);
-  return values?.size === 1 ? ([...values][0] ?? "") : "";
-}
-
-function ssaScope(row: RawRow): string[] {
-  return [ssaNameKey(row.ssaName), matchKey(row.patrimoine)];
-}
-
-function coScope(ssaId: string, coName: string, label: string): string[] {
-  return [ssaId, matchKey(coName), matchKey(label)];
-}
-
-function moduleKey(row: RawRow): string {
-  return JSON.stringify([matchKey(row.moduleName), matchKey(row.moduleNature)]);
+function labelKey(parts: readonly string[]): string {
+  return JSON.stringify(parts);
 }
 
 function deprecated(value: string): boolean {
@@ -124,70 +98,32 @@ function deprecated(value: string): boolean {
   return ["true", "1", "oui", "yes", "vrai", "o", "y", "x", "deprecated", "deprecie", "obsolete"].includes(flag);
 }
 
-/**
- * Each retained row is an asserted combination, not a flattened tree. A CL with
- * an explicit HOPEX identifier can appear under multiple CO/SSA without merging edges.
- */
+/** Each retained row asserts a relationship. Imported IDs and codes are not read. */
 export function importLineageMatrix(matrix: readonly (readonly unknown[])[]): LineageDataset {
   const header = findHeader(matrix);
   if (!header) throw new Error("En-têtes du référentiel introuvables : Nom SSA-- et Composant Logiciel sont requis.");
   const { index, columns } = header;
-  const rawRows: RawRow[] = [];
+  const rows: LineageRow[] = [];
+  const seen = new Set<string>();
   let skipped = 0;
   for (let i = index + 1; i < matrix.length; i++) {
     const cells = matrix[i] ?? [];
     const row = {} as RawRow;
     for (const key of Object.keys(fields) as Field[]) row[key] = readCell(cells[columns[key] ?? -1]);
     if (!Object.values(row).some(Boolean)) continue;
-    if (!ssaNameKey(row.ssaName) || !row.clName) {
+    const ssa = ssaNameKey(row.ssaName);
+    const cl = lineageNameKey(row.clName);
+    if (!ssa || !cl) {
       skipped++;
       continue;
     }
-    row.coName = /^co\s*[-–—]{2}\s*\S/iu.test(row.coName) ? row.coName : "";
-    rawRows.push(row);
-  }
-  if (!rawRows.length) throw new Error("Aucun lien SSA–CL exploitable dans le référentiel.");
-
-  const ssaByName = new Map<string, Set<string>>();
-  const ssaByCode = new Map<string, Set<string>>();
-  const codeByName = new Map<string, Set<string>>();
-  const moduleByName = new Map<string, Set<string>>();
-  for (const row of rawRows) {
-    collectId(ssaByName, JSON.stringify(ssaScope(row)), row.ssaId);
-    collectId(ssaByCode, row.ssaCode, row.ssaId);
-    collectId(codeByName, JSON.stringify(ssaScope(row)), row.ssaCode);
-    if (row.moduleName) collectId(moduleByName, moduleKey(row), row.moduleId);
-  }
-  const ssaIdFor = (row: RawRow) => {
-    if (row.ssaId) return sourceId(row.ssaId);
-    const scope = ssaScope(row);
-    const key = JSON.stringify(scope);
-    const nameCode = uniqueId(codeByName, key);
-    const code = row.ssaCode || nameCode;
-    const ids = [
-      uniqueId(ssaByCode, code),
-      !row.ssaCode || !codeByName.has(key) || row.ssaCode === nameCode ? uniqueId(ssaByName, key) : "",
-    ];
-    const candidates = new Set(ids.filter(Boolean));
-    const id = candidates.size === 1 ? ids.find(Boolean) : undefined;
-    return id ? sourceId(id) : fallbackId([...scope, code]);
-  };
-  const clByScope = new Map<string, Set<string>>();
-  for (const row of rawRows)
-    collectId(clByScope, JSON.stringify(coScope(ssaIdFor(row), row.coName, row.clName)), row.clId);
-
-  const rows: LineageRow[] = [];
-  const seen = new Set<string>();
-  for (const row of rawRows) {
-    const ssaId = ssaIdFor(row);
-    const clScope = coScope(ssaId, row.coName, row.clName);
-    const clSourceId = row.clId || uniqueId(clByScope, JSON.stringify(clScope));
-    const moduleSourceId = row.moduleId || (row.moduleName ? uniqueId(moduleByName, moduleKey(row)) : "");
+    const module = lineageNameKey(row.moduleName);
     const parsed: LineageRow = {
       ...row,
-      ssaId,
-      clId: clSourceId ? sourceId(clSourceId) : fallbackId(clScope),
-      moduleId: moduleSourceId ? sourceId(moduleSourceId) : row.moduleName ? "label:" + moduleKey(row) : "",
+      coName: lineageCoKey(row.coName) ? row.coName : "",
+      ssaId: labelKey([ssa, lineageNameKey(row.patrimoine)]),
+      clId: cl,
+      moduleId: module ? labelKey([module, lineageNameKey(row.moduleNature)]) : "",
       deprecated: deprecated(row.deprecated),
     };
     const key = JSON.stringify(parsed);
@@ -195,29 +131,37 @@ export function importLineageMatrix(matrix: readonly (readonly unknown[])[]): Li
     seen.add(key);
     rows.push(parsed);
   }
+  if (!rows.length) throw new Error("Aucun lien SSA–CL exploitable dans le référentiel.");
   return { rows, skipped };
 }
 
 export function resolveLineageSsa(
   dataset: LineageDataset,
-  query: { name: string; code?: string; patrimoine?: string },
+  query: { name: string; patrimoine?: string },
 ): { status: "matched"; id: string } | { status: "ambiguous" | "unmatched" } {
-  const queryCode = query.code?.trim();
-  const codeIds = new Set<string>();
-  const contradictoryIds = new Set<string>();
-  const nameIds = new Set<string>();
   const name = ssaNameKey(query.name);
-  const patrimoine = matchKey(query.patrimoine ?? "");
+  const patrimoine = lineageNameKey(query.patrimoine ?? "");
+  const matches = new Set<string>();
+  const scoped = new Set<string>();
   for (const row of dataset.rows) {
-    if (queryCode && row.ssaCode === queryCode) codeIds.add(row.ssaId);
-    if (queryCode && row.ssaCode && row.ssaCode !== queryCode) contradictoryIds.add(row.ssaId);
-    if (name && ssaNameKey(row.ssaName) === name && (!patrimoine || matchKey(row.patrimoine) === patrimoine))
-      nameIds.add(row.ssaId);
+    if (!name || ssaNameKey(row.ssaName) !== name) continue;
+    matches.add(row.ssaId);
+    if (patrimoine && lineageNameKey(row.patrimoine) === patrimoine) scoped.add(row.ssaId);
   }
-  const candidates = codeIds.size ? codeIds : nameIds;
+  const candidates = matches.size > 1 && scoped.size ? scoped : matches;
   if (candidates.size > 1) return { status: "ambiguous" };
   const id = [...candidates][0];
-  if (!id) return { status: "unmatched" };
-  if (contradictoryIds.has(id) || (codeIds.size && nameIds.size && !nameIds.has(id))) return { status: "ambiguous" };
-  return { status: "matched", id };
+  return id ? { status: "matched", id } : { status: "unmatched" };
+}
+
+export function resolveLineageComponent(dataset: LineageDataset, name: string) {
+  const clKey = lineageNameKey(name);
+  const coKey = lineageCoKey(name);
+  const ssaIds = new Set<string>();
+  let clId: string | undefined;
+  for (const row of dataset.rows) {
+    if (clKey && row.clId === clKey) clId = row.clId;
+    if (coKey && lineageCoKey(row.coName) === coKey) ssaIds.add(row.ssaId);
+  }
+  return { clId, coKey, ssaIds: [...ssaIds] };
 }
