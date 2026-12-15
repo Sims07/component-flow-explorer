@@ -404,6 +404,13 @@ export function mountStudio(
     );
   }
 
+  function removeFromDiagram(node: StudioNode) {
+    selected = "";
+    connecting = null;
+    edit(removeStudioNode(board(), node.id));
+    undo.focus({ preventScroll: true });
+  }
+
   function chooseNode(node: StudioNode) {
     selected = node.id;
     if (connecting !== null && node.kind !== "note") {
@@ -516,7 +523,11 @@ export function mountStudio(
       toggle.setAttribute("aria-expanded", String(!node.collapsed));
       toggle.setAttribute("aria-label", (node.collapsed ? "Déplier : " : "Replier : ") + node.label);
       toggle.disabled = !node.groups.length;
-      heading.append(toggle);
+      const remove = action("×", () => removeFromDiagram(node));
+      remove.className = "studio-card-action";
+      remove.setAttribute("aria-label", "Retirer du schéma : " + node.label);
+      remove.title = "Retirer du schéma (annulable)";
+      heading.append(toggle, remove);
     }
     container.append(heading);
     if (node.kind === "ssa" && !node.collapsed && !node.groups.length) {
@@ -678,11 +689,7 @@ export function mountStudio(
     const active = current.nodes.find((node) => node.id === selected);
     selectionPanel.hidden = !active;
     if (active) {
-      const remove = action("Retirer du schéma", () => {
-        selected = "";
-        connecting = null;
-        edit(removeStudioNode(board(), active.id));
-      });
+      const remove = action("Retirer du schéma", () => removeFromDiagram(active));
       selectionPanel.append(element("strong", active.label), remove);
     }
   }

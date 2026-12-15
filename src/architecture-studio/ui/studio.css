@@ -300,7 +300,8 @@
   -webkit-line-clamp: 3;
 }
 
-.studio-fold {
+.studio-fold,
+.studio-card-action {
   flex: none;
   min-height: 31px;
   min-width: 31px;
