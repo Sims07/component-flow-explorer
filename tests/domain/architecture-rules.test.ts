@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import {
   assignArchitectureRules,
   architectureAxisNameConflict,
+  customArchitectureGrid,
   decodeArchitectureProfile,
   defaultArchitectureGrid,
   decodeArchitectureRules,
@@ -53,7 +54,24 @@ it("retains standard coordinates and validates custom axes, labels and rule refe
   const columns = [{ id: "custom-1", label: "Partenaires" } as const, ...defaultArchitectureGrid.columns];
   const rule = { text: "X", row: 8, column: "custom-1" };
   expect(decodeArchitectureProfile({ rows, columns, rules: [rule] })).toEqual({ rows, columns, rules: [rule] });
-  expect(() => decodeArchitectureProfile({ rows: [...rows].reverse(), columns, rules: [] })).toThrow();
+  const edited = {
+    rows: [...rows].reverse().map((row) => (row.id === 7 ? { ...row, label: "Stockage" } : row)),
+    columns,
+    rules: [rule],
+  };
+  expect(decodeArchitectureProfile(edited)).toEqual(edited);
+  expect(customArchitectureGrid(defaultArchitectureGrid)).toBe(false);
+  expect(
+    customArchitectureGrid({ ...defaultArchitectureGrid, rows: [...defaultArchitectureGrid.rows].reverse() }),
+  ).toBe(true);
+  expect(
+    customArchitectureGrid({
+      ...defaultArchitectureGrid,
+      columns: defaultArchitectureGrid.columns.map((column) =>
+        column.id === "internal" ? { ...column, label: "Interne" } : column,
+      ),
+    }),
+  ).toBe(true);
   expect(() => decodeArchitectureProfile({ rows, columns, rules: [{ ...rule, column: "custom-2" }] })).toThrow();
   expect(() => decodeArchitectureProfile({ rows, columns: [...columns, columns[0]], rules: [] })).toThrow();
   expect(() => decodeArchitectureProfile({ rows: [{ id: 9, label: "Front" }, ...rows], columns, rules: [] })).toThrow();

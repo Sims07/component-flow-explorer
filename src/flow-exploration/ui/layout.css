@@ -581,27 +581,17 @@ main {
   margin-block-end: var(--ds-gap);
 }
 
-.architecture-grid-editor {
-  margin-block-end: var(--ds-space);
-  border-block-end: 1px solid var(--ds-border);
-  padding-block-end: var(--ds-space);
+.architecture-settings-nav {
+  margin-block-start: var(--ds-gap);
 }
 
-.architecture-grid-editor summary {
+.architecture-settings-nav button:last-child {
+  margin-inline-start: auto;
   font-weight: 700;
+  border-color: var(--ds-primary);
   color: var(--ds-primary);
-  cursor: pointer;
 }
 
-.architecture-rule-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--ds-gap);
-}
-
-.architecture-rule-heading h3,
 .architecture-axis-panel h4 {
   margin: 0;
 }
@@ -678,4 +668,93 @@ main {
 .architecture-axis-list strong {
   grid-column: 1 / -1;
   overflow-wrap: anywhere;
+}
+
+.architecture-rule-card summary {
+  cursor: pointer;
+  padding-block: 0.25rem;
+  color: var(--ds-primary);
+}
+
+.architecture-rule-summary {
+  display: inline-flex;
+  width: calc(100% - 1.5rem);
+  gap: var(--ds-gap);
+  align-items: baseline;
+  color: var(--ds-ink);
+  overflow-wrap: anywhere;
+}
+
+.architecture-rule-count {
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  color: var(--ds-muted);
+  font-size: 0.85em;
+}
+
+.architecture-rule-target {
+  color: var(--ds-muted);
+}
+
+.architecture-rule-edit {
+  border-block-start: 1px solid var(--ds-border);
+  padding-block-start: var(--ds-gap);
+  margin-block-start: var(--ds-gap);
+}
+
+.architecture-axis-panel {
+  align-self: start;
+}
+
+.architecture-axis-panels {
+  margin-block-start: 0;
+}
+
+.architecture-axis-list li {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.architecture-axis-actions {
+  justify-content: flex-end;
+}
+
+.architecture-axis-rename:not([hidden]) {
+  display: grid;
+  gap: var(--ds-gap);
+  padding: var(--ds-gap);
+  background: var(--ds-pale);
+}
+
+.architecture-axis-nav {
+  display: none;
+}
+
+@media (max-width: 650px) {
+  .architecture-axis-nav {
+    display: flex;
+    margin-block-end: var(--ds-gap);
+  }
+
+  .architecture-axis-panels[data-axis="rows"] > #architecture-columns,
+  .architecture-axis-panels[data-axis="columns"] > #architecture-rows {
+    display: none;
+  }
+
+  .architecture-axis-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .architecture-axis-rename {
+    grid-column: 1 / -1;
+  }
+
+  .architecture-rule-summary {
+    display: inline-grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .architecture-rule-target {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
 }

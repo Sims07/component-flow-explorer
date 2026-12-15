@@ -88,15 +88,22 @@ test("inserts rows and columns where selected, keeps old rules and saves the ext
   const dialog = page.getByRole("dialog", { name: "Paramétrage de l’architecture" });
   const rule = dialog.getByRole("group", { name: "Règle 1" });
   await expect(rule.getByLabel("Le nom contient")).toHaveValue("BFF");
-  await dialog.getByText("Lignes et colonnes", { exact: true }).click();
+  await dialog.getByRole("button", { name: "Lignes et colonnes", exact: true }).click();
   await dialog.getByLabel("Nom de la ligne").fill("Partenaires");
   await dialog.getByLabel("Insérer la ligne").selectOption({ label: "Après BFF" });
   await dialog.getByRole("button", { name: "Ajouter une ligne" }).click();
+  const narrowRows = dialog.getByRole("button", { name: "Lignes", exact: true });
+  const narrowColumns = dialog.getByRole("button", { name: "Colonnes", exact: true });
+  if (await narrowColumns.isVisible()) await narrowColumns.click();
   await dialog.getByLabel("Nom de la colonne").fill("Intégrations");
   await dialog.getByLabel("Insérer la colonne").selectOption({ label: "Au début" });
   await dialog.getByRole("button", { name: "Ajouter une colonne" }).click();
+  await dialog.getByRole("button", { name: "Règles de placement", exact: true }).click();
+  await rule.locator("summary").click();
   await rule.getByLabel("Ligne").selectOption({ label: "Partenaires" });
   await rule.getByLabel("Colonne").selectOption({ label: "Intégrations" });
+  await dialog.getByRole("button", { name: "Lignes et colonnes", exact: true }).click();
+  if (await narrowRows.isVisible()) await narrowRows.click();
   await dialog.getByRole("button", { name: "Retirer Partenaires" }).click();
   await expect(dialog.getByRole("alert")).toContainText("utilisé dans une règle");
   const apply = dialog.getByRole("button", { name: "Appliquer", exact: true });
@@ -110,8 +117,58 @@ test("inserts rows and columns where selected, keeps old rules and saves the ext
   await settings.click();
   await expect(rule.getByLabel("Ligne")).toHaveValue("8");
   await expect(rule.getByLabel("Colonne")).toHaveValue("custom-1");
-  await dialog.getByText("Lignes et colonnes", { exact: false }).click();
+  await dialog.getByRole("button", { name: "Lignes et colonnes", exact: true }).click();
   await dialog.getByLabel("Position de Partenaires").selectOption({ label: "Après Données" });
   await apply.click();
   await expect(page.locator("#graph .architecture-lane")).toHaveText(["Données", "Partenaires"]);
+
+  await settings.click();
+  await dialog.getByRole("button", { name: "Lignes et colonnes", exact: true }).click();
+  await dialog.getByRole("button", { name: "Renommer Données", exact: true }).click();
+  await dialog.getByRole("textbox", { name: "Nouveau nom", exact: true }).fill("Stockage");
+  await dialog.getByRole("button", { name: "Valider le nom" }).click();
+  await dialog.getByLabel("Position de Stockage").selectOption({ label: "Après Partenaires" });
+  if (await narrowColumns.isVisible()) await narrowColumns.click();
+  await dialog.getByRole("button", { name: "Renommer Cœur du SI", exact: true }).click();
+  await dialog.getByRole("textbox", { name: "Nouveau nom", exact: true }).fill("Services internes");
+  await dialog.getByRole("button", { name: "Valider le nom" }).click();
+  await dialog.getByLabel("Position de Services internes").selectOption({ label: "Au début" });
+  await apply.click();
+  await expect(page.locator("#graph .architecture-lane")).toHaveText(["Partenaires", "Stockage"]);
+  await expect(page.locator("#graph .architecture-zone").first()).toHaveText("Services internes");
+});
+
+test("keeps the add action visible while scrolling a compact list, and opens only the new rule", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "component-flow-explorer:/:architecture-rules:v1",
+      JSON.stringify(
+        Array.from({ length: 25 }, (_, index) => ({ text: "Exemple " + index, row: 4, column: "internal" })),
+      ),
+    );
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Architecture", exact: true }).click();
+  await page.getByRole("button", { name: "Paramétrage", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Paramétrage de l’architecture" });
+  const add = dialog.getByRole("button", { name: "Ajouter une règle", exact: true });
+  const before = await add.boundingBox();
+  const scroll = dialog.locator(".architecture-settings-body");
+  await scroll.evaluate((pane) => {
+    pane.scrollTop = pane.scrollHeight;
+  });
+  expect(await scroll.evaluate((pane) => pane.scrollTop)).toBeGreaterThan(0);
+  expect(await add.boundingBox()).toEqual(before);
+  await expect(dialog.locator(".architecture-rule-card details[open]")).toHaveCount(0);
+  await add.click();
+  const newRule = dialog.getByRole("group", { name: "Règle 26", exact: true });
+  await expect(newRule.getByLabel("Le nom contient")).toBeFocused();
+  await newRule.getByLabel("Le nom contient").fill("Nouveau");
+  await expect(newRule.locator("summary")).toContainText("Nouveau");
+  const second = dialog.getByRole("group", { name: "Règle 2", exact: true });
+  await second.locator("summary").click();
+  await expect(dialog.locator(".architecture-rule-card details[open]")).toHaveCount(1);
+  await expect(newRule.getByLabel("Le nom contient")).toBeHidden();
+  await expect(second.getByLabel("Le nom contient")).toBeVisible();
+  expect(await add.boundingBox()).toEqual(before);
 });

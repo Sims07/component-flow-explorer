@@ -29,10 +29,10 @@ export const defaultArchitectureGrid: ArchitectureGrid = {
 };
 
 export function customArchitectureGrid(grid: ArchitectureGrid): boolean {
-  return (
-    grid.rows.length > defaultArchitectureGrid.rows.length ||
-    grid.columns.length > defaultArchitectureGrid.columns.length
-  );
+  const differs = <Id>(axes: readonly ArchitectureAxis<Id>[], defaults: readonly ArchitectureAxis<Id>[]) =>
+    axes.length !== defaults.length ||
+    axes.some((axis, index) => axis.id !== defaults[index]?.id || axis.label !== defaults[index]?.label);
+  return differs(grid.rows, defaultArchitectureGrid.rows) || differs(grid.columns, defaultArchitectureGrid.columns);
 }
 
 export function isArchitectureColumn(value: unknown): value is ArchitectureColumn {
@@ -58,7 +58,6 @@ function readAxes<Id>(
     throw new Error("Axes de grille invalides.");
   const ids = new Set<Id>();
   const names = new Set<string>();
-  let nextDefault = 0;
   const axes = raw.map((entry: unknown) => {
     if (!entry || typeof entry !== "object" || !("id" in entry) || !("label" in entry))
       throw new Error("Axe de grille invalide.");
@@ -72,15 +71,11 @@ function readAxes<Id>(
       names.has(normalize(label))
     )
       throw new Error("Axe de grille invalide.");
-    const builtin = defaults.find((axis) => axis.id === id);
-    if (builtin) {
-      if (builtin !== defaults[nextDefault++] || label !== builtin.label) throw new Error("Axe standard modifié.");
-    }
     ids.add(id);
     names.add(normalize(label));
     return { id, label: label.trim() };
   });
-  if (nextDefault !== defaults.length) throw new Error("Axe standard manquant.");
+  if (defaults.some(({ id }) => !ids.has(id))) throw new Error("Axe standard manquant.");
   return axes;
 }
 

@@ -3,6 +3,7 @@ import {
   architectureRuleLimit,
   architectureRuleTextLimit,
   assignArchitectureRules,
+  customArchitectureGrid,
   decodeArchitectureProfile,
   defaultArchitectureGrid,
   isArchitectureColumn,
@@ -30,6 +31,7 @@ export function mountArchitectureSettings(
     readFailed = true;
   }
   let draft: ArchitectureRule[] = [];
+  let editing: number | null = null;
   let rows = defaults.rows;
   let columns = defaults.columns;
   const heading = element("h2", "Paramétrage de l’architecture");
@@ -38,17 +40,21 @@ export function mountArchitectureSettings(
   list.className = "architecture-rule-list";
   const message = element("p");
   const add = action("Ajouter une règle", () => {
+    if (rulesPanel.hidden) showSection("rules");
     draft.push({ text: "", row: 4, column: "internal" });
-    redraw(draft.length - 1);
+    editing = draft.length - 1;
+    redraw(editing);
   });
   const reset = action("Rétablir la disposition par défaut", () => {
     draft = [];
+    editing = null;
     rows = defaults.rows;
     columns = defaults.columns;
     rowsEditor.clear();
     columnsEditor.clear();
     drawAxes();
     redraw();
+    showSection("rules");
     add.focus();
   });
   const apply = action("Appliquer", () => {
@@ -69,7 +75,11 @@ export function mountArchitectureSettings(
           : "Impossible d’enregistrer les règles sur cet appareil. La disposition n’a pas changé.",
         true,
       );
-      if (invalid >= 0) list.querySelectorAll("input")[invalid]?.focus();
+      if (invalid >= 0) {
+        showSection("rules");
+        editing = invalid;
+        redraw(invalid);
+      }
       return;
     }
     dialog.close();
@@ -78,12 +88,10 @@ export function mountArchitectureSettings(
 
   apply.className = "ds-primary";
   reset.className = "ds-quiet";
-  const rulesTitle = element("h3", "Règles de placement");
   const hint = element("p", "La première règle qui correspond au nom affiché ou technique l’emporte.");
   hint.className = "architecture-settings-hint";
-  const grid = element("details");
-  grid.className = "architecture-grid-editor";
-  const gridSummary = element("summary");
+  const grid = element("section");
+  const rulesPanel = element("section");
   const axisPanels = element("div");
   axisPanels.className = "architecture-axis-panels";
   const rowsEditor = architectureAxisEditor({
@@ -120,35 +128,79 @@ export function mountArchitectureSettings(
       redraw();
     },
   });
+  rowsEditor.panel.id = "architecture-rows";
+  columnsEditor.panel.id = "architecture-columns";
+  const axisNav = element("div");
+  axisNav.className = "ds-toolbar architecture-axis-nav";
+  const rowsButton = action("Lignes", () => selectAxes("rows"));
+  const columnsButton = action("Colonnes", () => selectAxes("columns"));
+  rowsButton.setAttribute("aria-controls", rowsEditor.panel.id);
+  columnsButton.setAttribute("aria-controls", columnsEditor.panel.id);
+  function selectAxes(axis: "rows" | "columns") {
+    axisPanels.dataset.axis = axis;
+    rowsButton.setAttribute("aria-pressed", String(axis === "rows"));
+    columnsButton.setAttribute("aria-pressed", String(axis === "columns"));
+  }
+  selectAxes("rows");
+  axisNav.append(rowsButton, columnsButton);
   axisPanels.append(rowsEditor.panel, columnsEditor.panel);
-  grid.append(gridSummary, axisPanels);
+  grid.append(axisNav, axisPanels);
   function drawAxes(): void {
-    const custom = rows.length + columns.length - defaults.rows.length - defaults.columns.length;
-    gridSummary.textContent =
-      "Lignes et colonnes" + (custom ? ` · ${custom} personnalisée${custom === 1 ? "" : "s"}` : "");
     rowsEditor.render();
     columnsEditor.render();
   }
 
-  function preview(outputs: HTMLElement[]): void {
+  function preview(outputs: HTMLElement[], counts: HTMLElement[]): void {
     const matches = outputs.map((): Component[] => []);
     for (const [component, index] of assignArchitectureRules(components(), draft)) matches[index]?.push(component);
     for (const [index, output] of outputs.entries()) {
       const items = matches[index] ?? [];
       const names = items.slice(0, 3).map((component) => component.name || component.technicalName);
-      output.textContent = draft[index]?.text.trim()
-        ? `${items.length} composant${items.length === 1 ? "" : "s"} concerné${items.length === 1 ? "" : "s"}${names.length ? " : " + names.join(", ") : ""}`
+      const count = `${items.length} composant${items.length === 1 ? "" : "s"}`;
+      const hasText = !!draft[index]?.text.trim();
+      counts[index]!.textContent = hasText ? count : "À compléter";
+      output.textContent = hasText
+        ? `${count} concerné${items.length === 1 ? "" : "s"}${names.length ? " : " + names.join(", ") : ""}`
         : "Saisis un texte pour voir les composants concernés.";
     }
   }
 
   function redraw(focusIndex?: number, focusAction?: "up" | "down"): void {
     const previews: HTMLElement[] = [];
+    const counts: HTMLElement[] = [];
+    const editors: HTMLDetailsElement[] = [];
     const inputs: HTMLInputElement[] = [];
     const controls: { up: HTMLButtonElement; down: HTMLButtonElement }[] = [];
     const cards = draft.map((rule, index) => {
       const row = element("fieldset");
       row.className = "ds-panel architecture-rule-card";
+      const details = element("details");
+      details.open = editing === index;
+      editors.push(details);
+      const summary = element("summary");
+      const summaryText = element("span");
+      summaryText.className = "architecture-rule-summary";
+      const pattern = element("strong");
+      const target = element("span");
+      target.className = "architecture-rule-target";
+      const count = element("span");
+      count.className = "architecture-rule-count";
+      counts.push(count);
+      summaryText.append(pattern, target, count);
+      summary.append(summaryText);
+      const updateSummary = () => {
+        const current = draft[index]!;
+        pattern.textContent = current.text.trim() || "Nouvelle règle";
+        target.textContent = `${rows.find(({ id }) => id === current.row)?.label ?? ""} · ${columns.find(({ id }) => id === current.column)?.label ?? ""}`;
+      };
+      updateSummary();
+      summary.onclick = (event) => {
+        event.preventDefault();
+        editing = details.open ? null : index;
+        editors.forEach((editor, position) => {
+          editor.open = editing === position;
+        });
+      };
       const fields = element("div");
       fields.className = "architecture-rule-fields";
       const input = element("input");
@@ -168,14 +220,17 @@ export function mountArchitectureSettings(
       inputs.push(input);
       input.oninput = () => {
         draft[index] = { ...draft[index]!, text: input.value };
-        preview(previews);
+        updateSummary();
+        preview(previews, counts);
       };
       line.onchange = () => {
         draft[index] = { ...draft[index]!, row: Number(line.value) };
+        updateSummary();
       };
       column.onchange = () => {
         const value = column.value;
         if (isArchitectureColumn(value)) draft[index] = { ...draft[index]!, column: value };
+        updateSummary();
       };
       fields.append(field("Le nom contient", input), field("Ligne", line), field("Colonne", column));
       function move(delta: number) {
@@ -185,6 +240,7 @@ export function mountArchitectureSettings(
         const current = draft[index]!;
         draft[index] = neighbor;
         draft[target] = current;
+        editing = target;
         redraw(target, delta < 0 ? "up" : "down");
       }
       const actions = element("div");
@@ -201,19 +257,21 @@ export function mountArchitectureSettings(
         down,
         action("Supprimer", () => {
           draft.splice(index, 1);
-          redraw(Math.min(index, draft.length - 1));
+          editing = draft.length ? Math.min(index, draft.length - 1) : null;
+          redraw(editing ?? -1);
         }),
       );
-      row.append(element("legend", "Règle " + (index + 1)), fields, output, actions);
+      const edit = element("div");
+      edit.className = "architecture-rule-edit";
+      edit.append(fields, output, actions);
+      details.append(summary, edit);
+      row.append(element("legend", "Règle " + (index + 1)), details);
       return row;
     });
-    list.replaceChildren(
-      ...(cards.length ? cards : [element("p", "Aucune règle. La disposition par défaut est utilisée.")]),
-    );
+    list.replaceChildren(...(cards.length ? cards : [element("p", "Aucune règle de placement.")]));
     add.disabled = draft.length >= architectureRuleLimit;
-    reset.disabled =
-      !draft.length && rows.length === defaults.rows.length && columns.length === defaults.columns.length;
-    preview(previews);
+    reset.disabled = !draft.length && !customArchitectureGrid({ rows, columns });
+    preview(previews, counts);
     if (focusIndex !== undefined) {
       const control = focusAction ? controls[focusIndex]?.[focusAction] : undefined;
       (control && !control.disabled ? control : (inputs[focusIndex] ?? add)).focus();
@@ -222,13 +280,28 @@ export function mountArchitectureSettings(
 
   const header = element("header");
   header.className = "architecture-settings-header";
-  header.append(heading, element("p", "Choisis où placer les composants, sans modifier ton import."));
-  const ruleHeader = element("div");
-  ruleHeader.className = "architecture-rule-heading";
-  ruleHeader.append(rulesTitle, add);
+  const nav = element("div");
+  nav.className = "ds-toolbar architecture-settings-nav";
+  const rulesTab = action("Règles de placement", () => showSection("rules"));
+  const gridTab = action("Lignes et colonnes", () => showSection("grid"));
+  rulesTab.setAttribute("aria-controls", "architecture-rule-panel");
+  gridTab.setAttribute("aria-controls", "architecture-axis-panel");
+  rulesPanel.id = "architecture-rule-panel";
+  grid.id = "architecture-axis-panel";
   const body = element("div");
   body.className = "architecture-settings-body";
-  body.append(grid, ruleHeader, hint, list);
+  function showSection(section: "rules" | "grid") {
+    const rules = section === "rules";
+    rulesTab.setAttribute("aria-pressed", String(rules));
+    gridTab.setAttribute("aria-pressed", String(!rules));
+    rulesPanel.hidden = !rules;
+    grid.hidden = rules;
+    body.scrollTop = 0;
+  }
+  nav.append(rulesTab, gridTab, add);
+  header.append(heading, nav);
+  rulesPanel.append(hint, list);
+  body.append(rulesPanel, grid);
   const footer = element("footer");
   footer.className = "architecture-settings-footer";
   const footerActions = element("div");
@@ -244,11 +317,13 @@ export function mountArchitectureSettings(
   dialog.append(header, body, footer);
   button.onclick = () => {
     draft = [...saved.rules];
+    editing = null;
     rows = saved.rows;
     columns = saved.columns;
     rowsEditor.clear();
     columnsEditor.clear();
-    grid.open = false;
+    showSection("rules");
+    selectAxes("rows");
     drawAxes();
     redraw();
     status(
