@@ -1,10 +1,13 @@
+import { architectureAxisEditor } from "./architecture-axis-editor";
 import {
-  architectureColumns,
-  architectureRows,
   architectureRuleLimit,
   architectureRuleTextLimit,
   assignArchitectureRules,
-  decodeArchitectureRules,
+  decodeArchitectureProfile,
+  defaultArchitectureGrid,
+  isArchitectureColumn,
+  type ArchitectureColumn,
+  type ArchitectureProfile,
   type ArchitectureRule,
 } from "../domain/architecture-rules";
 import type { Component } from "../domain/model";
@@ -17,19 +20,22 @@ export function mountArchitectureSettings(
   components: () => readonly Component[],
   onChange: () => void,
   store?: ArchitectureProfileStore,
-): () => readonly ArchitectureRule[] {
-  let saved: readonly ArchitectureRule[] = [];
+): () => ArchitectureProfile {
+  const defaults: ArchitectureProfile = { ...defaultArchitectureGrid, rules: [] };
+  let saved = defaults;
   let readFailed = false;
   try {
-    saved = store?.load() ?? [];
+    saved = store?.load() ?? defaults;
   } catch {
     readFailed = true;
   }
   let draft: ArchitectureRule[] = [];
+  let rows = defaults.rows;
+  let columns = defaults.columns;
   const heading = element("h2", "Paramétrage de l’architecture");
   heading.id = "architecture-settings-title";
   const list = element("div");
-  list.className = "ds-action-stack";
+  list.className = "architecture-rule-list";
   const message = element("p");
   const add = action("Ajouter une règle", () => {
     draft.push({ text: "", row: 4, column: "internal" });
@@ -37,12 +43,17 @@ export function mountArchitectureSettings(
   });
   const reset = action("Rétablir la disposition par défaut", () => {
     draft = [];
+    rows = defaults.rows;
+    columns = defaults.columns;
+    rowsEditor.clear();
+    columnsEditor.clear();
+    drawAxes();
     redraw();
     add.focus();
   });
   const apply = action("Appliquer", () => {
     try {
-      const next = decodeArchitectureRules(draft);
+      const next = decodeArchitectureProfile({ rows, columns, rules: draft });
       if (!store) throw new Error("Stockage indisponible.");
       store.save(next);
       saved = next;
@@ -65,6 +76,60 @@ export function mountArchitectureSettings(
     onChange();
   });
 
+  apply.className = "ds-primary";
+  reset.className = "ds-quiet";
+  const rulesTitle = element("h3", "Règles de placement");
+  const hint = element("p", "La première règle qui correspond au nom affiché ou technique l’emporte.");
+  hint.className = "architecture-settings-hint";
+  const grid = element("details");
+  grid.className = "architecture-grid-editor";
+  const gridSummary = element("summary");
+  const axisPanels = element("div");
+  axisPanels.className = "architecture-axis-panels";
+  const rowsEditor = architectureAxisEditor({
+    kind: "ligne",
+    heading: "Lignes",
+    axes: () => rows,
+    builtins: defaults.rows,
+    createId: (items) => {
+      let id = defaults.rows.length;
+      while (items.some((item) => item.id === id)) id++;
+      return id;
+    },
+    isUsed: (id) => draft.some((rule) => rule.row === id),
+    change: (next) => {
+      rows = next;
+      drawAxes();
+      redraw();
+    },
+  });
+  const columnsEditor = architectureAxisEditor<ArchitectureColumn>({
+    kind: "colonne",
+    heading: "Colonnes",
+    axes: () => columns,
+    builtins: defaults.columns,
+    createId: (items) => {
+      let index = 1;
+      while (items.some((item) => item.id === `custom-${index}`)) index++;
+      return `custom-${index}`;
+    },
+    isUsed: (id) => draft.some((rule) => rule.column === id),
+    change: (next) => {
+      columns = next;
+      drawAxes();
+      redraw();
+    },
+  });
+  axisPanels.append(rowsEditor.panel, columnsEditor.panel);
+  grid.append(gridSummary, axisPanels);
+  function drawAxes(): void {
+    const custom = rows.length + columns.length - defaults.rows.length - defaults.columns.length;
+    gridSummary.textContent =
+      "Lignes et colonnes" + (custom ? ` · ${custom} personnalisée${custom === 1 ? "" : "s"}` : "");
+    rowsEditor.render();
+    columnsEditor.render();
+  }
+
   function preview(outputs: HTMLElement[]): void {
     const matches = outputs.map((): Component[] => []);
     for (const [component, index] of assignArchitectureRules(components(), draft)) matches[index]?.push(component);
@@ -81,23 +146,24 @@ export function mountArchitectureSettings(
     const previews: HTMLElement[] = [];
     const inputs: HTMLInputElement[] = [];
     const controls: { up: HTMLButtonElement; down: HTMLButtonElement }[] = [];
-    const rows = draft.map((rule, index) => {
+    const cards = draft.map((rule, index) => {
       const row = element("fieldset");
-      row.className = "ds-panel";
+      row.className = "ds-panel architecture-rule-card";
       const fields = element("div");
-      fields.className = "ds-toolbar";
+      fields.className = "architecture-rule-fields";
       const input = element("input");
       input.maxLength = architectureRuleTextLimit;
       input.placeholder = "Ex. BFF";
       input.value = rule.text;
       const line = element("select");
-      line.append(...architectureRows.map((label, value) => option(String(value), label)));
+      line.append(...rows.map(({ id, label }) => option(String(id), label)));
       line.value = String(rule.row);
       const column = element("select");
-      column.append(...Object.entries(architectureColumns).map(([key, label]) => option(key, label)));
+      column.append(...columns.map(({ id, label }) => option(id, label)));
       column.value = rule.column;
       const output = element("p");
       output.setAttribute("aria-live", "polite");
+      output.className = "architecture-match-preview";
       previews.push(output);
       inputs.push(input);
       input.oninput = () => {
@@ -105,12 +171,11 @@ export function mountArchitectureSettings(
         preview(previews);
       };
       line.onchange = () => {
-        draft[index] = { ...draft[index]!, row: line.selectedIndex };
+        draft[index] = { ...draft[index]!, row: Number(line.value) };
       };
       column.onchange = () => {
         const value = column.value;
-        if (value === "internal" || value === "batch" || value === "boundary" || value === "external")
-          draft[index] = { ...draft[index]!, column: value };
+        if (isArchitectureColumn(value)) draft[index] = { ...draft[index]!, column: value };
       };
       fields.append(field("Le nom contient", input), field("Ligne", line), field("Colonne", column));
       function move(delta: number) {
@@ -123,11 +188,13 @@ export function mountArchitectureSettings(
         redraw(target, delta < 0 ? "up" : "down");
       }
       const actions = element("div");
-      actions.className = "ds-toolbar";
+      actions.className = "ds-toolbar architecture-rule-actions";
       const up = action("Monter", () => move(-1));
       const down = action("Descendre", () => move(1));
       up.disabled = index === 0;
       down.disabled = index === draft.length - 1;
+      up.className = "ds-quiet";
+      down.className = "ds-quiet";
       controls.push({ up, down });
       actions.append(
         up,
@@ -141,10 +208,11 @@ export function mountArchitectureSettings(
       return row;
     });
     list.replaceChildren(
-      ...(rows.length ? rows : [element("p", "Aucune règle. La disposition par défaut est utilisée.")]),
+      ...(cards.length ? cards : [element("p", "Aucune règle. La disposition par défaut est utilisée.")]),
     );
     add.disabled = draft.length >= architectureRuleLimit;
-    reset.disabled = !draft.length;
+    reset.disabled =
+      !draft.length && rows.length === defaults.rows.length && columns.length === defaults.columns.length;
     preview(previews);
     if (focusIndex !== undefined) {
       const control = focusAction ? controls[focusIndex]?.[focusAction] : undefined;
@@ -152,26 +220,36 @@ export function mountArchitectureSettings(
     }
   }
 
-  const footer = element("div");
-  footer.className = "ds-toolbar";
-  footer.append(
-    reset,
+  const header = element("header");
+  header.className = "architecture-settings-header";
+  header.append(heading, element("p", "Choisis où placer les composants, sans modifier ton import."));
+  const ruleHeader = element("div");
+  ruleHeader.className = "architecture-rule-heading";
+  ruleHeader.append(rulesTitle, add);
+  const body = element("div");
+  body.className = "architecture-settings-body";
+  body.append(grid, ruleHeader, hint, list);
+  const footer = element("footer");
+  footer.className = "architecture-settings-footer";
+  const footerActions = element("div");
+  footerActions.className = "ds-toolbar";
+  const finish = element("div");
+  finish.className = "ds-toolbar";
+  finish.append(
     action("Annuler", () => dialog.close()),
     apply,
   );
-  dialog.append(
-    heading,
-    element(
-      "p",
-      "La première règle qui correspond au nom affiché ou technique l’emporte. Ces règles ne changent ni le type ni les données importées.",
-    ),
-    list,
-    add,
-    message,
-    footer,
-  );
+  footerActions.append(reset, finish);
+  footer.append(message, footerActions);
+  dialog.append(header, body, footer);
   button.onclick = () => {
-    draft = [...saved];
+    draft = [...saved.rules];
+    rows = saved.rows;
+    columns = saved.columns;
+    rowsEditor.clear();
+    columnsEditor.clear();
+    grid.open = false;
+    drawAxes();
     redraw();
     status(
       message,

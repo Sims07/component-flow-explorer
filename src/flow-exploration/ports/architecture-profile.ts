@@ -1,6 +1,6 @@
-import type { ArchitectureRule } from "../domain/architecture-rules";
+import type { ArchitectureProfile } from "../domain/architecture-rules";
 
 export interface ArchitectureProfileStore {
-  load(): readonly ArchitectureRule[];
-  save(rules: readonly ArchitectureRule[]): void;
+  load(): ArchitectureProfile;
+  save(profile: ArchitectureProfile): void;
 }

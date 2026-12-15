@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import {
   assignArchitectureRules,
+  architectureAxisNameConflict,
+  decodeArchitectureProfile,
+  defaultArchitectureGrid,
   decodeArchitectureRules,
   defaultArchitecturePlacement,
 } from "../../src/flow-exploration/domain/architecture-rules";
@@ -42,4 +45,20 @@ it("validates stored rules without silently moving a component to an invented ce
     Array(51).fill(valid),
   ])
     expect(() => decodeArchitectureRules(bad)).toThrow();
+});
+
+it("retains standard coordinates and validates custom axes, labels and rule references", () => {
+  const rows = [...defaultArchitectureGrid.rows];
+  rows.splice(2, 0, { id: 8, label: "Intermédiaire" });
+  const columns = [{ id: "custom-1", label: "Partenaires" } as const, ...defaultArchitectureGrid.columns];
+  const rule = { text: "X", row: 8, column: "custom-1" };
+  expect(decodeArchitectureProfile({ rows, columns, rules: [rule] })).toEqual({ rows, columns, rules: [rule] });
+  expect(() => decodeArchitectureProfile({ rows: [...rows].reverse(), columns, rules: [] })).toThrow();
+  expect(() => decodeArchitectureProfile({ rows, columns, rules: [{ ...rule, column: "custom-2" }] })).toThrow();
+  expect(() => decodeArchitectureProfile({ rows, columns: [...columns, columns[0]], rules: [] })).toThrow();
+  expect(() => decodeArchitectureProfile({ rows: [{ id: 9, label: "Front" }, ...rows], columns, rules: [] })).toThrow();
+  expect(() => decodeArchitectureProfile({ rows: rows.slice(0, -1), columns, rules: [] })).toThrow();
+  expect(() => decodeArchitectureProfile({ columns, rules: [] })).toThrow();
+  expect(architectureAxisNameConflict(columns, " Pàrtenaires ")).toBe(true);
+  expect(architectureAxisNameConflict(columns, "Intégrations")).toBe(false);
 });

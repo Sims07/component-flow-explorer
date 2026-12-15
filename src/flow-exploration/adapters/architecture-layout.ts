@@ -1,4 +1,10 @@
-import { architectureColumns, architectureRows, defaultArchitecturePlacement } from "../domain/architecture-rules";
+import {
+  customArchitectureGrid,
+  defaultArchitectureGrid,
+  defaultArchitecturePlacement,
+  type ArchitectureColumn,
+  type ArchitectureGrid,
+} from "../domain/architecture-rules";
 import {
   architectureTier,
   architectureTierLabels,
@@ -41,7 +47,7 @@ export function architecturePositions(nodes: readonly RenderNode[]): Map<string,
 }
 
 export type ArchitectureZone = {
-  key: "internal" | "batch" | "boundary" | "external";
+  key: ArchitectureColumn;
   label: string;
   left: number;
   right: number;
@@ -54,8 +60,13 @@ type Position = { x: number; y: number };
 const columnSpacing = 170;
 const sideMinimumWidth = 250;
 
-export function zonedArchitectureLayout(nodes: readonly RenderNode[], edges: readonly RenderEdge[]) {
-  if (nodes.some((node) => node.architecturePlacement)) return customizedArchitectureLayout(nodes);
+export function zonedArchitectureLayout(
+  nodes: readonly RenderNode[],
+  edges: readonly RenderEdge[],
+  grid = defaultArchitectureGrid,
+) {
+  if (customArchitectureGrid(grid) || nodes.some((node) => node.architecturePlacement))
+    return customizedArchitectureLayout(nodes, grid);
   const internal = internalArchitectureLabels.map((): RenderNode[] => []);
   const batches: RenderNode[] = [];
   const boundary: RenderNode[] = [];
@@ -193,22 +204,26 @@ export function zonedArchitectureLayout(nodes: readonly RenderNode[], edges: rea
 }
 
 /** In a customized view the rows line up across columns, including for built-in placements. */
-function customizedArchitectureLayout(nodes: readonly RenderNode[]) {
-  const columns = (["internal", "batch", "boundary", "external"] as const).map((key) => ({
+function customizedArchitectureLayout(nodes: readonly RenderNode[], grid: ArchitectureGrid) {
+  const columns = grid.columns.map(({ id: key, label }) => ({
     key,
-    bands: architectureRows.map((): RenderNode[] => []),
+    label,
+    bands: new Map(grid.rows.map(({ id }) => [id, [] as RenderNode[]])),
     slots: 1,
     left: 0,
     right: 0,
   }));
+  const byColumn = new Map(columns.map((column) => [column.key, column]));
   for (const node of nodes) {
     const placement = node.architecturePlacement ?? defaultArchitecturePlacement(node.kind);
-    columns.find(({ key }) => key === placement.column)?.bands[placement.row]?.push(node);
+    byColumn.get(placement.column)?.bands.get(placement.row)?.push(node);
   }
-  const activeColumns = columns.filter(({ bands }) => bands.some((band) => band.length));
+  const activeColumns = columns.filter(
+    ({ key, bands }) => key.startsWith("custom-") || [...bands.values()].some((band) => band.length),
+  );
   let right = 0;
   for (const column of activeColumns) {
-    const largest = Math.max(...column.bands.map((band) => band.length));
+    const largest = Math.max(1, ...[...column.bands.values()].map((band) => band.length));
     column.slots = column.key === "internal" ? Math.ceil(Math.sqrt(largest * 1.5)) : Math.ceil(Math.sqrt(largest / 3));
     column.left = right;
     column.right = right += Math.max(sideMinimumWidth, column.slots * columnSpacing + 40);
@@ -218,10 +233,10 @@ function customizedArchitectureLayout(nodes: readonly RenderNode[]) {
   const lanes: { label: string; top: number; bottom: number }[] = [];
   let top = 0;
   const rowSpacing = 104;
-  for (const [row, label] of architectureRows.entries()) {
-    let tracks = 0;
+  for (const { id, label } of grid.rows) {
+    let tracks = id >= defaultArchitectureGrid.rows.length ? 1 : 0;
     for (const { bands, left, right, slots } of activeColumns) {
-      const band = bands[row]!;
+      const band = bands.get(id) ?? [];
       tracks = Math.max(tracks, Math.ceil(band.length / slots));
       band.sort((a, b) => collator.compare(a.label, b.label) || a.id.localeCompare(b.id));
       for (const [index, node] of band.entries()) {
@@ -238,9 +253,9 @@ function customizedArchitectureLayout(nodes: readonly RenderNode[]) {
     lanes.push({ label, top, bottom });
     top = bottom;
   }
-  const zones: ArchitectureZone[] = activeColumns.map(({ key, left, right }) => ({
+  const zones: ArchitectureZone[] = activeColumns.map(({ key, label, left, right }) => ({
     key,
-    label: architectureColumns[key],
+    label,
     left,
     right,
     top: -42,
