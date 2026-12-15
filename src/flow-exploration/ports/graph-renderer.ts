@@ -8,6 +8,7 @@ export interface RenderNode {
   readonly type: string;
   readonly kind?: ComponentKind;
   readonly architecturePlacement?: ArchitecturePlacement;
+  readonly aggregate?: boolean;
   readonly color?: string;
 }
 
@@ -19,6 +20,7 @@ export interface RenderEdge {
   readonly exchange: string;
   readonly category: string;
   readonly count?: number;
+  readonly alwaysLabel?: boolean;
   readonly color?: string;
 }
 

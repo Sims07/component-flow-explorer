@@ -98,7 +98,7 @@ export function synchronize(
 ): boolean {
   const next = new Map<string, ElementDefinition>();
   for (const node of scene.nodes) {
-    const fitted = fitLabel?.(node, scene.layout);
+    const fitted = node.aggregate ? undefined : fitLabel?.(node, scene.layout);
     next.set("n:" + node.id, {
       group: "nodes",
       data: {
@@ -108,6 +108,8 @@ export function synchronize(
         fullLabel: node.label,
         labelClipped: fitted?.clipped ?? false,
         labelSize: fitted?.size ?? 10,
+        aggregate: node.aggregate ? 1 : 0,
+        darkText: node.aggregate && scene.layout !== "architecture" ? 1 : 0,
         color:
           node.color ??
           ((scene.layout === "architecture" || node.kind === "esb") && node.kind
@@ -134,7 +136,7 @@ export function synchronize(
         key: edge.id,
         source: "n:" + edge.source,
         target: "n:" + edge.target,
-        label: scene.labels ? edge.label : "",
+        label: scene.labels || edge.alwaysLabel ? edge.label : "",
         routable: edge.source !== edge.target && bundles.get(edgePair(edge)) === 1 ? 1 : 0,
         color: edge.color ?? categoryColor(edge.category),
         width: Math.min(8, 1.5 + Math.log2(Math.max(1, edge.count ?? 1)) * 1.5),
@@ -256,6 +258,23 @@ export function createCytoscapeRenderer(
             } as const,
           ]
         : []),
+      {
+        selector: "node[aggregate = 1]",
+        style: {
+          "background-color": "#ecf2e9",
+          "border-color": "#799486",
+          "border-width": 1.4,
+          color: "#203a34",
+          "font-weight": 600,
+          "font-size": 13,
+          "text-max-width": "142px",
+          "text-wrap": "wrap",
+        },
+      },
+      {
+        selector: "node[darkText = 1]",
+        style: { width: 168, height: 56 },
+      },
       { selector: 'edge[line = "dashed"]', style: { "line-style": "dashed" } },
       { selector: "edge.architecture-overview", style: { opacity: 0.38, "text-opacity": 0 } },
       { selector: ".dimmed", style: { opacity: 0.12 } },

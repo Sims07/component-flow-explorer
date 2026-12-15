@@ -112,6 +112,11 @@ export function mountGrains(
     if (selected !== "technical" && selected !== "studio") choose("technical");
   });
   return {
+    openBusinessComposition(id: string) {
+      if (!lineageDataset?.rows.some((row) => row.ssaId === id)) return;
+      choose("lineage");
+      lineageView.showSsa(id);
+    },
     componentLineage(name: string): HTMLElement | null {
       if (!lineageDataset) return null;
       const { clId, coKey, ssaIds } = resolveLineageComponent(lineageDataset, name);

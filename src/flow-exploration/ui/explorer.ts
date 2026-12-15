@@ -31,6 +31,8 @@ import type { Topology } from "../domain/topology";
 import { aggregateScene, initialMatrix, renderMatrix, renderMetrics } from "./topology";
 import type { MatrixState } from "./topology";
 import type { ColorMode } from "./scene";
+import type { LineageDataset } from "../domain/lineage";
+import { mountBusinessArchitecture } from "./business-architecture";
 
 const FILTERS = [
   COLUMN.exchange,
@@ -87,6 +89,7 @@ export function mountExplorer(
   onSource?: (label: string | null) => void,
   architectureProfile?: ArchitectureProfileStore,
   componentLineage?: (name: string) => HTMLElement | null,
+  openBusinessComposition: (id: string) => void = () => {},
 ) {
   const get = <T extends HTMLElement>(id: string) => {
     const node = doc.getElementById(id);
@@ -158,6 +161,20 @@ export function mountExplorer(
   const kindCountLabels = new Map<ComponentKind, HTMLElement>();
   let projection = project(dataset, { search: "", filters, focus: "", depth: 1, direction: "both" });
 
+  const businessRoot = get("business-architecture");
+  const business = mountBusinessArchitecture(
+    businessRoot,
+    () => {
+      selection = null;
+      render();
+      showSelection(null);
+      if (inspector.hidden) setPanel(inspector, "toggle-inspector", true);
+    },
+    showSelection,
+    (flow) => showSelection({ kind: "flow", id: flow.id }),
+    openBusinessComposition,
+  );
+
   function setPanel(panel: HTMLElement, toggle: string, visible: boolean) {
     panel.hidden = !visible;
     get(toggle).setAttribute("aria-expanded", String(visible));
@@ -204,7 +221,7 @@ export function mountExplorer(
   function highlightFocus(next: Selection | null) {
     renderer.highlight(
       focusMode.checked ? next : null,
-      view === "global" || view === "architecture",
+      view === "global" || (view === "architecture" && !business.active()),
       focusMode.checked,
     );
   }
@@ -212,6 +229,10 @@ export function mountExplorer(
   function showSelection(next: Selection | null, reveal = true) {
     selection = next;
     highlightFocus(next);
+    if (view === "architecture" && business.inspect(inspector, next)) {
+      if (next && reveal && inspector.hidden) setPanel(inspector, "toggle-inspector", true);
+      return;
+    }
     inspector.replaceChildren(element("h2", "Inspecteur"));
     if (!next) {
       inspector.append(
@@ -258,6 +279,8 @@ export function mountExplorer(
       const row = dataset.rows.find((row) => row.id === next.id);
       if (!row) return;
       if (matrixPair) inspector.append(action("Retour aux flux de la cellule", showMatrixPair));
+      if (view === "architecture" && business.active())
+        inspector.append(action("Retour au regroupement", () => showSelection(null)));
       inspector.append(element("h3", getValue(row, COLUMN.name) || "Flux sans nom"));
       HEADERS.forEach((header, i) => add(header, getValue(row, i)));
       inspector.append(detail);
@@ -267,14 +290,16 @@ export function mountExplorer(
     if (!node) return;
     inspector.append(element("h3", node.name || node.technicalName));
     add("Identifiant technique", node.technicalName);
-    const ins = projection.graph.flows.filter((flow) => flow.target === node.id);
-    const outs = projection.graph.flows.filter((flow) => flow.source === node.id);
-    add("Flux entrants visibles", String(ins.length));
-    add("Flux sortants visibles", String(outs.length));
+    const graph = (view === "architecture" ? business.detailGraph() : undefined) ?? projection.graph;
+    const ins = graph.flows.filter((flow) => flow.target === node.id);
+    const outs = graph.flows.filter((flow) => flow.source === node.id);
+    const detailed = view === "architecture" && business.active();
+    add(detailed ? "Flux entrants non agrégés" : "Flux entrants visibles", String(ins.length));
+    add(detailed ? "Flux sortants non agrégés" : "Flux sortants visibles", String(outs.length));
     add("Type de composant", types.get(node.id) ?? kindLabels[classifyComponent(node)]);
     if (classifyComponent(node, types.get(node.id)) === "eip") {
       const topics = new Set(
-        projection.graph.components
+        graph.components
           .filter((component) => classifyComponent(component, types.get(component.id)) === "topic")
           .map((component) => component.id),
       );
@@ -282,7 +307,8 @@ export function mountExplorer(
       add("Flux produits vers un topic", String(outs.filter((flow) => topics.has(flow.target)).length));
     }
     inspector.append(detail);
-    const lineage = componentLineage?.(node.name);
+    if (view === "architecture") business.componentActions(node, inspector);
+    const lineage = view === "architecture" && business.active() ? null : componentLineage?.(node.name);
     if (lineage) inspector.append(lineage);
     const classification = element("select");
     const detected = classifyComponent(node);
@@ -402,7 +428,31 @@ export function mountExplorer(
   }
 
   function refreshGraph() {
-    if (view === "groups" && topology) {
+    if (view === "architecture" && business.active()) {
+      const { rules, rows, columns } = architectureProfileState();
+      renderer.update(
+        business.scene((graph) => ({
+          ...createScene(
+            { ...projection, graph },
+            types,
+            color.value as ColorMode,
+            "architecture",
+            labels.checked,
+            mapLabels,
+            rules,
+          ),
+          architectureZones: true,
+          architectureGrid: {
+            rows,
+            columns: columns.map((col) =>
+              col.id === "external" && col.label === defaultArchitectureGrid.columns[3]?.label
+                ? { ...col, label: "Autres groupes et SI externes" }
+                : col,
+            ),
+          },
+        })),
+      );
+    } else if (view === "groups" && topology) {
       const active = topology.groups.find((group) => group.id === groupId);
       renderer.update(
         active
@@ -507,6 +557,8 @@ export function mountExplorer(
       )
         showSelection(null, false);
     }
+    businessRoot.hidden = !architecture;
+    if (architecture) business.update(projection.graph, types);
     get("architecture-filters").hidden = !architecture;
     get("layout-field").hidden = architecture;
     get("architecture-empty").hidden = !architecture || projection.graph.components.length > 0;
@@ -568,7 +620,14 @@ export function mountExplorer(
     const groupControls = get("group-controls");
     groupControls.hidden = view !== "groups";
     const overview = view === "groups" && !topology?.groups.some((group) => group.id === groupId);
-    color.disabled = overview;
+    const grouped = architecture && business.active();
+    get("minimap").hidden = grouped && !business.detailGraph();
+    if (grouped)
+      graphHint.textContent = business.detailGraph()
+        ? "La carte se limite aux composants affichés. Les groupes voisins restent repliés."
+        : "Sélectionne un groupe pour l’explorer ou une flèche pour voir les flux qui la composent.";
+
+    color.disabled = overview || (grouped && !business.detailGraph());
     if (view === "groups" && topology) {
       const select = element("select");
       select.append(option("", "Tous les groupes"));
@@ -618,15 +677,16 @@ export function mountExplorer(
       renderMetrics(table, projection.graph, topology, focusOn);
     } else if (tabular) renderTable();
     else {
-      get("legend").textContent =
-        FLOW_LEGEND +
-        " " +
-        (architecture
-          ? "SI interne à gauche · DESIR (ESB) à la frontière · SI externes à droite. Les flèches suivent les flux du fichier."
-          : COMPONENT_LEGEND);
+      get("legend").textContent = grouped
+        ? "Les traits chiffrés regroupent les flux techniques réels. Sélectionne une flèche pour voir les échanges d’origine."
+        : FLOW_LEGEND +
+          " " +
+          (architecture
+            ? "SI interne à gauche · DESIR (ESB) à la frontière · SI externes à droite. Les flèches suivent les flux du fichier."
+            : COMPONENT_LEGEND);
       refreshGraph();
     }
-    if (selection) showSelection(selection, false);
+    if (selection || grouped) showSelection(selection, false);
     else renderer.highlight(null, false, focusMode.checked);
   }
 
@@ -653,6 +713,7 @@ export function mountExplorer(
 
   function replace(next: Dataset, label: string) {
     dataset = next;
+    business.resetDataset();
     mapLabels = componentMapLabels(next.graph.components);
     groupId = "";
     matrix = initialMatrix;
@@ -916,5 +977,14 @@ export function mountExplorer(
   replace(dataset, "Données fictives");
   onSource?.(null);
   if (lastImport) void restoreImport(lastImport);
-  return { refreshInspector: () => showSelection(selection, false) };
+  return {
+    refreshInspector: () => showSelection(selection, false),
+    setBusinessLineage(lineage: LineageDataset) {
+      business.setLineage(lineage);
+      if (view === "architecture") {
+        selection = null;
+        render();
+      }
+    },
+  };
 }

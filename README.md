@@ -86,6 +86,10 @@ Dans **Sources**, importe le **Référentiel SSA / CO / CL** (CSV ou Excel). Ce 
 
 Dans l’inspecteur du périmètre **SSA**, **Voir sa composition** apparaît pour une correspondance unique. La correspondance repose sur le nom ; le patrimoine ne sert qu’à départager les homonymes. Dans l’inspecteur technique, un nom de CL ouvre ses usages et un nom de CO non ambigu ouvre sa composition. Les IDs HOPEX et le Code SSA du référentiel ne participent pas aux rapprochements. Aucun flux n’est créé. Le dernier référentiel est mémorisé séparément et localement dans le navigateur.
 
+### Explorer l’architecture par patrimoine ou SSA
+
+Charge les **échanges techniques** et le **référentiel SSA / CO / CL** depuis **Sources**. Dans **Architecture → Regrouper par**, choisis **Patrimoine**, **SSA**, ou **Aucun** pour la carte technique habituelle. Ouvre un patrimoine pour voir ses SSA, puis un SSA pour retrouver ses composants par couches. Les flèches chiffrées ouvrent les flux techniques réels. Tu peux aussi chercher directement un composant. Les noms ambigus et sans correspondance ne sont pas rattachés par supposition.
+
 ### Composer un schéma d’architecture
 
 Ouvre **Schémas** dans l’en-tête. Glisse un SSA de la **Bibliothèque** vers le plan de travail (ou clique dessus). Déplie les SSA utiles pour afficher leurs groupes CO et leurs composants CL. Coche les **Échanges** à droite : seules les liaisons importées entre SSA présents sont proposées, et leurs flèches restent rattachées aux cadres SSA. Le bouton **×** retire du schéma un SSA, un composant libre ou une note, ainsi que ses éventuelles liaisons, sans toucher à la bibliothèque ni aux imports. **Annuler** restaure l’élément et ses liaisons. Tu peux aussi ajouter un composant, une note et tracer un flux manuel, affiché en pointillé. Les schémas sont mémorisés dans ce navigateur séparément des sources. **Exporter en draw.io** télécharge un fichier modifiable, sans envoyer les données à un serveur.
