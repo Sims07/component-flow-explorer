@@ -1,4 +1,4 @@
-type SourceKind = "technical" | "ssa";
+type SourceKind = "technical" | "ssa" | "lineage";
 
 export function mountSourceMenu(doc: Document) {
   function control<E extends HTMLElement>(id: string, type: { new (): E }): E {
