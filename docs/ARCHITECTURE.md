@@ -39,3 +39,5 @@ Scanner tous les fichiers source, résoudre imports relatifs/alias, imports de t
 
 ## Décisions et évolutions
 ADR pour stack, frontière métier, stockage, sécurité, contrats externes et décisions difficiles à inverser. Documenter contexte, options, conséquences, tests et migration. Toute évolution d'API ou de schéma traite compatibilité, données existantes et restauration. Pas de framework de médiation, bus ou microservice sans besoin démontré.
+
+Le profil local de placement est un réglage de la seule vue Architecture : [ADR-0008](adr/0008-local-architecture-placement.md).

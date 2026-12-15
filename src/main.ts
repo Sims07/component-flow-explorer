@@ -1,3 +1,4 @@
+import { createLocalArchitectureProfile } from "./flow-exploration/adapters/local-architecture-profile";
 import { createFileImporter } from "./flow-exploration/adapters/file-importer";
 import { createCytoscapeRenderer } from "./flow-exploration/adapters/cytoscape-renderer";
 import { createIndexedDbLastImport } from "./flow-exploration/adapters/indexed-db-last-import";
@@ -21,6 +22,7 @@ mountExplorer(
   technicalRenderer,
   createIndexedDbLastImport(() => window.indexedDB),
   (label) => sourceMenu.showSource("technical", label),
+  createLocalArchitectureProfile(() => window.localStorage, new URL("./", location.href).pathname),
 );
 
 const grains = mountGrains(document, technicalRenderer, () => {

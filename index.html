@@ -314,6 +314,7 @@
             >
             <small id="architecture-count-scope">Totaux du fichier, indépendants des filtres.</small>
             <div class="ds-toolbar" id="architecture-types"></div>
+            <button type="button" id="architecture-settings" aria-haspopup="dialog">Paramétrage</button>
           </fieldset>
         </div>
       </div>
@@ -326,6 +327,11 @@
         </button>
       </div>
     </main>
+    <dialog
+      id="architecture-settings-dialog"
+      class="ds-panel architecture-settings-dialog"
+      aria-labelledby="architecture-settings-title"
+    ></dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

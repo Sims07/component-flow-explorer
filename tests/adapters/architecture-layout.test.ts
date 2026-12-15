@@ -102,3 +102,19 @@ it("does not reserve empty bands, avoids overlap and keeps a bounded graph for l
   ]);
   expect(zonedArchitectureLayout([], []).zones).toEqual([]);
 });
+
+it("places matching components in the chosen cells while other nodes keep their default category", () => {
+  const api = node("api", "service");
+  const batch = node("batch", "batch");
+  const bff = node("bff", "bff");
+  const customized = { ...api, architecturePlacement: { row: 2, column: "boundary" } } as const;
+  const nodes = [customized, batch, bff];
+  const edges = [edge("api", "batch"), edge("bff", "api")];
+  const { positions, lanes, zones } = zonedArchitectureLayout(nodes, edges);
+  expect(lanes.map(({ label }) => label)).toEqual(["BFF", "API et services"]);
+  expect(zones.map(({ key }) => key)).toEqual(["internal", "batch", "boundary"]);
+  expect(positions.get("n:api")!.y).toBe(positions.get("n:bff")!.y);
+  expect(positions.get("n:api")!.x).toBeGreaterThan(positions.get("n:batch")!.x);
+  expect(positions.get("n:api")!.x).toBeLessThan(zones[2]!.right);
+  expect(zonedArchitectureLayout([...nodes].reverse(), edges).positions).toEqual(positions);
+});

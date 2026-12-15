@@ -1,3 +1,4 @@
+import { architectureColumns, architectureRows, defaultArchitecturePlacement } from "../domain/architecture-rules";
 import {
   architectureTier,
   architectureTierLabels,
@@ -54,6 +55,7 @@ const columnSpacing = 170;
 const sideMinimumWidth = 250;
 
 export function zonedArchitectureLayout(nodes: readonly RenderNode[], edges: readonly RenderEdge[]) {
+  if (nodes.some((node) => node.architecturePlacement)) return customizedArchitectureLayout(nodes);
   const internal = internalArchitectureLabels.map((): RenderNode[] => []);
   const batches: RenderNode[] = [];
   const boundary: RenderNode[] = [];
@@ -188,4 +190,61 @@ export function zonedArchitectureLayout(nodes: readonly RenderNode[], edges: rea
     zones.push({ key, label, left, right, top, bottom });
   }
   return { positions, lanes, zones: zones.map((zone) => ({ ...zone, bottom })) };
+}
+
+/** In a customized view the rows line up across columns, including for built-in placements. */
+function customizedArchitectureLayout(nodes: readonly RenderNode[]) {
+  const columns = (["internal", "batch", "boundary", "external"] as const).map((key) => ({
+    key,
+    bands: architectureRows.map((): RenderNode[] => []),
+    slots: 1,
+    left: 0,
+    right: 0,
+  }));
+  for (const node of nodes) {
+    const placement = node.architecturePlacement ?? defaultArchitecturePlacement(node.kind);
+    columns.find(({ key }) => key === placement.column)?.bands[placement.row]?.push(node);
+  }
+  const activeColumns = columns.filter(({ bands }) => bands.some((band) => band.length));
+  let right = 0;
+  for (const column of activeColumns) {
+    const largest = Math.max(...column.bands.map((band) => band.length));
+    column.slots = column.key === "internal" ? Math.ceil(Math.sqrt(largest * 1.5)) : Math.ceil(Math.sqrt(largest / 3));
+    column.left = right;
+    column.right = right += Math.max(sideMinimumWidth, column.slots * columnSpacing + 40);
+  }
+  const collator = new Intl.Collator("fr", { numeric: true });
+  const positions = new Map<string, Position>();
+  const lanes: { label: string; top: number; bottom: number }[] = [];
+  let top = 0;
+  const rowSpacing = 104;
+  for (const [row, label] of architectureRows.entries()) {
+    let tracks = 0;
+    for (const { bands, left, right, slots } of activeColumns) {
+      const band = bands[row]!;
+      tracks = Math.max(tracks, Math.ceil(band.length / slots));
+      band.sort((a, b) => collator.compare(a.label, b.label) || a.id.localeCompare(b.id));
+      for (const [index, node] of band.entries()) {
+        const track = Math.floor(index / slots);
+        const size = Math.min(slots, band.length - track * slots);
+        positions.set("n:" + node.id, {
+          x: (left + right) / 2 + ((index % slots) - (size - 1) / 2) * columnSpacing,
+          y: top + (track + 0.5) * rowSpacing,
+        });
+      }
+    }
+    if (!tracks) continue;
+    const bottom = top + tracks * rowSpacing;
+    lanes.push({ label, top, bottom });
+    top = bottom;
+  }
+  const zones: ArchitectureZone[] = activeColumns.map(({ key, left, right }) => ({
+    key,
+    label: architectureColumns[key],
+    left,
+    right,
+    top: -42,
+    bottom: top,
+  }));
+  return { positions, lanes, zones };
 }

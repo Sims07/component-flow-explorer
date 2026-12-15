@@ -69,3 +69,9 @@ Ouvrir **Sources** (ou **Importer un fichier** au premier usage). Choisir **Éch
 
 Le sélecteur **Périmètre** passe d’une maille à l’autre sans changer les fichiers chargés. Les trois mailles affichent les compteurs de la sélection visible dans un bandeau compact. Les vues **SSA** et **Patrimoines** identifient les sous-systèmes par leurs noms Émetteur et Récepteur et utilisent les rattachements déclarés. Les codes sont facultatifs. Les échanges entre patrimoines peuvent être suivis jusqu’aux SSA sources. Les liens de sites projets s’ouvrent uniquement à la demande. Aucune correspondance SSA → composants techniques n’est déduite. Voir [ADR SSA](docs/adr/0007-ssa-views.md).
 Dans les graphes macro, la **Légende des couleurs** distingue les patrimoines et les flèches. Change la **Disposition** (grille, cercle, hiérarchique, force dirigée), ou utilise **Lire à 100 %** si le cadrage d’ensemble rend les libellés petits.
+
+### Personnaliser le placement dans Architecture
+
+Dans **Architecture → Légende et filtres → Paramétrage**, ajoute une règle en indiquant un fragment de nom, la ligne et la colonne. Par exemple, « BFF » → ligne **BFF**, colonne **Cœur du SI**. Le texte est comparé aux noms affichés et techniques, sans distinction de casse ou d’accents. La première règle qui correspond l’emporte ; l’aperçu indique les composants réellement concernés par chaque règle dans le fichier chargé. Utilise **Monter** ou **Descendre** pour changer la priorité, puis **Appliquer**. Les autres composants conservent leur catégorie habituelle.
+
+Le profil est mémorisé dans ce navigateur et réutilisé après un nouvel import. La disposition personnalisée aligne les lignes entre les colonnes occupées. Les types, formes, liens, données importées, et la Cartographie classique ne changent pas. Pour revenir à la disposition originale, sélectionne **Rétablir la disposition par défaut**, puis **Appliquer**.
