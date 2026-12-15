@@ -24,7 +24,7 @@ it("separates internal layers, DESIR and external SI without changing any graph 
   const before = JSON.stringify(edges);
   const { positions, lanes, zones } = zonedArchitectureLayout(nodes, edges);
   expect(zones.map(({ key }) => key)).toEqual(["internal", "boundary", "external"]);
-  expect(lanes.map(({ label }) => label)).toEqual(["Acteurs", "Front", "Services et batchs", "Données"]);
+  expect(lanes.map(({ label }) => label)).toEqual(["Acteurs", "Front", "API et services", "Données"]);
   const [inside, border, outside] = zones;
   for (const [id, zone] of [
     ["service", inside],
@@ -37,6 +37,33 @@ it("separates internal layers, DESIR and external SI without changing any graph 
   expect(positions.get("n:agent")!.y).toBeLessThan(positions.get("n:portail")!.y);
   expect(JSON.stringify(edges)).toBe(before);
   expect(zonedArchitectureLayout([...nodes].reverse(), [...edges].reverse()).positions).toEqual(positions);
+});
+
+it("places batch jobs beside services inside the SI without creating an empty column", () => {
+  const service = node("api", "service");
+  const jobs = Array.from({ length: 10 }, (_, i) => node("batch-" + i, "batch"));
+  const esb = node("bus", "esb");
+  const edges = [edge("batch-0", "api"), edge("api", "batch-1")];
+  const nodes = [service, ...jobs, esb];
+  const { positions, lanes, zones } = zonedArchitectureLayout(nodes, edges);
+  expect(zones.map(({ key }) => key)).toEqual(["internal", "batch", "boundary"]);
+  expect(lanes.map(({ label }) => label)).toEqual(["API et services"]);
+  const [inside, batchZone, boundary] = zones;
+  expect(batchZone!.right).toBe(inside!.right);
+  expect(batchZone!.right).toBe(boundary!.left);
+  const api = positions.get("n:api")!;
+  expect(api.x).toBeLessThan(batchZone!.left);
+  expect(positions.get("n:batch-0")!.y).toBe(api.y);
+  for (const job of jobs) {
+    const { x, y } = positions.get("n:" + job.id)!;
+    expect(x).toBeGreaterThan(batchZone!.left);
+    expect(x).toBeLessThan(batchZone!.right);
+    expect(y).toBeLessThan(batchZone!.bottom);
+  }
+  expect(new Set(jobs.map(({ id }) => JSON.stringify(positions.get("n:" + id)))).size).toBe(jobs.length);
+  expect(zonedArchitectureLayout([...nodes].reverse(), edges).positions).toEqual(positions);
+  expect(zonedArchitectureLayout([service, esb], []).zones.map(({ key }) => key)).toEqual(["internal", "boundary"]);
+  expect(zonedArchitectureLayout(jobs, []).zones.map(({ key }) => key)).toEqual(["internal", "batch"]);
 });
 
 it("places EIPs immediately above their real subscribed and published topics, ignoring parallel exchanges", () => {

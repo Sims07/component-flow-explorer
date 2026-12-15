@@ -40,7 +40,7 @@ export function architecturePositions(nodes: readonly RenderNode[]): Map<string,
 }
 
 export type ArchitectureZone = {
-  key: "internal" | "boundary" | "external";
+  key: "internal" | "batch" | "boundary" | "external";
   label: string;
   left: number;
   right: number;
@@ -55,11 +55,13 @@ const sideMinimumWidth = 250;
 
 export function zonedArchitectureLayout(nodes: readonly RenderNode[], edges: readonly RenderEdge[]) {
   const internal = internalArchitectureLabels.map((): RenderNode[] => []);
+  const batches: RenderNode[] = [];
   const boundary: RenderNode[] = [];
   const external: RenderNode[] = [];
   for (const node of nodes) {
     const tier = internalArchitectureTier(node.kind ?? "generic");
     if (tier !== undefined) internal[tier]!.push(node);
+    else if (node.kind === "batch") batches.push(node);
     else if (node.kind === "esb") boundary.push(node);
     else external.push(node);
   }
@@ -139,11 +141,29 @@ export function zonedArchitectureLayout(nodes: readonly RenderNode[], edges: rea
 
   const zones: ArchitectureZone[] = [];
   const top = -inset - 42;
-  let right = populatedWidth / 2 + 24;
+  const internalCoreRight = populatedWidth / 2 + 24;
+  const internalLeft = count ? -internalCoreRight : -sideMinimumWidth / 2;
+  let right = internalCoreRight;
   let bottom = Math.max(inset, nextTop - inset);
-  const sideStart = location.get(4) ?? 0;
+  const sideStart = location.get(architectureTier("service")) ?? 0;
   const sideRows = Math.max(3, Math.floor((bottom - sideStart) / rowSpacing) + 1);
-  if (count) zones.push({ key: "internal", label: "SI interne", left: -right, right, top, bottom });
+  let batchZone: ArchitectureZone | undefined;
+  if (batches.length) {
+    const left = count ? right : internalLeft;
+    right = left + sideMinimumWidth + (Math.ceil(batches.length / sideRows) - 1) * columnSpacing;
+    batches.sort(compare).forEach((node, index) => {
+      const y = sideStart + (index % sideRows) * rowSpacing;
+      positions.set("n:" + node.id, {
+        x: left + sideMinimumWidth / 2 + Math.floor(index / sideRows) * columnSpacing,
+        y,
+      });
+      bottom = Math.max(bottom, y + inset);
+    });
+    batchZone = { key: "batch", label: "Batchs", left, right, top: top + (count ? 0 : 24), bottom };
+  }
+  if (count || batches.length)
+    zones.push({ key: "internal", label: "SI interne", left: internalLeft, right, top, bottom });
+  if (batchZone) zones.push(batchZone);
   for (const [key, label, band] of [
     ["boundary", "Frontière", boundary],
     ["external", "Hors SI", external],
