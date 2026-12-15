@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("the three grains share the same compact overview with silent restore", async ({ page }) => {
+test("the scope selector preserves the compact overview and silent restore", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("./");
   await expect(page.locator("#file")).toBeEnabled();
@@ -36,7 +36,12 @@ test("the three grains share the same compact overview with silent restore", asy
   const tech = page.locator("#summary");
   const macro = page.locator("#ssa-summary");
   const scope = page.getByRole("combobox", { name: "Périmètre" });
-  await expect(scope.locator("option")).toHaveText(["Composants techniques", "SSA", "Patrimoines"]);
+  await expect(scope.locator("option")).toHaveText([
+    "Composants techniques",
+    "SSA",
+    "Patrimoines",
+    "Référentiel SSA / CO / CL",
+  ]);
   await expect(scope).toHaveValue("technical");
   await expect(tech).toBeVisible();
   await expect(tech).toContainText("2 composants");
