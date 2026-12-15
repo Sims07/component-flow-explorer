@@ -15,7 +15,6 @@ export interface DrawioEdge {
   target: string;
   label: string;
   kind: "imported" | "manual";
-  points?: readonly { x: number; y: number }[];
 }
 
 const escapeXml = (text: string): string =>
@@ -74,23 +73,9 @@ export function exportDrawio(title: string, nodes: readonly DrawioNode[], edges:
     const target = identities.get(edge.target);
     if (!source || !target) return [];
     const dash = edge.kind === "manual" ? "dashed=1;strokeColor=#796b49;" : "dashed=0;strokeColor=#276348;";
-    const waypoints = edge.points?.slice(1, -1) ?? [];
-    const start = edge.points?.[0];
-    const end = edge.points?.at(-1);
-    const anchor = (name: "exit" | "entry", node: DrawioNode, point: { x: number; y: number }) =>
-      `${name}X=${(point.x - node.x) / node.width};${name}Y=${(point.y - node.y) / node.height};${name}Perimeter=0;`;
-    const style =
-      (waypoints.length ? "noEdgeStyle=1;" : "edgeStyle=orthogonalEdgeStyle;") +
-      "rounded=0;html=0;endArrow=block;endFill=1;" +
-      dash +
-      (start && end ? anchor("exit", source.node, start) + anchor("entry", target.node, end) : "");
-    const geometry = waypoints.length
-      ? '<mxGeometry relative="1" as="geometry"><Array as="points">' +
-        waypoints.map(({ x, y }) => `<mxPoint x="${x}" y="${y}"/>`).join("") +
-        "</Array></mxGeometry>"
-      : '<mxGeometry relative="1" as="geometry"/>';
+    const style = "edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;" + dash;
     return [
-      `<mxCell id="e${index + 2}" value="${escapeXml(edge.label)}" style="${style}" edge="1" parent="1" source="${source.xmlId}" target="${target.xmlId}">${geometry}</mxCell>`,
+      `<mxCell id="e${index + 2}" value="${escapeXml(edge.label)}" style="${style}" edge="1" parent="1" source="${source.xmlId}" target="${target.xmlId}"><mxGeometry relative="1" as="geometry"/></mxCell>`,
     ];
   });
   return (

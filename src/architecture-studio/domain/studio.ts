@@ -29,10 +29,9 @@ export interface StudioEdge {
   readonly target: string;
   readonly label: string;
   readonly kind: "imported" | "manual";
-  readonly offsetX?: number;
 }
 
-export type StudioFlow = Omit<StudioEdge, "kind" | "offsetX">;
+export type StudioFlow = Omit<StudioEdge, "kind">;
 
 export interface StudioBoard {
   readonly version: 1;
@@ -44,8 +43,6 @@ export interface StudioBoard {
 export function createStudioBoard(title = "Nouveau schéma"): StudioBoard {
   return { version: 1, title: key(title) ? title.trim() : "Nouveau schéma", nodes: [], edges: [] };
 }
-
-export const MAX_STUDIO_OFFSET = 400;
 
 const MAX_NODES = 500;
 const MAX_EDGES = 2000;
@@ -88,10 +85,6 @@ function node(value: unknown): value is StudioNode {
   );
 }
 
-function validOffset(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && Math.abs(value) <= MAX_STUDIO_OFFSET;
-}
-
 function edge(value: unknown): value is StudioEdge {
   return (
     record(value) &&
@@ -99,7 +92,6 @@ function edge(value: unknown): value is StudioEdge {
     key(value.source) &&
     key(value.target) &&
     label(value.label) &&
-    (value.offsetX === undefined || validOffset(value.offsetX)) &&
     (value.kind === "imported" || value.kind === "manual")
   );
 }
@@ -237,12 +229,6 @@ export function putStudioEdge(board: StudioBoard, input: StudioEdge): StudioBoar
     ...board,
     edges: current ? board.edges.map((old) => (old.id === item.id ? item : old)) : [...board.edges, item],
   };
-}
-
-export function moveStudioEdge(board: StudioBoard, id: string, offsetX: number): StudioBoard {
-  const edge = board.edges.find((item) => item.id === id);
-  if (!edge || !validOffset(offsetX) || (edge.offsetX ?? 0) === offsetX) return board;
-  return putStudioEdge(board, { ...edge, offsetX });
 }
 
 export function removeStudioEdge(board: StudioBoard, id: string): StudioBoard {

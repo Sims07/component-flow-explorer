@@ -36,35 +36,3 @@ it("exports editable nested components and distinct orthogonal edges while prese
   expect(new Set(cells.map((cell) => cell.getAttribute("id"))).size).toBe(cells.length);
   expect(document.querySelector("script")).toBeNull();
 });
-
-it("exports adjusted connectors with draggable waypoints and pinned endpoints", () => {
-  const shape = { kind: "ssa" as const, label: "Fictif", width: 100, height: 100 };
-  const doc = exportDrawio(
-    "Scène",
-    [
-      { ...shape, id: "a", x: 10, y: 30 },
-      { ...shape, id: "b", x: 310, y: 90 },
-    ],
-    [
-      {
-        id: "f",
-        source: "a",
-        target: "b",
-        label: "Lire",
-        kind: "imported",
-        points: [
-          { x: 110, y: 80 },
-          { x: 165, y: 80 },
-          { x: 165, y: 140 },
-          { x: 310, y: 140 },
-        ],
-      },
-    ],
-  );
-  const xml = new DOMParser().parseFromString(doc, "application/xml");
-  const cell = xml.querySelector('mxCell[edge="1"]')!;
-  expect(cell.getAttribute("style")).toContain("exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;");
-  expect(cell.getAttribute("source")).toBe("n2");
-  expect(cell.getAttribute("target")).toBe("n3");
-  expect([...cell.querySelectorAll("mxPoint")].map((point) => point.getAttribute("x"))).toEqual(["165", "165"]);
-});
