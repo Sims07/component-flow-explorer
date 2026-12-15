@@ -112,3 +112,31 @@ test("builds an architecture diagram from both existing sources and exports an e
   await expect(studio).toBeHidden();
   await expect(page.getByLabel("Périmètre")).toBeVisible();
 });
+
+test("removes a note directly from the diagram, with undo and persistence", async ({ page }) => {
+  await page.goto("/");
+  const entry = page.getByRole("button", { name: "Schémas", exact: true });
+  const studio = page.getByRole("main", { name: "Atelier de schémas" });
+  await entry.click();
+  await studio.getByRole("button", { name: "+ Note", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Ajouter une note" });
+  await dialog.getByLabel("Texte de la note").fill("Hypothèse à vérifier");
+  await dialog.getByRole("button", { name: "Valider" }).click();
+
+  const note = studio.getByRole("button", { name: "Sélectionner : Hypothèse à vérifier", exact: true });
+  const remove = studio.getByRole("button", { name: "Retirer du schéma : Hypothèse à vérifier", exact: true });
+  await expect(note).toBeVisible();
+  await remove.click();
+  await expect(note).toHaveCount(0);
+
+  const undo = studio.getByRole("button", { name: "Annuler", exact: true });
+  await expect(undo).toBeFocused();
+  await undo.press("Enter");
+  await expect(note).toBeVisible();
+
+  await remove.click();
+  await page.reload();
+  await entry.click();
+  await expect(studio).toBeVisible();
+  await expect(note).toHaveCount(0);
+});

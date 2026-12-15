@@ -523,12 +523,13 @@ export function mountStudio(
       toggle.setAttribute("aria-expanded", String(!node.collapsed));
       toggle.setAttribute("aria-label", (node.collapsed ? "Déplier : " : "Replier : ") + node.label);
       toggle.disabled = !node.groups.length;
-      const remove = action("×", () => removeFromDiagram(node));
-      remove.className = "studio-card-action";
-      remove.setAttribute("aria-label", "Retirer du schéma : " + node.label);
-      remove.title = "Retirer du schéma (annulable)";
-      heading.append(toggle, remove);
+      heading.append(toggle);
     }
+    const remove = action("×", () => removeFromDiagram(node));
+    remove.className = "studio-card-action";
+    remove.setAttribute("aria-label", "Retirer du schéma : " + node.label);
+    remove.title = "Retirer du schéma (annulable)";
+    heading.append(remove);
     container.append(heading);
     if (node.kind === "ssa" && !node.collapsed && !node.groups.length) {
       const empty = element("small", "Aucune composition disponible.");
