@@ -1,10 +1,13 @@
 import type { ComponentKind } from "../domain/component-kind";
 
+import type { ArchitecturePlacement } from "../domain/architecture-rules";
+
 export interface RenderNode {
   readonly id: string;
   readonly label: string;
   readonly type: string;
   readonly kind?: ComponentKind;
+  readonly architecturePlacement?: ArchitecturePlacement;
   readonly color?: string;
 }
 

@@ -519,3 +519,8 @@ main {
 .dsm-patterns li > details {
   margin-block-start: 0.25rem;
 }
+
+.architecture-settings-dialog {
+  inline-size: min(45rem, calc(100% - 2rem));
+  max-block-size: calc(100% - 2rem);
+}

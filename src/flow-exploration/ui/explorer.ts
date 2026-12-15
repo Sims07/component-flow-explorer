@@ -1,3 +1,6 @@
+import { assignArchitectureRules, defaultArchitecturePlacement } from "../domain/architecture-rules";
+import type { ArchitectureProfileStore } from "../ports/architecture-profile";
+import { mountArchitectureSettings } from "./architecture-settings";
 import { internalArchitectureTier, classifyComponent, componentKinds, kindLabels } from "../domain/component-kind";
 import type { ComponentKind, ComponentOverride } from "../domain/component-kind";
 import { syntheticDataset } from "../application/example";
@@ -77,6 +80,7 @@ export function mountExplorer(
   renderer: GraphRenderer,
   lastImport?: LastImportStore,
   onSource?: (label: string | null) => void,
+  architectureProfile?: ArchitectureProfileStore,
 ): void {
   const get = <T extends HTMLElement>(id: string) => {
     const node = doc.getElementById(id);
@@ -120,6 +124,15 @@ export function mountExplorer(
   let layoutPending = false;
   let dataset = syntheticDataset();
   let mapLabels = componentMapLabels(dataset.graph.components);
+  const rules = mountArchitectureSettings(
+    get<HTMLButtonElement>("architecture-settings"),
+    get<HTMLDialogElement>("architecture-settings-dialog"),
+    () => dataset.graph.components,
+    () => {
+      if (view === "architecture") void renderWithLayoutFeedback(renderView);
+    },
+    architectureProfile,
+  );
   let view: View = "global";
   let selection: Selection | null = null;
   let serial = 0;
@@ -410,6 +423,7 @@ export function mountExplorer(
         view === "architecture" ? "architecture" : layout.value,
         labels.checked,
         view === "architecture" || view === "global" ? mapLabels : undefined,
+        view === "architecture" ? rules() : undefined,
       );
       renderer.update(view === "architecture" ? { ...scene, architectureZones: true } : scene);
     }
@@ -488,9 +502,15 @@ export function mountExplorer(
     const summary = summarize(projection.graph);
     const distribution = get("exchange-distribution");
     if (architecture) {
+      const profile = rules();
+      const placements = assignArchitectureRules(projection.graph.components, profile);
       const layers = new Set(
         projection.graph.components
-          .map((node) => internalArchitectureTier(classifyComponent(node, types.get(node.id))))
+          .map((node) => {
+            const kind = classifyComponent(node, types.get(node.id));
+            if (!placements.size) return internalArchitectureTier(kind);
+            return profile[placements.get(node) ?? -1]?.row ?? defaultArchitecturePlacement(kind).row;
+          })
           .filter((tier) => tier !== undefined),
       );
       renderStats(get("summary"), [

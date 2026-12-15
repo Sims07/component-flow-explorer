@@ -1,3 +1,4 @@
+import { assignArchitectureRules, type ArchitectureRule } from "../domain/architecture-rules";
 import { classifyComponent, kindLabels } from "../domain/component-kind";
 import type { ComponentOverride } from "../domain/component-kind";
 import { COLUMN, getValue } from "../domain/flow-import";
@@ -46,12 +47,16 @@ export function createScene(
   layout: string,
   labels: boolean,
   displayNames?: ReadonlyMap<string, string>,
+  rules: readonly ArchitectureRule[] = [],
 ): GraphScene {
   const rows = new Map(projection.rows.map((row) => [row.id, row]));
+  const placements = assignArchitectureRules(projection.graph.components, rules);
   const nodes = projection.graph.components.map((component) => {
     const override = types.get(component.id);
     const kind = classifyComponent(component, override);
+    const rule = rules[placements.get(component) ?? -1];
     return {
+      ...(rule ? { architecturePlacement: { row: rule.row, column: rule.column } } : {}),
       id: component.id,
       label: displayNames?.get(component.id) ?? (component.name || component.technicalName),
       type: override ?? (kind === "generic" ? "Non renseigné" : kindLabels[kind]),

@@ -431,7 +431,7 @@ export function createCytoscapeRenderer(
       if (scene.layout === "architecture") {
         const key = JSON.stringify([
           zoned,
-          scene.nodes.map(({ id, kind }) => [id, kind]),
+          scene.nodes.map(({ id, kind, architecturePlacement }) => [id, kind, architecturePlacement]),
           zoned ? scene.edges.map(({ source, target }) => [source, target]) : [],
         ]);
         if (core.nodes().length && (lastLayout !== scene.layout || lastArchitecture !== key)) {
