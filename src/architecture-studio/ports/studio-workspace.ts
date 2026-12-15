@@ -26,4 +26,12 @@ export interface DiagramShape {
   readonly parentId?: string;
 }
 
-export type StudioExport = (title: string, shapes: readonly DiagramShape[], edges: readonly StudioEdge[]) => void;
+export interface StudioPoint {
+  readonly x: number;
+  readonly y: number;
+}
+export interface RoutedStudioEdge extends StudioEdge {
+  readonly points?: readonly StudioPoint[];
+}
+
+export type StudioExport = (title: string, shapes: readonly DiagramShape[], edges: readonly RoutedStudioEdge[]) => void;
