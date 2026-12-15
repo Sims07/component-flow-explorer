@@ -131,7 +131,7 @@ export const internalArchitectureLabels = [
   "Front",
   "BFF",
   "AM Gateway",
-  "Services et batchs",
+  "API et services",
   "EIP",
   "Événements (topics)",
   "Données",
@@ -142,6 +142,7 @@ export function internalArchitectureTier(kind: ComponentKind): number | undefine
   switch (kind) {
     case "external-actor":
     case "esb":
+    case "batch":
       return undefined;
     case "eip":
       return 5;

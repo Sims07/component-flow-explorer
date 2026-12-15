@@ -323,14 +323,15 @@ export function createCytoscapeRenderer(
     if (laneOverlay.hidden) return;
     const { x, y } = core.pan();
     const zoom = core.zoom();
+    const laneRight =
+      zones.find(({ key }) => key === "batch")?.left ?? zones.find(({ key }) => key === "internal")?.right;
     for (const [index, row] of Array.from(laneOverlay.children).entries()) {
       if (!(row instanceof HTMLElement)) continue;
       const lane = lanes[index];
       if (!lane) continue;
       row.style.top = y + lane.top * zoom + "px";
       row.style.height = (lane.bottom - lane.top) * zoom + "px";
-      const internal = zones.find(({ key }) => key === "internal");
-      row.style.width = internal ? Math.max(0, x + internal.right * zoom) + "px" : "";
+      row.style.width = laneRight === undefined ? "" : Math.max(0, x + laneRight * zoom) + "px";
     }
     for (const [index, cell] of Array.from(zoneOverlay.children).entries()) {
       if (!(cell instanceof HTMLElement)) continue;

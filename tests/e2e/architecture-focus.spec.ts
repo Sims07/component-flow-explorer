@@ -246,6 +246,7 @@ test("Architecture counts DESIR as ESB and hides only its incident flows", async
     "Route;DEMO_SI--Portail Front;front-fictif;DEMO_DESIR--Bus;bus-fictif",
     "Transmet;DEMO_DESIR--Bus;bus-fictif;DEMO_SI--API Commandes;api-fictif",
     "Stocke;DEMO_SI--API Commandes;api-fictif;DEMO_SI--BDD Archives;bdd-fictif",
+    "Réconcilie;DEMO_SI--Batch Nuit;batch-fictif;DEMO_SI--API Commandes;api-fictif",
   ].join("\n");
   await expect(page.locator("#file")).toBeEnabled();
   await page.locator("#file").setInputFiles({
@@ -254,20 +255,31 @@ test("Architecture counts DESIR as ESB and hides only its incident flows", async
     buffer: Buffer.from(csv),
   });
   const totals = page.locator("#summary");
-  await expect(totals).toContainText("4 composants");
+  await expect(totals).toContainText("5 composants");
   await page.getByRole("button", { name: "Architecture", exact: true }).click();
   const legend = page.getByRole("group", { name: "Types affichés" });
   const bus = legend.getByRole("checkbox", { name: "DESIR (ESB) (1)", exact: true });
   await expect(bus).toBeChecked();
   const icon = legend.locator("label").filter({ hasText: "DESIR (ESB)" }).locator("img");
   expect(decodeURIComponent((await icon.getAttribute("src")) ?? "")).toContain("M18 29H35");
-  await expect(page.locator("#graph .architecture-lane")).toHaveText(["Front", "Services et batchs", "Données"]);
+  const lanes = page.locator("#graph .architecture-lane");
+  await expect(lanes).toHaveText(["Front", "API et services", "Données"]);
+  const batchColumn = page.locator('#graph .architecture-zone[data-zone="batch"]');
+  await expect(batchColumn).toHaveText("Batchs");
+  const internal = page.locator('#graph .architecture-zone[data-zone="internal"]');
+  expect((await batchColumn.boundingBox())!.x).toBeGreaterThan((await internal.boundingBox())!.x);
+  const boundary = page.locator('#graph .architecture-zone[data-zone="boundary"]');
+  expect((await batchColumn.boundingBox())!.x).toBeLessThan((await boundary.boundingBox())!.x);
+  await expect(totals).toContainText("4 flux");
+  await legend.getByRole("checkbox", { name: "Batchs (1)", exact: true }).uncheck();
+  await expect(batchColumn).toHaveCount(0);
+  await expect(totals).toContainText("3 flux");
   await bus.uncheck();
   await expect(totals).toContainText("3 composants");
   await expect(totals).toContainText("1 flux");
   await page.getByRole("button", { name: "Cartographie", exact: true }).click();
-  await expect(totals).toContainText("4 composants");
-  await expect(totals).toContainText("3 flux");
+  await expect(totals).toContainText("5 composants");
+  await expect(totals).toContainText("4 flux");
 });
 
 test("a clipped technical node label is readable on hover without opening the inspector", async ({ page }) => {
@@ -347,7 +359,7 @@ test("separates the exchanges boundary and the external SI only in Architecture"
   expect(boxes[1]!.left).toBeGreaterThan(boxes[0]!.left);
   expect(boxes[2]!.left).toBeGreaterThan(boxes[1]!.left);
   await expect(page.locator("#graph .architecture-lane")).toHaveText([
-    "Services et batchs",
+    "API et services",
     "EIP",
     "Événements (topics)",
     "Données",
