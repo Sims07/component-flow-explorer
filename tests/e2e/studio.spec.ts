@@ -43,7 +43,7 @@ test("builds an architecture diagram from both existing sources and exports an e
   await expect(studio.locator(".studio-edge")).toHaveCount(0);
   await studio.getByRole("checkbox", { name: /Consulter/ }).check();
   await expect(studio.locator(".studio-edge.imported")).toHaveCount(1);
-  await expect(studio.getByText("1 affiché(s) sur 3")).toBeVisible();
+  await expect(studio.getByText("1 affiché sur 3")).toBeVisible();
 
   const card = studio.getByRole("button", { name: "Sélectionner : Atlas" });
   const geometry = studio.locator("article.studio-ssa").first();

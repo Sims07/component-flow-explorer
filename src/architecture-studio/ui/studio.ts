@@ -93,7 +93,9 @@ export function mountStudio(
 
   const top = element("div");
   top.className = "studio-top ds-toolbar";
-  const title = element("strong");
+  const title = element("span", "Schémas ›");
+  title.className = "studio-breadcrumb";
+  title.setAttribute("aria-hidden", "true");
   const docsPicker = element("select");
   docsPicker.setAttribute("aria-label", "Schémas enregistrés");
   const savedNotice = element("span");
@@ -308,8 +310,10 @@ export function mountStudio(
 
   function nextPosition() {
     const shapes = board().nodes.map((node) => studioShapes(node)[0]!);
+    const available = canvas.clientWidth / zoom;
+    const columns = available > 710 ? [38, Math.min(550, available - 247)] : [38];
     for (let row = 0; row < 100; row++) {
-      for (const x of [38, 550]) {
+      for (const x of columns) {
         const y = 110 + row * 145;
         if (
           !shapes.some(
@@ -634,7 +638,7 @@ export function mountStudio(
     const imported = new Map(current.edges.filter((edge) => edge.kind === "imported").map((edge) => [edge.id, edge]));
     const available = new Map(suggestions.map((edge) => [edge.id, edge]));
     for (const [id, edge] of imported) if (!available.has(id)) available.set(id, edge);
-    flowCount.textContent = `${imported.size} affiché(s) sur ${available.size}`;
+    flowCount.textContent = `${imported.size} affiché${imported.size > 1 ? "s" : ""} sur ${available.size}`;
     flowList.replaceChildren();
     if (!available.size)
       flowList.append(element("p", "Les échanges disponibles apparaissent lorsque leurs SSA sont sur le schéma."));
@@ -695,7 +699,6 @@ export function mountStudio(
     hint.hidden = connecting === null;
   }
   function render() {
-    title.textContent = board().title;
     docsPicker.replaceChildren(...documents.map((doc) => option(doc.id, doc.board.title)));
     docsPicker.value = activeId;
     exportButton.disabled = !board().nodes.length;

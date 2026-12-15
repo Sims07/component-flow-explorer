@@ -1,3 +1,6 @@
+import { expect, it } from "vitest";
+import { validateArchitecture } from "../../scripts/architecture.mjs";
+
 it("protects the private model of Architecture Studio across contexts", () => {
   const view = "src/flow-exploration/ui/view.ts";
   const studio = "src/architecture-studio/domain/studio.ts";

@@ -40,17 +40,32 @@ export function studioShapes(node: StudioNode): DiagramShape[] {
 }
 
 export function studioRoute(source: DiagramShape, target: DiagramShape, lane: number) {
+  const xOverlap = source.x <= target.x + target.width && target.x <= source.x + source.width;
+  const down = source.y + source.height <= target.y;
+  const up = target.y + target.height <= source.y;
+  const offset = (length: number) => Math.max(-length / 2 + 6, Math.min(length / 2 - 6, lane));
+  if (xOverlap && (down || up)) {
+    const x1 = source.x + source.width / 2 + offset(source.width);
+    const x2 = target.x + target.width / 2 + offset(target.width);
+    const from = down ? source.y + source.height : source.y;
+    const to = down ? target.y : target.y + target.height;
+    const midY = (from + to) / 2;
+    return { path: `M${x1} ${from}V${midY}H${x2}V${to}`, labelX: (x1 + x2) / 2, labelY: midY - 13 };
+  }
+  if (xOverlap) {
+    const from = source.x + source.width;
+    const to = target.x + target.width;
+    const y1 = source.y + source.height / 2 + offset(source.height);
+    const y2 = target.y + target.height / 2 + offset(target.height);
+    const outer = Math.max(from, to) + 32 + Math.abs(lane);
+    return { path: `M${from} ${y1}H${outer}V${y2}H${to}`, labelX: outer, labelY: (y1 + y2) / 2 };
+  }
   const forward = source.x + source.width / 2 <= target.x + target.width / 2;
   const from = forward ? source.x + source.width : source.x;
   const to = forward ? target.x : target.x + target.width;
-  const clampOffset = (height: number) => Math.max(-height / 2 + 6, Math.min(height / 2 - 6, lane));
-  const y1 = source.y + source.height / 2 + clampOffset(source.height);
-  const y2 = target.y + target.height / 2 + clampOffset(target.height);
+  const y1 = source.y + source.height / 2 + offset(source.height);
+  const y2 = target.y + target.height / 2 + offset(target.height);
   const midX = (from + to) / 2;
-  if (from === to) {
-    const around = Math.max(8, from + (forward ? 28 : -28));
-    return { path: `M${from} ${y1}H${around}V${y2}H${to}`, labelX: around, labelY: (y1 + y2) / 2 };
-  }
   if (y1 === y2) return { path: `M${from} ${y1}H${to}`, labelX: midX, labelY: y1 - 14 };
   return { path: `M${from} ${y1}H${midX}V${y2}H${to}`, labelX: midX, labelY: (y1 + y2) / 2 };
 }

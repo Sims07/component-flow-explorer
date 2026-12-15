@@ -17,9 +17,10 @@
   margin-bottom: 0.7rem;
 }
 
-.studio-top strong {
+.studio-breadcrumb {
   margin-right: 0.25rem;
-  overflow-wrap: anywhere;
+  color: var(--ds-muted);
+  font-size: 0.85rem;
 }
 
 .studio-top select {

@@ -105,7 +105,9 @@ it("chooses source suggestions, enriches a saved SSA with CO/CL, draws a manual 
   expect(document.querySelectorAll(".studio-edge.manual")).toHaveLength(0);
   get("Renommer").click();
   submit("Consultation");
-  expect(document.querySelector(".studio-top strong")?.textContent).toBe("Consultation");
+  expect(document.querySelector<HTMLSelectElement>(".studio-top select")?.selectedOptions[0]?.textContent).toBe(
+    "Consultation",
+  );
   const stored = createLocalStudio(() => localStorage, "/test").load();
   expect(stored?.documents[0]?.board.edges).toHaveLength(1);
   expect(stored?.documents[0]?.board.nodes).toHaveLength(4);
