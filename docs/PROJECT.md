@@ -39,3 +39,7 @@ Tests Chromium/WebKit, données fictives, aucune transmission des fichiers, cont
 ## Schémas d’architecture
 
 Un espace distinct permet de composer une vue d’architecture, à partir de SSA choisis dans les imports. On peut déplacer les blocs, ouvrir leurs CO et CL, choisir les échanges à afficher, annoter le dessin et l’exporter dans un format draw.io modifiable. L’atelier n’ajoute ni flux ni composants aux données importées. Voir [ADR-0010](adr/0010-architecture-studio.md).
+
+## Regroupement métier de l’architecture technique
+
+La vue Architecture peut condenser ses composants et leurs flux existants par patrimoine puis SSA, ou présenter tous les SSA. Le référentiel local relie les noms de CL et de CO aux SSA ; les correspondances incertaines restent séparées. La carte détaillée conserve les couches, les règles de placement et une vue de focus. [ADR-0011](adr/0011-business-architecture.md).

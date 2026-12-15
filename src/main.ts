@@ -72,6 +72,7 @@ const technical = mountExplorer(
   (label) => sourceMenu.showSource("technical", label),
   createLocalArchitectureProfile(() => window.localStorage, new URL("./", location.href).pathname),
   grains.componentLineage,
+  grains.openBusinessComposition,
 );
 mountSsaSource(
   document,
@@ -90,6 +91,7 @@ mountLineageSource(
   createLineageFileImporter(),
   createIndexedDbLastLineageImport(() => window.indexedDB),
   (dataset, imported) => {
+    technical.setBusinessLineage(dataset);
     grains.setLineageDataset(dataset, imported);
     lineageCatalog = dataset;
     updateStudioCatalog();
