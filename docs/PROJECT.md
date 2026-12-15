@@ -35,3 +35,7 @@ L’export SSA requiert les noms Émetteur et Récepteur ; Code SSA, Patrimoine 
 ## Exigences non fonctionnelles
 
 Tests Chromium/WebKit, données fictives, aucune transmission des fichiers, contrôles d'encodage/format/volume et exports explicites. Mesurer import, calcul et rendu sur jeux synthétiques déterministes avant de fixer un budget de latence ; aucun SLA inventé. Objectif WCAG 2.2 AA, navigation clavier et alternative tabulaire au graphe.
+
+## Schémas d’architecture
+
+Un espace distinct permet de composer une vue d’architecture, à partir de SSA choisis dans les imports. On peut déplacer les blocs, ouvrir leurs CO et CL, choisir les échanges à afficher, annoter le dessin et l’exporter dans un format draw.io modifiable. L’atelier n’ajoute ni flux ni composants aux données importées. Voir [ADR-0010](adr/0010-architecture-studio.md).

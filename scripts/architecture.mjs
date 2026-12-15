@@ -45,7 +45,8 @@ const allowed = {
 
 function layer(file) {
   const parts = file.split("/");
-  if (parts[1] === "flow-exploration" && Object.hasOwn(allowed, parts[2])) return parts[2];
+  if (["flow-exploration", "architecture-studio"].includes(parts[1]) && Object.hasOwn(allowed, parts[2]))
+    return parts[2];
   if (parts[1] === "shared" && parts[2] === "ui" && parts[3] === "design-system") return "design-system";
   if (file === "src/main.ts" || parts[1] === "shell") return "composition";
   return "unclassified";
@@ -77,6 +78,10 @@ export function validateArchitecture(files) {
         continue;
       }
       targets.push(target);
+      const context = file.split("/")[1];
+      const targetContext = target.split("/")[1];
+      if (from !== "composition" && targetContext !== "shared" && context !== targetContext && layer(target) !== "api")
+        errors.push(`Private cross-context dependency ${file} -> ${target}`);
       if (
         from !== "composition" &&
         !(from === "design-system" ? layer(target) === "design-system" : allowed[from]?.includes(layer(target)))

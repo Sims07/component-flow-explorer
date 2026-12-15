@@ -12,6 +12,7 @@ export default defineConfig({
         lines: 80,
         branches: 70,
         "src/flow-exploration/{domain,application}/**/*.ts": { lines: 90, branches: 85 },
+        "src/architecture-studio/domain/**/*.ts": { lines: 90, branches: 85 },
       },
     },
   },

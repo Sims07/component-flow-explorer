@@ -6,13 +6,14 @@ import type { SsaDataset } from "../flow-exploration/domain/ssa-import";
 import type { GraphRenderer } from "../flow-exploration/ports/graph-renderer";
 import { mountSsaExplorer } from "../flow-exploration/ui/ssa-explorer";
 
-type Grain = "technical" | "ssa" | "patrimoine" | "lineage";
+type Grain = "technical" | "ssa" | "patrimoine" | "lineage" | "studio";
 
 export function mountGrains(
   doc: Document,
   technicalRenderer: GraphRenderer,
   createMacroRenderer: () => GraphRenderer,
   refreshTechnicalInspector: () => void = () => {},
+  resizeStudio: () => void = () => {},
 ) {
   const technical = doc.getElementById("technical-app");
   const macro = doc.getElementById("ssa-app");
@@ -33,6 +34,12 @@ export function mountGrains(
     }, 0);
   });
   const picker = scope;
+  const studio = doc.getElementById("studio-app");
+  const studioButton = doc.getElementById("open-studio");
+  const datasetShell = doc.getElementById("exploration-dataset-shell");
+  if (!studio || !studioButton || !datasetShell) throw new Error("Missing studio entry point.");
+  const returns = doc.querySelectorAll<HTMLButtonElement>("[data-studio-return]");
+  let previous: Exclude<Grain, "studio"> = "technical";
   const technicalFile = doc.querySelector<HTMLInputElement>("#file");
   let selected: Grain = "technical";
   let dataset: SsaDataset | null = null;
@@ -55,15 +62,22 @@ export function mountGrains(
 
   function choose(grain: Grain) {
     selected = grain;
+    if (grain !== "studio") previous = grain;
+    studio!.hidden = grain !== "studio";
+    studioButton!.setAttribute("aria-pressed", String(grain === "studio"));
+    datasetShell!.hidden = grain === "studio";
+    for (const button of returns) button.hidden = grain !== "studio";
     panels.technical.hidden = grain !== "technical";
     panels.macro.hidden = grain !== "ssa" && grain !== "patrimoine";
     panels.lineage.hidden = grain !== "lineage";
     panels.technicalOverview.hidden = grain !== "technical";
     panels.macroOverview.hidden = panels.macro.hidden;
     panels.lineageOverview.hidden = panels.lineage.hidden;
-    picker.value = grain;
+    if (grain !== "studio") picker.value = grain;
     if (grain === "technical") {
       technicalRenderer.resize();
+    } else if (grain === "studio") {
+      resizeStudio();
     } else if (grain !== "lineage") {
       if (!explorer) {
         explorer = mountSsaExplorer(panels.macro, createMacroRenderer(), choose, panels.macroOverview, compositionLink);
@@ -76,15 +90,26 @@ export function mountGrains(
     }
   }
   picker.value = selected;
+  studioButton.onclick = () => choose(selected === "studio" ? previous : "studio");
+  for (const button of returns) {
+    button.onclick = () => {
+      const mode = button.dataset.studioReturn;
+      if (mode !== "global" && mode !== "architecture") return;
+      choose("technical");
+      const target = technical.querySelector<HTMLButtonElement>(`[data-view="${mode}"]`);
+      target?.click();
+      target?.focus({ preventScroll: true });
+    };
+  }
   picker.onchange = () => {
     const grain = picker.value;
     if (grain === "technical" || grain === "ssa" || grain === "patrimoine" || grain === "lineage") choose(grain);
   };
   technicalFile?.addEventListener("change", () => {
-    if (technicalFile.files?.length && selected !== "technical") choose("technical");
+    if (technicalFile.files?.length && selected !== "technical" && selected !== "studio") choose("technical");
   });
   doc.getElementById("demo")?.addEventListener("click", () => {
-    if (selected !== "technical") choose("technical");
+    if (selected !== "technical" && selected !== "studio") choose("technical");
   });
   return {
     componentLineage(name: string): HTMLElement | null {
@@ -119,7 +144,7 @@ export function mountGrains(
       lineageView.setDataset(next);
       explorer?.refreshInspector();
       refreshTechnicalInspector();
-      if (imported) choose("lineage");
+      if (imported && selected !== "studio") choose("lineage");
     },
     setDataset(next: SsaDataset, imported: boolean) {
       dataset = next;
