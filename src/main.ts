@@ -1,3 +1,6 @@
+import { createLineageFileImporter } from "./flow-exploration/adapters/lineage-file-importer";
+import { createIndexedDbLastLineageImport } from "./flow-exploration/adapters/indexed-db-last-lineage-import";
+import { mountLineageSource } from "./shell/mount-lineage-source";
 import { createLocalArchitectureProfile } from "./flow-exploration/adapters/local-architecture-profile";
 import { createFileImporter } from "./flow-exploration/adapters/file-importer";
 import { createCytoscapeRenderer } from "./flow-exploration/adapters/cytoscape-renderer";
@@ -39,6 +42,14 @@ mountSsaSource(
   (label) => sourceMenu.showSource("ssa", label),
 );
 
+mountLineageSource(
+  document,
+  createLineageFileImporter(),
+  createIndexedDbLastLineageImport(() => window.indexedDB),
+  grains.setLineageDataset,
+  (label) => sourceMenu.showSource("lineage", label),
+);
+
 const version = document.getElementById("app-version");
 const updateStatus = document.getElementById("app-update-status");
 const updateButton = document.querySelector<HTMLButtonElement>("#app-update");
@@ -48,7 +59,9 @@ mountPwaUpdates({
   status: updateStatus,
   button: updateButton,
   canReload: () =>
-    !document.querySelector("#file:disabled, #ssa-file:disabled, #clear-last-import:disabled, #ssa-clear:disabled"),
+    !document.querySelector(
+      "#file:disabled, #ssa-file:disabled, #clear-last-import:disabled, #ssa-clear:disabled, #lineage-file:disabled, #lineage-clear:disabled:not([hidden])",
+    ),
 });
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

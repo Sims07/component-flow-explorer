@@ -1,0 +1,84 @@
+import { expect, test } from "@playwright/test";
+import { lineageMatrix } from "../fixtures/lineage";
+import { ssaWorkbookBytes } from "../fixtures/ssa-workbook";
+
+test("joins SSA to its composition, follows CL usages and modules, and restores the third source separately", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const scope = page.getByLabel("Périmètre");
+  const technical = page.locator("#file");
+  const ssa = page.locator("#ssa-file");
+  const lineage = page.locator("#lineage-file");
+  await expect(technical).toBeEnabled();
+  await technical.setInputFiles({
+    name: "technique-fictif.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Nom;Appelant;Appelé\nÉchange fictif;Portail - Front;Gestion - API"),
+  });
+  await expect(page.locator("#technical-source-label")).toHaveText("technique-fictif.csv");
+  await expect(ssa).toBeEnabled();
+  await ssa.setInputFiles({
+    name: "ssa-fictif.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "Nom;Émetteur;Code SSA Émetteur;Patrimoine Émetteur;Récepteur;Patrimoine Récepteur\nConsultation;Atlas;SSA-1;Dossiers;Boréal;Archives",
+    ),
+  });
+  await expect(scope).toHaveValue("ssa");
+  await expect(lineage).toBeEnabled();
+  await lineage.setInputFiles({
+    name: "référentiel-fictif.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(ssaWorkbookBytes({ name: "Composition", rows: lineageMatrix })),
+  });
+  await expect(scope).toHaveValue("lineage");
+  await expect(page.locator("#source-count")).toHaveText("(3)");
+  const app = page.locator("#lineage-app");
+  await expect(app.getByText("CO--Socle · 1 CL", { exact: true })).toBeVisible();
+  await app.getByText("CO--Socle · 1 CL", { exact: true }).click();
+  await app.getByRole("button", { name: "Voir les usages" }).click();
+  await expect(app.getByText("2 rattachements")).toBeVisible();
+  await expect(app.getByText("CO--Réception")).toBeVisible();
+  await app.getByRole("button", { name: "Modules de diffusion", exact: true }).click();
+  await expect(app.getByText("2026-02-01 · 1 CL")).toBeVisible();
+  await expect(app.getByText("2026-03-01 · 1 CL")).toBeVisible();
+
+  await scope.selectOption("ssa");
+  const macro = page.locator("#ssa-app");
+  await macro.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
+  await macro.getByRole("button", { name: "Atlas (SSA-1)", exact: true }).click();
+  const inspector = macro.getByRole("complementary", { name: "Inspecteur SSA" });
+  await inspector.getByRole("button", { name: "Voir sa composition" }).click();
+  await expect(scope).toHaveValue("lineage");
+  await expect(app.getByRole("heading", { name: "SSA--Atlas · Dossiers" })).toBeVisible();
+  await app.getByLabel("Masquer les CL dépréciés").check();
+  await expect(app.getByText("CO non renseigné", { exact: false })).toHaveCount(0);
+  await scope.selectOption("ssa");
+  await macro.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
+  await macro.getByRole("button", { name: "Boréal", exact: true }).click();
+  await inspector.getByRole("button", { name: "Voir sa composition" }).click();
+  await expect(app.getByRole("heading", { name: "SSA--Boréal · Archives" })).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator("#source-count")).toHaveText("(3)");
+  await scope.selectOption("lineage");
+  await expect(app.getByText("CO--Socle · 1 CL", { exact: true })).toBeVisible();
+  await expect(lineage).toBeEnabled();
+  await lineage.setInputFiles({
+    name: "mauvaise-source.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Nom;Émetteur;Récepteur\nFlux;Atlas;Boréal"),
+  });
+  await expect(page.locator("#lineage-source-status")).toContainText("Jeu précédent conservé");
+  await expect(app.getByText("CO--Socle · 1 CL", { exact: true })).toBeVisible();
+  await page.locator("#sources-trigger").click();
+  await page.getByText("Copies locales et démonstration", { exact: true }).click();
+  await page.getByRole("button", { name: "Effacer le référentiel mémorisé" }).click();
+  await expect(page.locator("#lineage-source-status")).toContainText("Copie locale du référentiel effacée");
+  await page.reload();
+  await expect(page.locator("#source-count")).toHaveText("(2)");
+  await scope.selectOption("lineage");
+  await app.getByRole("button", { name: "Ouvrir Sources" }).click();
+  await expect(page.locator("#sources")).toHaveJSProperty("open", true);
+});

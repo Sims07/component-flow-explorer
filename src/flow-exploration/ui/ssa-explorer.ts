@@ -125,10 +125,12 @@ export function mountSsaExplorer(
   renderer: GraphRenderer,
   onModeChange?: (mode: Mode) => void,
   overview?: HTMLElement,
+  renderLineageLink?: (system: SsaSystem) => HTMLElement | null,
 ): {
   setDataset(dataset: SsaDataset | null): void;
   setMode(mode: Mode): void;
   resize(): void;
+  refreshInspector(): void;
 } {
   const count = element("div");
   count.id = "ssa-summary";
@@ -316,6 +318,8 @@ export function mountSsaExplorer(
       ]),
     );
     if (link) panel.append(link);
+    const lineage = renderLineageLink?.(system);
+    if (lineage) panel.append(lineage);
     return panel;
   }
   function inspectOriginal(flow: Flow) {
@@ -721,6 +725,9 @@ export function mountSsaExplorer(
       render();
     },
     setMode: switchMode,
+    refreshInspector() {
+      if (selected?.kind === "node") inspectNode(selected.id);
+    },
     resize() {
       if (!graphFrame.hidden) {
         renderer.resize();

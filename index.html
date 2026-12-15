@@ -88,6 +88,27 @@
                   <button id="ssa-cancel" class="ds-quiet" type="button" hidden disabled>Annuler l’import SSA</button>
                 </div>
               </section>
+              <section class="source-row" aria-labelledby="lineage-source-heading">
+                <div>
+                  <h2 id="lineage-source-heading">Référentiel SSA / CO / CL</h2>
+                  <p id="lineage-source-label">Aucun fichier chargé</p>
+                </div>
+                <label class="ds-upload">
+                  <span id="lineage-source-action">Importer</span>
+                  <input
+                    id="lineage-file"
+                    type="file"
+                    accept=".csv,.xlsx"
+                    aria-labelledby="lineage-source-action lineage-source-heading"
+                  />
+                </label>
+                <div class="source-feedback">
+                  <p id="lineage-source-status" role="status" hidden></p>
+                  <button id="lineage-cancel" class="ds-quiet" type="button" hidden disabled>
+                    Annuler l’import du référentiel
+                  </button>
+                </div>
+              </section>
               <details class="source-management">
                 <summary>Copies locales et démonstration</summary>
                 <p>Effacer une copie locale ne ferme pas la vue actuelle et ne supprime pas le fichier d’origine.</p>
@@ -97,6 +118,9 @@
                   </button>
                   <button id="ssa-clear" class="ds-quiet" type="button" hidden disabled>
                     Effacer l’import SSA mémorisé
+                  </button>
+                  <button id="lineage-clear" class="ds-quiet" type="button" hidden disabled>
+                    Effacer le référentiel mémorisé
                   </button>
                   <button id="demo" class="ds-quiet" type="button">Données fictives</button>
                 </div>
@@ -125,18 +149,27 @@
         <div class="source-work-row">
           <progress id="ssa-import-progress" class="ds-progress" aria-label="Import SSA en cours" hidden></progress>
         </div>
+        <div class="source-work-row">
+          <progress
+            id="lineage-import-progress"
+            class="ds-progress"
+            aria-label="Import du référentiel en cours"
+            hidden
+          ></progress>
+        </div>
       </div>
       <div id="source-start" class="source-start" hidden>
         <button id="source-start-button" class="ds-primary" type="button">Importer un fichier</button>
-        <span>Échanges techniques ou applicatifs (SSA)</span>
+        <span>Échanges techniques, échanges SSA ou référentiel SSA / CO / CL</span>
       </div>
       <div class="overview-strip">
         <label class="ds-toolbar dataset-scope">
           <span>Périmètre</span>
-          <select id="exploration-scope" aria-controls="technical-app ssa-app">
+          <select id="exploration-scope" aria-controls="technical-app ssa-app lineage-app">
             <option value="technical">Composants techniques</option>
             <option value="ssa">SSA</option>
             <option value="patrimoine">Patrimoines</option>
+            <option value="lineage">Référentiel SSA / CO / CL</option>
           </select>
         </label>
         <div id="technical-overview" class="summary-panel">
@@ -148,6 +181,7 @@
           </div>
         </div>
         <div id="macro-overview" class="summary-panel" hidden></div>
+        <div id="lineage-overview" class="summary-panel" hidden></div>
       </div>
     </div>
     <main id="technical-app">
@@ -327,6 +361,7 @@
         </button>
       </div>
     </main>
+    <main id="lineage-app" hidden aria-label="Référentiel SSA / CO / CL"></main>
     <dialog
       id="architecture-settings-dialog"
       class="ds-panel architecture-settings-dialog"

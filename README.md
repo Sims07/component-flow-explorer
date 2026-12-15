@@ -75,3 +75,13 @@ Dans les graphes macro, la **Légende des couleurs** distingue les patrimoines e
 Dans **Architecture → Légende et filtres → Paramétrage**, ajoute une règle en indiquant un fragment de nom, la ligne et la colonne. Par exemple, « BFF » → ligne **BFF**, colonne **Cœur du SI**. Le texte est comparé aux noms affichés et techniques, sans distinction de casse ou d’accents. La première règle qui correspond l’emporte ; l’aperçu indique les composants réellement concernés par chaque règle dans le fichier chargé. Utilise **Monter** ou **Descendre** pour changer la priorité, puis **Appliquer**. Les autres composants conservent leur catégorie habituelle. Le bouton **Ajouter une règle** reste visible pendant le défilement. Clique sur une règle pour déplier ses champs et ses actions. Dans **Lignes et colonnes**, les axes existants sont visibles dans l’ordre de la grille : renomme-les, change leur position ou ajoute un axe au début ou après celui de ton choix. Les axes ajoutés deviennent immédiatement disponibles dans les règles et peuvent ensuite être déplacés. Pour en retirer un, réaffecte d’abord les règles qui l’utilisent.
 
 Le profil est mémorisé dans ce navigateur et réutilisé après un nouvel import. La disposition personnalisée aligne les lignes entre les colonnes occupées. Les types, formes, liens, données importées, et la Cartographie classique ne changent pas. Pour revenir à la disposition originale, sélectionne **Rétablir la disposition par défaut**, puis **Appliquer**.
+
+### Explorer le référentiel SSA / CO / CL
+
+Dans **Sources**, importe le **Référentiel SSA / CO / CL** (CSV ou Excel). Ce troisième fichier ne remplace ni les flux techniques, ni les échanges SSA. Dans le périmètre **Référentiel SSA / CO / CL** :
+
+- **Composition SSA** ouvre les CO d’un SSA et liste leurs composants logiciels (CL). Les entrées sans CO explicite restent sous **CO non renseigné**. Le filtre **Masquer les CL dépréciés** s’applique à l’affichage.
+- **Usages d’un CL** montre tous ses rattachements SSA / CO. Pour les reconnaître entre plusieurs CO ou SSA, utilise les identifiants HOPEX des CL.
+- **Modules de diffusion** présente les CL concernés, regroupés par libellé de mise en production, état et nature du module. Ce n’est pas un niveau de la hiérarchie du SSA.
+
+Dans l’inspecteur du périmètre **SSA**, **Voir sa composition** apparaît pour une correspondance unique. Le code SSA est prioritaire ; à défaut, le nom et le patrimoine renseigné sont utilisés s’ils désignent un seul SSA. Les conflits et homonymes ne sont pas reliés automatiquement. Le dernier référentiel est mémorisé séparément et localement dans le navigateur.
