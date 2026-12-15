@@ -1,7 +1,14 @@
 import { internalArchitectureTier, classifyComponent, componentKinds, kindLabels } from "../domain/component-kind";
 import type { ComponentKind, ComponentOverride } from "../domain/component-kind";
 import { syntheticDataset } from "../application/example";
-import { csvExport, filterComponentKinds, optionsFor, project, rankVolumes } from "../application/query";
+import {
+  csvExport,
+  filterComponentKinds,
+  filterComponentName,
+  optionsFor,
+  project,
+  rankVolumes,
+} from "../application/query";
 import { summarize } from "../application/summary";
 import { COLUMN, HEADERS, getValue } from "../domain/flow-import";
 import type { Dataset, ImportedRow } from "../domain/flow-import";
@@ -77,6 +84,8 @@ export function mountExplorer(
     return node as T;
   };
   const search = get<HTMLInputElement>("search");
+  const architectureSearch = get<HTMLInputElement>("architecture-search");
+  const hideArchived = get<HTMLInputElement>("architecture-hide-archived");
   const focus = get<HTMLSelectElement>("focus");
   const direction = get<HTMLSelectElement>("direction");
   const depth = get<HTMLSelectElement>("depth");
@@ -460,7 +469,11 @@ export function mountExplorer(
         const counter = kindCountLabels.get(kind);
         if (counter) counter.textContent = label + " (" + (counts.get(kind) ?? 0) + ")";
       }
-      projection = filterComponentKinds(projection, hiddenKinds, types);
+      projection = filterComponentName(
+        filterComponentKinds(projection, hiddenKinds, types),
+        architectureSearch.value,
+        hideArchived.checked,
+      );
       if (
         selection &&
         (selection.kind === "node"
@@ -612,6 +625,8 @@ export function mountExplorer(
     filters.clear();
     types.clear();
     search.value = "";
+    architectureSearch.value = "";
+    hideArchived.checked = false;
     selection = null;
     buildFilters();
     status(info, label + " · " + next.matched + "/25 colonnes reconnues · " + next.skipped + " lignes ignorées");
@@ -780,6 +795,8 @@ export function mountExplorer(
     });
   };
   search.oninput = render;
+  architectureSearch.oninput = render;
+  hideArchived.onchange = render;
   file.onchange = () => {
     const selected = file.files?.[0];
     if (selected && !file.disabled) void importFile(selected);
@@ -808,6 +825,8 @@ export function mountExplorer(
   get("reset").onclick = () => {
     filters.clear();
     search.value = "";
+    architectureSearch.value = "";
+    hideArchived.checked = false;
     buildFilters();
     render();
   };

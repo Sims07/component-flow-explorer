@@ -3,6 +3,7 @@ import { syntheticDataset } from "../../src/flow-exploration/application/example
 import {
   csvExport,
   filterComponentKinds,
+  filterComponentName,
   optionsFor,
   project,
   rankVolumes,
@@ -82,4 +83,38 @@ it("filters architecture kinds with overrides, retaining isolated visible compon
   expect(isolated.graph.components.map((component) => component.id)).toEqual([portal]);
   expect(isolated.graph.flows).toEqual([]);
   expect(projection.rows).toHaveLength(5);
+});
+
+it("filters by readable or technical component name without matching exchange labels", () => {
+  const projection = project(data, query);
+  expect(filterComponentName(projection, " ").graph).toBe(projection.graph);
+  expect(filterComponentName(projection, "REfereNTiel").graph.components.map(({ name }) => name)).toEqual([
+    "Référentiel - Composant",
+  ]);
+  const one = filterComponentName(projection, "DEMO_port");
+  expect(one.graph.components).toHaveLength(1);
+  expect(one.graph.flows).toHaveLength(0);
+  expect(one.rows).toHaveLength(0);
+  expect(filterComponentName(projection, "Consultation").graph.components).toHaveLength(0);
+  expect(filterComponentName(projection, "composant").graph.flows.map(({ name }) => name)).toEqual([
+    "Notification",
+    "Référentiel",
+    "Archivage",
+  ]);
+});
+
+it("can hide names marked Archivé without removing active Archives or changing the input", () => {
+  const projection = project(data, query);
+  const candidates = [
+    { ...projection.graph.components[0]!, name: "Régie — ARCHIVÉ" },
+    { ...projection.graph.components[1]!, name: "Archives — BDD" },
+    { ...projection.graph.components[2]!, technicalName: "BATCH-archive\u0301" },
+  ];
+  const sample = { ...projection, graph: { ...projection.graph, components: candidates } };
+  expect(filterComponentName(sample, "ARCHIVE").graph.components).toEqual(candidates);
+  const visible = filterComponentName(sample, "ARCHIVE", true);
+  expect(visible.graph.components).toEqual([candidates[1]]);
+  expect(visible.graph.flows).toEqual([]);
+  expect(visible.rows).toEqual([]);
+  expect(sample.graph.components).toHaveLength(3);
 });

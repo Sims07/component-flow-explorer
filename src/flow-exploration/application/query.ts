@@ -4,7 +4,7 @@ import { neighborhood } from "../domain/graph";
 import { COLUMN, getValue, numericValue } from "../domain/flow-import";
 import type { Direction } from "../domain/graph";
 import type { Dataset, ImportedRow } from "../domain/flow-import";
-import type { DependencyGraph } from "../domain/model";
+import type { DependencyGraph, Component } from "../domain/model";
 
 export interface Query {
   readonly search: string;
@@ -40,6 +40,30 @@ export function project(dataset: Dataset, query: Query): Projection {
   return { graph, rows: rows.filter((row) => visible.has(row.id)) };
 }
 
+const normalizedName = (value: string): string =>
+  value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
+
+function filterComponents(projection: Projection, matches: (component: Component) => boolean): Projection {
+  const components = projection.graph.components.filter(matches);
+  const ids = new Set(components.map((component) => component.id));
+  const flows = projection.graph.flows.filter((flow) => ids.has(flow.source) && ids.has(flow.target));
+  const visible = new Set(flows.map((flow) => flow.id));
+  return { graph: { components, flows }, rows: projection.rows.filter((row) => visible.has(row.id)) };
+}
+
+/** Match component names only; leave an isolated match visible and never invent a link. */
+export function filterComponentName(projection: Projection, name: string, hideArchived = false): Projection {
+  const needle = normalizedName(name);
+  if (!needle && !hideArchived) return projection;
+  return filterComponents(projection, ({ name: readableName, technicalName }) => {
+    const names = [readableName, technicalName];
+    // Keep the accent for this marker so an active component named « Archives » is not hidden.
+    if (hideArchived && names.some((value) => value.normalize("NFC").toLocaleLowerCase("fr").includes("archivé")))
+      return false;
+    return !needle || names.some((value) => normalizedName(value).includes(needle));
+  });
+}
+
 /** Hide a kind and its incident links, never bridge a hidden component. */
 export function filterComponentKinds(
   projection: Projection,
@@ -47,13 +71,10 @@ export function filterComponentKinds(
   overrides: ReadonlyMap<string, ComponentOverride>,
 ): Projection {
   if (!hidden.size) return projection;
-  const components = projection.graph.components.filter(
+  return filterComponents(
+    projection,
     (component) => !hidden.has(classifyComponent(component, overrides.get(component.id))),
   );
-  const ids = new Set(components.map((component) => component.id));
-  const flows = projection.graph.flows.filter((flow) => ids.has(flow.source) && ids.has(flow.target));
-  const visible = new Set(flows.map((flow) => flow.id));
-  return { graph: { components, flows }, rows: projection.rows.filter((row) => visible.has(row.id)) };
 }
 
 export function optionsFor(dataset: Dataset, column: number): readonly string[] {
