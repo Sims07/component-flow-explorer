@@ -1,5 +1,5 @@
-import type { StudioNode } from "../domain/studio";
-import type { DiagramShape } from "../ports/studio-workspace";
+import type { StudioEdge, StudioNode } from "../domain/studio";
+import type { DiagramShape, StudioPoint } from "../ports/studio-workspace";
 
 /** Geometry is shared by the canvas and its editable export. */
 export function studioShapes(node: StudioNode): DiagramShape[] {
@@ -39,17 +39,47 @@ export function studioShapes(node: StudioNode): DiagramShape[] {
   return [{ ...base, width: 380, height: Math.max(130, top + 3) }, ...nested];
 }
 
-export function studioRoute(source: DiagramShape, target: DiagramShape, lane: number) {
+interface Route {
+  readonly path: string;
+  readonly labelX: number;
+  readonly labelY: number;
+  readonly points?: readonly StudioPoint[];
+}
+
+export function studioRoute(source: DiagramShape, target: DiagramShape, lane: number, offsetX = 0): Route {
   const xOverlap = source.x <= target.x + target.width && target.x <= source.x + source.width;
   const down = source.y + source.height <= target.y;
   const up = target.y + target.height <= source.y;
   const offset = (length: number) => Math.max(-length / 2 + 6, Math.min(length / 2 - 6, lane));
+  const manual = (coordinates: readonly (readonly [number, number])[], labelX: number, labelY: number) => ({
+    path: coordinates.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(""),
+    labelX,
+    labelY,
+    points: coordinates.map(([x, y]): StudioPoint => ({ x, y })),
+  });
   if (xOverlap && (down || up)) {
     const x1 = source.x + source.width / 2 + offset(source.width);
     const x2 = target.x + target.width / 2 + offset(target.width);
     const from = down ? source.y + source.height : source.y;
     const to = down ? target.y : target.y + target.height;
     const midY = (from + to) / 2;
+    if (offsetX) {
+      const x = Math.max(12, (x1 + x2) / 2 + offsetX);
+      const a = from + (to - from) / 3;
+      const b = from + ((to - from) * 2) / 3;
+      return manual(
+        [
+          [x1, from],
+          [x1, a],
+          [x, a],
+          [x, b],
+          [x2, b],
+          [x2, to],
+        ],
+        x,
+        midY,
+      );
+    }
     return { path: `M${x1} ${from}V${midY}H${x2}V${to}`, labelX: (x1 + x2) / 2, labelY: midY - 13 };
   }
   if (xOverlap) {
@@ -58,6 +88,22 @@ export function studioRoute(source: DiagramShape, target: DiagramShape, lane: nu
     const y1 = source.y + source.height / 2 + offset(source.height);
     const y2 = target.y + target.height / 2 + offset(target.height);
     const outer = Math.max(from, to) + 32 + Math.abs(lane);
+    if (offsetX) {
+      const left = offsetX < 0;
+      const x1 = left ? source.x : from;
+      const x2 = left ? target.x : to;
+      const x = left ? Math.max(6, Math.min(x1, x2) - 24 + offsetX) : outer + offsetX;
+      return manual(
+        [
+          [x1, y1],
+          [x, y1],
+          [x, y2],
+          [x2, y2],
+        ],
+        x,
+        (y1 + y2) / 2,
+      );
+    }
     return { path: `M${from} ${y1}H${outer}V${y2}H${to}`, labelX: outer, labelY: (y1 + y2) / 2 };
   }
   const forward = source.x + source.width / 2 <= target.x + target.width / 2;
@@ -66,6 +112,56 @@ export function studioRoute(source: DiagramShape, target: DiagramShape, lane: nu
   const y1 = source.y + source.height / 2 + offset(source.height);
   const y2 = target.y + target.height / 2 + offset(target.height);
   const midX = (from + to) / 2;
+  if (offsetX) {
+    const edgeRoom = Math.min(12, Math.abs(to - from) / 4);
+    const x = Math.min(Math.max(from, to) - edgeRoom, Math.max(Math.min(from, to) + edgeRoom, midX + offsetX));
+    if (y1 === y2) {
+      const y = Math.max(12, y1 - 24);
+      const approach = to + (forward ? -edgeRoom : edgeRoom);
+      return manual(
+        [
+          [from, y1],
+          [x, y1],
+          [x, y],
+          [approach, y],
+          [approach, y2],
+          [to, y2],
+        ],
+        x,
+        y - 10,
+      );
+    }
+    return manual(
+      [
+        [from, y1],
+        [x, y1],
+        [x, y2],
+        [to, y2],
+      ],
+      x,
+      (y1 + y2) / 2,
+    );
+  }
   if (y1 === y2) return { path: `M${from} ${y1}H${to}`, labelX: midX, labelY: y1 - 14 };
   return { path: `M${from} ${y1}H${midX}V${y2}H${to}`, labelX: midX, labelY: (y1 + y2) / 2 };
+}
+
+export function studioRoutes(shapes: readonly DiagramShape[], edges: readonly StudioEdge[]) {
+  const points = new Map(shapes.map((item) => [item.id, item]));
+  const families = new Map<string, StudioEdge[]>();
+  for (const edge of edges) {
+    const family = JSON.stringify([edge.source, edge.target].sort());
+    const set = families.get(family) ?? [];
+    set.push(edge);
+    families.set(family, set);
+  }
+  return [...families.values()].flatMap((group) =>
+    group.flatMap((edge, index) => {
+      const source = points.get(edge.source);
+      const target = points.get(edge.target);
+      if (!source || !target) return [];
+      const lane = (index - (group.length - 1) / 2) * Math.min(37, 68 / Math.max(1, group.length - 1));
+      return [{ edge, route: studioRoute(source, target, lane, edge.offsetX), source, target, lane }];
+    }),
+  );
 }

@@ -4,6 +4,7 @@ import {
   addStudioItem,
   createStudioBoard,
   moveStudioNode,
+  moveStudioEdge,
   putStudioEdge,
   readStudioBoard,
   removeStudioEdge,
@@ -94,4 +95,51 @@ describe("architecture studio board", () => {
       ),
     ).toBeNull();
   });
+});
+
+it("keeps a horizontal route editable without mutating its endpoints, imports, or prior board", () => {
+  const board = addSsa(addSsa(createStudioBoard(), a), b);
+  const original = suggestStudioEdges(board, [f])[0]!;
+  const shown = putStudioEdge(board, original);
+  expect(moveStudioEdge(shown, "absent", 1)).toBe(shown);
+  expect(moveStudioEdge(shown, original.id, 0)).toBe(shown);
+  for (const invalid of [-401, 401, 1.5, Infinity, NaN]) {
+    expect(moveStudioEdge(shown, original.id, invalid)).toBe(shown);
+    expect(putStudioEdge(shown, { ...original, offsetX: invalid })).toBe(shown);
+  }
+  for (const invalid of [-401, 401, 0.5, null, "14"]) {
+    expect(readStudioBoard(JSON.stringify({ ...shown, edges: [{ ...original, offsetX: invalid }] }))).toBeNull();
+  }
+  const left = moveStudioEdge(shown, original.id, -400);
+  const right = moveStudioEdge(left, original.id, 400);
+  expect(left.edges).toEqual([{ ...original, offsetX: -400 }]);
+  expect(right.edges).toEqual([{ ...original, offsetX: 400 }]);
+  expect(readStudioBoard(serializeStudioBoard(right))).toEqual(right);
+  expect(right.nodes).toBe(shown.nodes);
+  expect(shown.edges).toEqual([original]);
+  expect(suggestStudioEdges(right, [f])).toEqual([original]);
+  expect(moveStudioEdge(right, original.id, 400)).toBe(right);
+  expect(moveStudioEdge(right, original.id, 0).edges).toEqual([{ ...original, offsetX: 0 }]);
+  expect(removeStudioNode(right, a.id).edges).toEqual([]);
+});
+
+it("rejects malformed edge records and preserves manual edges when a new kind is submitted under their ID", () => {
+  const board = addSsa(addSsa(createStudioBoard(), a), b);
+  const shown = putStudioEdge(board, { id: f.id, label: "", source: a.id, target: b.id, kind: "manual" });
+  const shifted = moveStudioEdge(shown, f.id, 24);
+  const edge = shifted.edges[0]!;
+  expect(edge).toMatchObject({ label: "", kind: "manual", offsetX: 24 });
+  expect(putStudioEdge(shifted, { ...edge, kind: "imported" })).toBe(shifted);
+  for (const invalid of [
+    null,
+    { ...edge, id: "" },
+    { ...edge, source: "" },
+    { ...edge, target: "" },
+    { ...edge, label: 1 },
+    { ...edge, kind: "other" },
+    { ...edge, source: edge.target },
+  ]) {
+    expect(readStudioBoard(JSON.stringify({ ...shifted, edges: [invalid] }))).toBeNull();
+  }
+  expect(readStudioBoard(serializeStudioBoard({ ...shifted, edges: [edge, edge] }))).toBeNull();
 });
