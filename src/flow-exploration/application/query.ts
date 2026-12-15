@@ -4,7 +4,7 @@ import { neighborhood } from "../domain/graph";
 import { COLUMN, getValue, numericValue } from "../domain/flow-import";
 import type { Direction } from "../domain/graph";
 import type { Dataset, ImportedRow } from "../domain/flow-import";
-import type { DependencyGraph, Endpoint } from "../domain/model";
+import type { DependencyGraph, Component } from "../domain/model";
 
 export interface Query {
   readonly search: string;
@@ -43,7 +43,7 @@ export function project(dataset: Dataset, query: Query): Projection {
 const normalizedName = (value: string): string =>
   value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
 
-function filterComponents(projection: Projection, matches: (component: Endpoint) => boolean): Projection {
+function filterComponents(projection: Projection, matches: (component: Component) => boolean): Projection {
   const components = projection.graph.components.filter(matches);
   const ids = new Set(components.map((component) => component.id));
   const flows = projection.graph.flows.filter((flow) => ids.has(flow.source) && ids.has(flow.target));
