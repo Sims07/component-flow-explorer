@@ -221,7 +221,7 @@ export function mountExplorer(
   function highlightFocus(next: Selection | null) {
     renderer.highlight(
       focusMode.checked ? next : null,
-      view === "global" || (view === "architecture" && (!business.active() || !!business.detailGraph())),
+      view === "global" || (view === "architecture" && !business.active()),
       focusMode.checked,
     );
   }
@@ -293,8 +293,9 @@ export function mountExplorer(
     const graph = (view === "architecture" ? business.detailGraph() : undefined) ?? projection.graph;
     const ins = graph.flows.filter((flow) => flow.target === node.id);
     const outs = graph.flows.filter((flow) => flow.source === node.id);
-    add("Flux entrants visibles", String(ins.length));
-    add("Flux sortants visibles", String(outs.length));
+    const detailed = view === "architecture" && business.active();
+    add(detailed ? "Flux entrants non agrégés" : "Flux entrants visibles", String(ins.length));
+    add(detailed ? "Flux sortants non agrégés" : "Flux sortants visibles", String(outs.length));
     add("Type de composant", types.get(node.id) ?? kindLabels[classifyComponent(node)]);
     if (classifyComponent(node, types.get(node.id)) === "eip") {
       const topics = new Set(
@@ -620,6 +621,12 @@ export function mountExplorer(
     groupControls.hidden = view !== "groups";
     const overview = view === "groups" && !topology?.groups.some((group) => group.id === groupId);
     const grouped = architecture && business.active();
+    get("minimap").hidden = grouped && !business.detailGraph();
+    if (grouped)
+      graphHint.textContent = business.detailGraph()
+        ? "La carte se limite aux composants affichés. Les groupes voisins restent repliés."
+        : "Sélectionne un groupe pour l’explorer ou une flèche pour voir les flux qui la composent.";
+
     color.disabled = overview || (grouped && !business.detailGraph());
     if (view === "groups" && topology) {
       const select = element("select");

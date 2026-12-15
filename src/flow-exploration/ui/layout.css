@@ -871,3 +871,29 @@ main {
   max-block-size: 18rem;
   overflow-y: auto;
 }
+
+.business-crumb:empty {
+  display: none;
+}
+@media (min-width: 1000px) {
+  #business-architecture .business-context {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 27%);
+  }
+  .business-crumb,
+  .business-matches {
+    grid-column: 1 / -1;
+  }
+  .business-context h3,
+  .business-context p {
+    grid-column: 1;
+  }
+  .business-context .ds-field {
+    grid-column: 2;
+    grid-row: span 2;
+    align-self: end;
+    grid-row-end: 4;
+  }
+  .business-context:has(.business-crumb:empty) .ds-field {
+    grid-row-end: 3;
+  }
+}

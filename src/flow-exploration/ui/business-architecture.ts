@@ -424,6 +424,25 @@ export function mountBusinessArchitecture(
         );
       }
       if (focus !== node.id) target.append(action("Isoler ce composant", () => toComponent(node)));
+      const incident = links.filter(({ source, target }) => source === node.id || target === node.id);
+      if (incident.length) {
+        const folded = element("details");
+        folded.append(element("summary", "Flux vers ou depuis les groupes repliés"));
+        const items = element("div");
+        items.className = "ds-action-stack";
+        items.append(
+          ...incident.map((link) => {
+            const outgoing = link.source === node.id;
+            const other = outgoing ? link.target : link.source;
+            const label = snapshot?.outside.find(({ id }) => id === other)?.label ?? "Groupe replié";
+            return action((outgoing ? "→ " : "← ") + label + " · " + link.flows.length + " flux", () =>
+              select({ kind: "flow", id: link.id }),
+            );
+          }),
+        );
+        folded.append(items);
+        target.append(folded);
+      }
     },
   };
 }
