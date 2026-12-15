@@ -524,3 +524,158 @@ main {
   inline-size: min(45rem, calc(100% - 2rem));
   max-block-size: calc(100% - 2rem);
 }
+
+.architecture-settings-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  inline-size: min(52rem, calc(100% - 1.5rem));
+  padding: 0;
+  overflow: hidden;
+}
+
+.architecture-settings-dialog::backdrop {
+  background: color-mix(in srgb, var(--ds-ink) 35%, transparent);
+}
+
+.architecture-settings-header,
+.architecture-settings-body,
+.architecture-settings-footer {
+  padding: var(--ds-space);
+}
+
+.architecture-settings-header {
+  background: var(--ds-pale);
+  border-block-end: 1px solid var(--ds-border);
+}
+
+.architecture-settings-header h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.25rem;
+}
+
+.architecture-settings-header p,
+.architecture-settings-footer p,
+.architecture-settings-hint {
+  margin: 0;
+  color: var(--ds-muted);
+}
+
+.architecture-settings-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.architecture-settings-footer {
+  border-block-start: 1px solid var(--ds-border);
+}
+
+.architecture-settings-footer > .ds-toolbar {
+  justify-content: space-between;
+}
+
+.architecture-settings-footer > .ds-toolbar > .ds-toolbar {
+  margin-inline-start: auto;
+}
+
+.architecture-settings-footer p:not(:empty) {
+  margin-block-end: var(--ds-gap);
+}
+
+.architecture-grid-editor {
+  margin-block-end: var(--ds-space);
+  border-block-end: 1px solid var(--ds-border);
+  padding-block-end: var(--ds-space);
+}
+
+.architecture-grid-editor summary {
+  font-weight: 700;
+  color: var(--ds-primary);
+  cursor: pointer;
+}
+
+.architecture-rule-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ds-gap);
+}
+
+.architecture-rule-heading h3,
+.architecture-axis-panel h4 {
+  margin: 0;
+}
+
+.architecture-rule-list,
+.architecture-axis-panels {
+  display: grid;
+  gap: var(--ds-space);
+  margin-block-start: var(--ds-gap);
+}
+
+.architecture-axis-panels {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+.architecture-axis-panel,
+.architecture-rule-card {
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.architecture-rule-card {
+  border-inline-start: 3px solid var(--ds-primary);
+}
+
+.architecture-rule-card legend {
+  color: var(--ds-primary);
+  background: var(--ds-pale);
+  border-radius: var(--ds-radius);
+  font-weight: 700;
+  padding-inline: var(--ds-gap);
+}
+
+.architecture-rule-fields,
+.architecture-axis-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--ds-gap);
+}
+
+.architecture-rule-fields :is(input, select),
+.architecture-axis-form :is(input, select),
+.architecture-axis-list select {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.architecture-match-preview {
+  background: var(--ds-pale);
+  color: var(--ds-muted);
+  padding: 0.45rem var(--ds-gap);
+  overflow-wrap: anywhere;
+}
+
+.architecture-rule-actions {
+  justify-content: flex-end;
+}
+
+.architecture-axis-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.architecture-axis-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ds-gap);
+  padding-block: var(--ds-gap);
+  border-block-start: 1px solid var(--ds-border);
+}
+
+.architecture-axis-list strong {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}

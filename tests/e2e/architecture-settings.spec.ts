@@ -63,3 +63,55 @@ test("previews, prioritizes, applies and remembers architecture rules without af
   await expect(external).toHaveCount(0);
   await expect(page.locator("#graph .architecture-lane")).toHaveText(["BFF", "Données"]);
 });
+
+test("inserts rows and columns where selected, keeps old rules and saves the extended grid", async ({ page }) => {
+  // Seed the last release's persisted format before loading this release.
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "component-flow-explorer:/:architecture-rules:v1",
+      JSON.stringify([{ text: "BFF", row: 2, column: "internal" }]),
+    );
+  });
+  await page.goto("/");
+  const file = page.locator("#file");
+  await expect(file).toBeEnabled();
+  await file.setInputFiles({
+    name: "axes-fictifs.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Nom;Appelant;Appelé\nConsulter;Régie - BFF;Régie - BDD"),
+  });
+  await expect(page.locator("#summary")).toContainText("2 composants");
+  const architecture = page.getByRole("button", { name: "Architecture", exact: true });
+  const settings = page.getByRole("button", { name: "Paramétrage", exact: true });
+  await architecture.click();
+  await settings.click();
+  const dialog = page.getByRole("dialog", { name: "Paramétrage de l’architecture" });
+  const rule = dialog.getByRole("group", { name: "Règle 1" });
+  await expect(rule.getByLabel("Le nom contient")).toHaveValue("BFF");
+  await dialog.getByText("Lignes et colonnes", { exact: true }).click();
+  await dialog.getByLabel("Nom de la ligne").fill("Partenaires");
+  await dialog.getByLabel("Insérer la ligne").selectOption({ label: "Après BFF" });
+  await dialog.getByRole("button", { name: "Ajouter une ligne" }).click();
+  await dialog.getByLabel("Nom de la colonne").fill("Intégrations");
+  await dialog.getByLabel("Insérer la colonne").selectOption({ label: "Au début" });
+  await dialog.getByRole("button", { name: "Ajouter une colonne" }).click();
+  await rule.getByLabel("Ligne").selectOption({ label: "Partenaires" });
+  await rule.getByLabel("Colonne").selectOption({ label: "Intégrations" });
+  await dialog.getByRole("button", { name: "Retirer Partenaires" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("utilisé dans une règle");
+  const apply = dialog.getByRole("button", { name: "Appliquer", exact: true });
+  await expect(apply).toHaveClass("ds-primary");
+  await apply.click();
+  await expect(page.locator("#graph .architecture-zone").first()).toHaveText("Intégrations");
+  await expect(page.locator("#graph .architecture-lane")).toHaveText(["Partenaires", "Données"]);
+  await page.reload();
+  await expect(page.locator("#summary")).toContainText("2 composants");
+  await architecture.click();
+  await settings.click();
+  await expect(rule.getByLabel("Ligne")).toHaveValue("8");
+  await expect(rule.getByLabel("Colonne")).toHaveValue("custom-1");
+  await dialog.getByText("Lignes et colonnes", { exact: false }).click();
+  await dialog.getByLabel("Position de Partenaires").selectOption({ label: "Après Données" });
+  await apply.click();
+  await expect(page.locator("#graph .architecture-lane")).toHaveText(["Données", "Partenaires"]);
+});

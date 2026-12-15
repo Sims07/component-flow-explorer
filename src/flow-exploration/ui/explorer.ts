@@ -1,4 +1,9 @@
-import { assignArchitectureRules, defaultArchitecturePlacement } from "../domain/architecture-rules";
+import {
+  assignArchitectureRules,
+  customArchitectureGrid,
+  defaultArchitectureGrid,
+  defaultArchitecturePlacement,
+} from "../domain/architecture-rules";
 import type { ArchitectureProfileStore } from "../ports/architecture-profile";
 import { mountArchitectureSettings } from "./architecture-settings";
 import { internalArchitectureTier, classifyComponent, componentKinds, kindLabels } from "../domain/component-kind";
@@ -124,7 +129,7 @@ export function mountExplorer(
   let layoutPending = false;
   let dataset = syntheticDataset();
   let mapLabels = componentMapLabels(dataset.graph.components);
-  const rules = mountArchitectureSettings(
+  const architectureProfileState = mountArchitectureSettings(
     get<HTMLButtonElement>("architecture-settings"),
     get<HTMLDialogElement>("architecture-settings-dialog"),
     () => dataset.graph.components,
@@ -423,9 +428,12 @@ export function mountExplorer(
         view === "architecture" ? "architecture" : layout.value,
         labels.checked,
         view === "architecture" || view === "global" ? mapLabels : undefined,
-        view === "architecture" ? rules() : undefined,
+        view === "architecture" ? architectureProfileState().rules : undefined,
       );
-      renderer.update(view === "architecture" ? { ...scene, architectureZones: true } : scene);
+      const { rows, columns } = architectureProfileState();
+      renderer.update(
+        view === "architecture" ? { ...scene, architectureZones: true, architectureGrid: { rows, columns } } : scene,
+      );
     }
   }
 
@@ -502,17 +510,21 @@ export function mountExplorer(
     const summary = summarize(projection.graph);
     const distribution = get("exchange-distribution");
     if (architecture) {
-      const profile = rules();
-      const placements = assignArchitectureRules(projection.graph.components, profile);
+      const profile = architectureProfileState();
+      const placements = assignArchitectureRules(projection.graph.components, profile.rules);
+      const customized = customArchitectureGrid(profile);
       const layers = new Set(
         projection.graph.components
           .map((node) => {
             const kind = classifyComponent(node, types.get(node.id));
-            if (!placements.size) return internalArchitectureTier(kind);
-            return profile[placements.get(node) ?? -1]?.row ?? defaultArchitecturePlacement(kind).row;
+            if (!placements.size && !customized) return internalArchitectureTier(kind);
+            return profile.rules[placements.get(node) ?? -1]?.row ?? defaultArchitecturePlacement(kind).row;
           })
           .filter((tier) => tier !== undefined),
       );
+      if (customized && summary.components) {
+        for (const { id } of profile.rows) if (id >= defaultArchitectureGrid.rows.length) layers.add(id);
+      }
       renderStats(get("summary"), [
         [summary.components, summary.components === 1 ? "composant" : "composants"],
         [summary.flows, "flux"],

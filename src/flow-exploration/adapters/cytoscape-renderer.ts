@@ -1,3 +1,4 @@
+import { customArchitectureGrid } from "../domain/architecture-rules";
 import cytoscape from "cytoscape";
 import type { Core, ElementDefinition } from "cytoscape";
 import type {
@@ -319,12 +320,14 @@ export function createCytoscapeRenderer(
   if (!macro) container.prepend(zoneOverlay);
   let lanes: ReturnType<typeof architectureLayout>["lanes"] = [];
   let zones: ArchitectureZone[] = [];
+  let extendedGrid = false;
   function drawLanes() {
     if (laneOverlay.hidden) return;
     const { x, y } = core.pan();
     const zoom = core.zoom();
-    const laneRight =
-      zones.find(({ key }) => key === "batch")?.left ?? zones.find(({ key }) => key === "internal")?.right;
+    const laneRight = extendedGrid
+      ? zones.at(-1)?.right
+      : (zones.find(({ key }) => key === "batch")?.left ?? zones.find(({ key }) => key === "internal")?.right);
     for (const [index, row] of Array.from(laneOverlay.children).entries()) {
       if (!(row instanceof HTMLElement)) continue;
       const lane = lanes[index];
@@ -426,16 +429,18 @@ export function createCytoscapeRenderer(
       const added = synchronize(core, scene, fitLabel);
       if (edgeRouting === "orthogonal") applyEdgeRouting(core, edgeRouting);
       zoned = !macro && scene.layout === "architecture" && scene.architectureZones === true;
+      extendedGrid = zoned && !!scene.architectureGrid && customArchitectureGrid(scene.architectureGrid);
       laneOverlay.hidden = macro || scene.layout !== "architecture" || !scene.nodes.length;
       zoneOverlay.hidden = !zoned || !scene.nodes.length;
       if (scene.layout === "architecture") {
         const key = JSON.stringify([
           zoned,
+          zoned ? scene.architectureGrid : undefined,
           scene.nodes.map(({ id, kind, architecturePlacement }) => [id, kind, architecturePlacement]),
           zoned ? scene.edges.map(({ source, target }) => [source, target]) : [],
         ]);
         if (core.nodes().length && (lastLayout !== scene.layout || lastArchitecture !== key)) {
-          const layout = zoned ? zonedArchitectureLayout(scene.nodes, scene.edges) : undefined;
+          const layout = zoned ? zonedArchitectureLayout(scene.nodes, scene.edges, scene.architectureGrid) : undefined;
           const placed = layout ?? architectureLayout(scene.nodes);
           lanes = placed.lanes;
           zones = layout?.zones ?? [];

@@ -1,6 +1,6 @@
 import type { ComponentKind } from "../domain/component-kind";
 
-import type { ArchitecturePlacement } from "../domain/architecture-rules";
+import type { ArchitectureGrid, ArchitecturePlacement } from "../domain/architecture-rules";
 
 export interface RenderNode {
   readonly id: string;
@@ -28,6 +28,7 @@ export interface GraphScene {
   readonly layout: "cose" | "breadthfirst" | "circle" | "grid" | "architecture";
   readonly labels: boolean;
   readonly architectureZones?: boolean;
+  readonly architectureGrid?: ArchitectureGrid;
 }
 
 export type Selection = { readonly kind: "node" | "flow"; readonly id: string };

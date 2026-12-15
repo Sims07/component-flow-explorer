@@ -1,3 +1,4 @@
+import { defaultArchitectureGrid } from "../../src/flow-exploration/domain/architecture-rules";
 import { expect, it } from "vitest";
 import { zonedArchitectureLayout } from "../../src/flow-exploration/adapters/architecture-layout";
 import type { ComponentKind } from "../../src/flow-exploration/domain/component-kind";
@@ -117,4 +118,21 @@ it("places matching components in the chosen cells while other nodes keep their 
   expect(positions.get("n:api")!.x).toBeGreaterThan(positions.get("n:batch")!.x);
   expect(positions.get("n:api")!.x).toBeLessThan(zones[2]!.right);
   expect(zonedArchitectureLayout([...nodes].reverse(), edges).positions).toEqual(positions);
+});
+
+it("inserts stable custom row and column coordinates and displays an unused custom column", () => {
+  const rows = [...defaultArchitectureGrid.rows];
+  rows.splice(1, 0, { id: 8, label: "Partenaires" });
+  const columns = [...defaultArchitectureGrid.columns];
+  columns.splice(1, 0, { id: "custom-1", label: "Périmètre partenaire" }, { id: "custom-2", label: "Zone en attente" });
+  const actors = node("actor", "actor");
+  const bff = node("bff", "bff");
+  const special = { ...node("custom", "generic"), architecturePlacement: { row: 8, column: "custom-1" } } as const;
+  const { lanes, zones, positions } = zonedArchitectureLayout([actors, bff, special], [], { rows, columns });
+  expect(lanes.map(({ label }) => label)).toEqual(["Acteurs", "Partenaires", "BFF"]);
+  expect(zones.map(({ key }) => key)).toEqual(["internal", "custom-1", "custom-2"]);
+  expect(positions.get("n:custom")?.x).toBeGreaterThan(zones[1]!.left);
+  expect(positions.get("n:custom")?.x).toBeLessThan(zones[1]!.right);
+  expect(positions.get("n:custom")?.y).toBeGreaterThan(lanes[1]!.top);
+  expect(positions.get("n:custom")?.y).toBeLessThan(lanes[1]!.bottom);
 });

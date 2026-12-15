@@ -8,14 +8,105 @@ export const architectureColumns = {
   boundary: "Frontière",
   external: "Hors SI",
 } as const;
-export type ArchitectureColumn = keyof typeof architectureColumns;
+export type ArchitectureColumn = keyof typeof architectureColumns | `custom-${number}`;
+export type ArchitectureAxis<Id> = { readonly id: Id; readonly label: string };
+export type ArchitectureGrid = {
+  readonly rows: readonly ArchitectureAxis<number>[];
+  readonly columns: readonly ArchitectureAxis<ArchitectureColumn>[];
+};
+export type ArchitectureProfile = ArchitectureGrid & { readonly rules: readonly ArchitectureRule[] };
+
+export const architectureAxisLimit = 12;
+export const architectureAxisLabelLimit = 40;
+export const defaultArchitectureGrid: ArchitectureGrid = {
+  rows: architectureRows.map((label, id) => ({ id, label })),
+  columns: [
+    { id: "internal", label: architectureColumns.internal },
+    { id: "batch", label: architectureColumns.batch },
+    { id: "boundary", label: architectureColumns.boundary },
+    { id: "external", label: architectureColumns.external },
+  ],
+};
+
+export function customArchitectureGrid(grid: ArchitectureGrid): boolean {
+  return (
+    grid.rows.length > defaultArchitectureGrid.rows.length ||
+    grid.columns.length > defaultArchitectureGrid.columns.length
+  );
+}
+
+export function isArchitectureColumn(value: unknown): value is ArchitectureColumn {
+  return (
+    value === "internal" ||
+    value === "batch" ||
+    value === "boundary" ||
+    value === "external" ||
+    (typeof value === "string" && /^custom-[1-9]\d{0,3}$/.test(value))
+  );
+}
+
+function isRowId(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 9999;
+}
+
+function readAxes<Id>(
+  raw: unknown,
+  defaults: readonly ArchitectureAxis<Id>[],
+  isId: (id: unknown) => id is Id,
+): readonly ArchitectureAxis<Id>[] {
+  if (!Array.isArray(raw) || raw.length < defaults.length || raw.length > defaults.length + architectureAxisLimit)
+    throw new Error("Axes de grille invalides.");
+  const ids = new Set<Id>();
+  const names = new Set<string>();
+  let nextDefault = 0;
+  const axes = raw.map((entry: unknown) => {
+    if (!entry || typeof entry !== "object" || !("id" in entry) || !("label" in entry))
+      throw new Error("Axe de grille invalide.");
+    const { id, label } = entry;
+    if (
+      !isId(id) ||
+      typeof label !== "string" ||
+      !normalize(label) ||
+      label.length > architectureAxisLabelLimit ||
+      ids.has(id) ||
+      names.has(normalize(label))
+    )
+      throw new Error("Axe de grille invalide.");
+    const builtin = defaults.find((axis) => axis.id === id);
+    if (builtin) {
+      if (builtin !== defaults[nextDefault++] || label !== builtin.label) throw new Error("Axe standard modifié.");
+    }
+    ids.add(id);
+    names.add(normalize(label));
+    return { id, label: label.trim() };
+  });
+  if (nextDefault !== defaults.length) throw new Error("Axe standard manquant.");
+  return axes;
+}
+
+export function decodeArchitectureProfile(input: unknown): ArchitectureProfile {
+  if (!input || typeof input !== "object" || !("rows" in input) || !("columns" in input) || !("rules" in input))
+    throw new Error("Profil d’architecture invalide.");
+  const rows = readAxes(input.rows, defaultArchitectureGrid.rows, isRowId);
+  const columns = readAxes(input.columns, defaultArchitectureGrid.columns, isArchitectureColumn);
+  return { rows, columns, rules: decodeArchitectureRules(input.rules, { rows, columns }) };
+}
+
+export function architectureAxisNameConflict(axes: readonly ArchitectureAxis<unknown>[], label: string): boolean {
+  const name = normalize(label);
+  return !name || axes.some((axis) => normalize(axis.label) === name);
+}
+
 export type ArchitecturePlacement = { readonly row: number; readonly column: ArchitectureColumn };
 export type ArchitectureRule = ArchitecturePlacement & { readonly text: string };
 
 export const architectureRuleLimit = 50;
 export const architectureRuleTextLimit = 120;
 
-export function decodeArchitectureRules(input: unknown): readonly ArchitectureRule[] {
+export function decodeArchitectureRules(
+  input: unknown,
+  grid: ArchitectureGrid = defaultArchitectureGrid,
+): readonly ArchitectureRule[] {
   if (!Array.isArray(input) || input.length > architectureRuleLimit) throw new Error("Liste de règles invalide.");
   return input.map((rule: unknown) => {
     if (!rule || typeof rule !== "object" || !("text" in rule) || !("row" in rule) || !("column" in rule))
@@ -25,11 +116,10 @@ export function decodeArchitectureRules(input: unknown): readonly ArchitectureRu
       typeof text !== "string" ||
       !normalize(text) ||
       text.length > architectureRuleTextLimit ||
-      typeof row !== "number" ||
-      !Number.isInteger(row) ||
-      row < 0 ||
-      row >= architectureRows.length ||
-      (column !== "internal" && column !== "batch" && column !== "boundary" && column !== "external")
+      !isRowId(row) ||
+      !grid.rows.some((axis) => axis.id === row) ||
+      !isArchitectureColumn(column) ||
+      !grid.columns.some((axis) => axis.id === column)
     )
       throw new Error("Règle de placement invalide.");
     return { text: text.trim(), row, column };
