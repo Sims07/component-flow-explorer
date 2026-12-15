@@ -3,6 +3,7 @@ import { syntheticDataset } from "../../src/flow-exploration/application/example
 import {
   csvExport,
   filterComponentKinds,
+  filterComponentName,
   optionsFor,
   project,
   rankVolumes,
@@ -82,4 +83,22 @@ it("filters architecture kinds with overrides, retaining isolated visible compon
   expect(isolated.graph.components.map((component) => component.id)).toEqual([portal]);
   expect(isolated.graph.flows).toEqual([]);
   expect(projection.rows).toHaveLength(5);
+});
+
+it("filters by readable or technical component name without matching exchange labels", () => {
+  const projection = project(data, query);
+  expect(filterComponentName(projection, " ").graph).toBe(projection.graph);
+  expect(filterComponentName(projection, "REfereNTiel").graph.components.map(({ name }) => name)).toEqual([
+    "Référentiel - Composant",
+  ]);
+  const one = filterComponentName(projection, "DEMO_port");
+  expect(one.graph.components).toHaveLength(1);
+  expect(one.graph.flows).toHaveLength(0);
+  expect(one.rows).toHaveLength(0);
+  expect(filterComponentName(projection, "Consultation").graph.components).toHaveLength(0);
+  expect(filterComponentName(projection, "composant").graph.flows.map(({ name }) => name)).toEqual([
+    "Notification",
+    "Référentiel",
+    "Archivage",
+  ]);
 });
