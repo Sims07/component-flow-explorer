@@ -1,4 +1,4 @@
-.app-heading:has(.studio-navigation) {
+.app-heading:has(#open-studio[aria-pressed="true"]) {
   flex-wrap: wrap;
   column-gap: 0.6rem;
 }
