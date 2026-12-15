@@ -83,6 +83,31 @@ test("builds an architecture diagram from both existing sources and exports an e
   await expect(studio.locator(".studio-card")).toHaveCount(0);
   await studio.getByLabel("Schémas enregistrés").selectOption({ label: "Nouveau schéma" });
   await expect(studio.locator(".studio-edge")).toHaveCount(2);
+  const remove = studio.getByRole("button", { name: "Retirer du schéma : Boréal", exact: true });
+  await remove.click();
+  await expect(remove).toHaveCount(0);
+  await expect(studio.locator(".studio-edge")).toHaveCount(0);
+  await expect(studio.getByRole("button", { name: "Sélectionner : Atlas" })).toBeVisible();
+  await expect(studio.getByRole("button", { name: "Sélectionner : API cible" })).toBeVisible();
+  const addBack = studio.getByRole("button", { name: "Ajouter : Boréal" });
+  await expect(addBack).toBeEnabled();
+
+  const undo = studio.getByRole("button", { name: "Annuler", exact: true });
+  await expect(undo).toBeFocused();
+  await undo.press("Enter");
+  await expect(remove).toBeVisible();
+  await expect(studio.locator(".studio-edge.imported")).toHaveCount(1);
+  await expect(studio.locator(".studio-edge.manual")).toHaveCount(1);
+
+  await remove.click();
+  await page.reload();
+  await entry.click();
+  await expect(remove).toHaveCount(0);
+  await expect(studio.locator(".studio-edge")).toHaveCount(0);
+  await expect(addBack).toBeEnabled();
+  await addBack.click();
+  await expect(remove).toBeVisible();
+  await expect(studio.getByRole("checkbox")).toHaveCount(3);
   await entry.click();
   await expect(studio).toBeHidden();
   await expect(page.getByLabel("Périmètre")).toBeVisible();
