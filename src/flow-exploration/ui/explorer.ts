@@ -85,6 +85,7 @@ export function mountExplorer(
   };
   const search = get<HTMLInputElement>("search");
   const architectureSearch = get<HTMLInputElement>("architecture-search");
+  const hideArchived = get<HTMLInputElement>("architecture-hide-archived");
   const focus = get<HTMLSelectElement>("focus");
   const direction = get<HTMLSelectElement>("direction");
   const depth = get<HTMLSelectElement>("depth");
@@ -468,7 +469,11 @@ export function mountExplorer(
         const counter = kindCountLabels.get(kind);
         if (counter) counter.textContent = label + " (" + (counts.get(kind) ?? 0) + ")";
       }
-      projection = filterComponentName(filterComponentKinds(projection, hiddenKinds, types), architectureSearch.value);
+      projection = filterComponentName(
+        filterComponentKinds(projection, hiddenKinds, types),
+        architectureSearch.value,
+        hideArchived.checked,
+      );
       if (
         selection &&
         (selection.kind === "node"
@@ -621,6 +626,7 @@ export function mountExplorer(
     types.clear();
     search.value = "";
     architectureSearch.value = "";
+    hideArchived.checked = false;
     selection = null;
     buildFilters();
     status(info, label + " · " + next.matched + "/25 colonnes reconnues · " + next.skipped + " lignes ignorées");
@@ -790,6 +796,7 @@ export function mountExplorer(
   };
   search.oninput = render;
   architectureSearch.oninput = render;
+  hideArchived.onchange = render;
   file.onchange = () => {
     const selected = file.files?.[0];
     if (selected && !file.disabled) void importFile(selected);
@@ -819,6 +826,7 @@ export function mountExplorer(
     filters.clear();
     search.value = "";
     architectureSearch.value = "";
+    hideArchived.checked = false;
     buildFilters();
     render();
   };

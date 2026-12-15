@@ -102,3 +102,19 @@ it("filters by readable or technical component name without matching exchange la
     "Archivage",
   ]);
 });
+
+it("can hide names marked Archivé without removing active Archives or changing the input", () => {
+  const projection = project(data, query);
+  const candidates = [
+    { ...projection.graph.components[0]!, name: "Régie — ARCHIVÉ" },
+    { ...projection.graph.components[1]!, name: "Archives — BDD" },
+    { ...projection.graph.components[2]!, technicalName: "BATCH-archive\u0301" },
+  ];
+  const sample = { ...projection, graph: { ...projection.graph, components: candidates } };
+  expect(filterComponentName(sample, "ARCHIVE").graph.components).toEqual(candidates);
+  const visible = filterComponentName(sample, "ARCHIVE", true);
+  expect(visible.graph.components).toEqual([candidates[1]]);
+  expect(visible.graph.flows).toEqual([]);
+  expect(visible.rows).toEqual([]);
+  expect(sample.graph.components).toHaveLength(3);
+});

@@ -43,3 +43,37 @@ test("filters Architecture by component name independently from Cartographie and
   await search.clear();
   await expect(stats).toContainText("3 composants");
 });
+
+test("hides only archive-marked components when the optional filter is checked", async ({ page }) => {
+  await page.goto("/");
+  const file = page.locator("#file");
+  await expect(file).toBeEnabled();
+  await file.setInputFiles({
+    name: "archives-fictives.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      [
+        "Nom;Appelant;Appelé",
+        "Ancien;Régie - API [ARCHIVÉ];Régie - Archives",
+        "Actuel;Régie - API;Régie - Archives",
+      ].join("\n"),
+    ),
+  });
+  const stats = page.locator("#summary");
+  await expect(stats).toContainText("3 composants");
+  await page.getByRole("button", { name: "Architecture", exact: true }).click();
+  const checkbox = page.getByRole("checkbox", { name: "Masquer les composants archivés" });
+  await expect(checkbox).not.toBeChecked();
+  const search = page.getByRole("searchbox", { name: "Nom du composant" });
+  await search.fill("régie");
+  await checkbox.check();
+  await expect(stats).toContainText("2 composants");
+  await expect(stats).toContainText("1 flux");
+  await page.getByRole("button", { name: "Cartographie", exact: true }).click();
+  await expect(checkbox).toBeHidden();
+  await expect(stats).toContainText("3 composants");
+  await page.getByRole("button", { name: "Architecture", exact: true }).click();
+  await expect(checkbox).toBeChecked();
+  await checkbox.uncheck();
+  await expect(stats).toContainText("3 composants");
+});

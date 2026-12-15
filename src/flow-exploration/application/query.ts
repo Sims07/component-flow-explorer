@@ -52,14 +52,16 @@ function filterComponents(projection: Projection, matches: (component: Component
 }
 
 /** Match component names only; leave an isolated match visible and never invent a link. */
-export function filterComponentName(projection: Projection, name: string): Projection {
+export function filterComponentName(projection: Projection, name: string, hideArchived = false): Projection {
   const needle = normalizedName(name);
-  if (!needle) return projection;
-  return filterComponents(
-    projection,
-    (component) =>
-      normalizedName(component.name).includes(needle) || normalizedName(component.technicalName).includes(needle),
-  );
+  if (!needle && !hideArchived) return projection;
+  return filterComponents(projection, ({ name: readableName, technicalName }) => {
+    const names = [readableName, technicalName];
+    // Keep the accent for this marker so an active component named « Archives » is not hidden.
+    if (hideArchived && names.some((value) => value.normalize("NFC").toLocaleLowerCase("fr").includes("archivé")))
+      return false;
+    return !needle || names.some((value) => normalizedName(value).includes(needle));
+  });
 }
 
 /** Hide a kind and its incident links, never bridge a hidden component. */
