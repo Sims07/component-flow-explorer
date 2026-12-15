@@ -112,10 +112,9 @@ export function mountStudio(
     exportDiagram(
       current.title,
       shapes,
-      studioRoutes(shapes, current.edges).map(({ edge, route }) => ({
-        ...edge,
-        points: route.points,
-      })),
+      studioRoutes(shapes, current.edges).map(({ edge, route }) =>
+        route.points ? { ...edge, points: route.points } : edge,
+      ),
     );
   });
   exportButton.classList.add("ds-primary");
@@ -224,6 +223,7 @@ export function mountStudio(
   const inspector = section("Échanges", "studio-inspector");
   const flowCount = element("p");
   flowCount.className = "studio-flow-count";
+  const routeTip = element("small", "Glisse le libellé d’un flux pour décaler son tracé.");
   const flowList = element("div");
   flowList.className = "studio-flow-list";
   const selectionPanel = element("div");
@@ -237,6 +237,7 @@ export function mountStudio(
   inspector.append(
     element("p", "Entre les SSA sur le schéma"),
     flowCount,
+    routeTip,
     flowList,
     routePanel,
     grainNote,
@@ -730,6 +731,7 @@ export function mountStudio(
     for (const [id, edge] of imported) if (!available.has(id)) available.set(id, edge);
     flowCount.textContent = `${imported.size} affiché${imported.size > 1 ? "s" : ""} sur ${available.size}`;
     flowList.replaceChildren();
+    routeTip.hidden = !current.edges.length;
     if (!available.size)
       flowList.append(element("p", "Les échanges disponibles apparaissent lorsque leurs SSA sont sur le schéma."));
     for (const edge of available.values()) {
