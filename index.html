@@ -155,23 +155,27 @@
       <button id="journey-back" class="ds-quiet" aria-label="Retour" title="Retour (Alt + ←)" disabled>←</button>
       <button id="journey-next" class="ds-quiet" aria-label="Suivant" title="Suivant (Alt + →)" disabled>→</button>
       <button id="journey-home" class="ds-quiet">Accueil</button>
+      <button id="guided" class="ds-quiet">Parcours guidés</button>
       <div id="trail" aria-live="polite"></div>
     </nav>
     <main id="discovery" hidden aria-label="Accueil">
-      <h2 id="discovery-title">Découvrir le système d’information</h2>
-      <div id="discovery-stats" class="ds-stats"></div>
-      <label class="ds-field"
-        >Recherche dans les sources
-        <input
-          id="discovery-query"
-          type="search"
-          placeholder="Patrimoine, SSA, CO, CL, module, composant, flux ou middleware"
-        />
-      </label>
-      <p role="status" id="result-count"></p>
-      <div id="discovery-results" class="ds-action-stack"></div>
-      <div class="ds-toolbar" id="discovery-actions"></div>
-      <section id="recent"></section>
+      <section id="guide-panel" hidden></section>
+      <div id="discovery-main">
+        <h2 id="discovery-title">Découvrir le système d’information</h2>
+        <div id="discovery-stats" class="ds-stats"></div>
+        <label class="ds-field"
+          >Recherche dans les sources
+          <input
+            id="discovery-query"
+            type="search"
+            placeholder="Patrimoine, SSA, CO, CL, module, composant, flux ou middleware"
+          />
+        </label>
+        <p role="status" id="result-count"></p>
+        <div id="discovery-results" class="ds-action-stack"></div>
+        <div class="ds-toolbar" id="discovery-actions"></div>
+        <section id="recent"></section>
+      </div>
     </main>
     <div class="dataset-shell" id="exploration-dataset-shell">
       <div id="source-work" aria-label="Imports en cours">

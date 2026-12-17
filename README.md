@@ -105,4 +105,14 @@ Ouvre **Composer** dans l’en-tête. Glisse un SSA de la **Bibliothèque** vers
 
 Dans l’atelier **Composer**, glisse le libellé d’un flux à gauche ou à droite pour déplacer son tracé sans changer ses deux extrémités. Au clavier, sélectionne le libellé et utilise **← / →** (avec **Maj** pour un pas plus grand). Le volet **Échanges** propose les mêmes réglages et **Automatique** rétablit le tracé initial. Le décalage est annulable, reste mémorisé et est transmis à l’export draw.io.
 
+### Parcours guidés
+
+**Parcours guidés** est accessible près d’Accueil. Les propositions dépendent des fichiers chargés. Pour la composition, importer le référentiel SSA / CO / CL puis choisir **Du patrimoine aux flux**. Chaque nom dans le chemin permet de revenir à son niveau. Les étapes longues proposent une recherche et des pages de 30 résultats.
+
+- Le chemin part du patrimoine déclaré dans le référentiel. Un SSA ouvre sa composition et les échanges SSA rapprochés. Les lignes sans CO restent accessibles sous **CO non renseigné**. **Voir les flux** est aussi disponible depuis la composition et les usages du CL.
+- Avec les échanges techniques, un CL retrouve ses composants par nom. En cas d’homonymie, choisir explicitement un identifiant technique. Les flux sont ceux du composant, y compris si plusieurs SSA utilisent le CL.
+- Le référentiel donne les CL dépréciés, les CL mutualisés et les applications potentiellement touchées par une livraison. Les échanges SSA donnent les liaisons entre patrimoines renseignés et distincts. Les flux techniques permettent de cibler un middleware, les appels synchrones ou les protections déclarées.
+- La sécurité distingue une valeur négative explicite (non, N, false ou 0) d’une cellule vide. Plusieurs listes peuvent inclure le même flux. Ces informations ne prouvent pas la conformité.
+- **Qualité des rapprochements** compte les recherches par direction (SSA vers référentiel, CL vers technique et composant vers CL ou CO). Un même lien peut être compté dans deux directions. Un CL partagé peut être identifié de manière unique tout en présentant plusieurs rattachements.
+
 Dans **Composer**, sélectionne un SSA ou, après dépliage, un CO ou un CL pour consulter sa fiche sous **Échanges**. Les descriptions et modules proviennent du référentiel chargé. Clique sur le trait ou son libellé et glisse le cercle vide (départ) ou plein (arrivée) sur un bord de son bloc. Les flèches permettent un réglage fin au clavier. **Automatique** efface aussi les ancrages personnalisés.
