@@ -36,7 +36,10 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
   await expect(page.locator("#source-count")).toHaveText("(3)");
   const app = page.locator("#lineage-app");
   await expect(app.getByText("CO--Socle · 1 CL", { exact: true })).toBeVisible();
-  await app.getByText("CO--Socle · 1 CL", { exact: true }).click();
+  await app.getByLabel("Afficher les échanges SSA").check();
+  await expect(app.getByText("Atlas → Boréal")).toBeVisible();
+  await app.getByLabel("Afficher les échanges SSA").uncheck();
+  await app.getByRole("button", { name: "CL · CL Partagé", exact: true }).click();
   await app.getByRole("button", { name: "Voir les usages" }).click();
   await expect(app.getByText("2 rattachements")).toBeVisible();
   await expect(app.getByText("CO--Réception")).toBeVisible();
@@ -52,12 +55,12 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
   const inspector = macro.getByRole("complementary", { name: "Inspecteur SSA" });
   await inspector.getByRole("button", { name: "Voir sa composition" }).click();
   await expect(scope).toHaveValue("lineage");
-  await expect(app.getByRole("heading", { name: "SSA--Atlas · Dossiers" })).toBeVisible();
+  await expect(app.getByRole("heading", { name: "SSA--Atlas · Dossiers", exact: true })).toBeVisible();
   await page.locator("#journey-back").click();
   await expect(scope).toHaveValue("ssa");
   await expect(inspector.getByRole("heading", { name: "Atlas (ANCIEN-CODE)" })).toBeVisible();
   await page.goForward();
-  await expect(app.getByRole("heading", { name: "SSA--Atlas · Dossiers" })).toBeVisible();
+  await expect(app.getByRole("heading", { name: "SSA--Atlas · Dossiers", exact: true })).toBeVisible();
   await app.getByLabel("Masquer les CL dépréciés").check();
   await expect(app.getByText("CO non renseigné", { exact: false })).toHaveCount(0);
   await scope.selectOption("ssa");
@@ -65,7 +68,7 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
   await macro.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
   await macro.getByRole("button", { name: "Boréal", exact: true }).click();
   await inspector.getByRole("button", { name: "Voir sa composition" }).click();
-  await expect(app.getByRole("heading", { name: "SSA--Boréal · Archives" })).toBeVisible();
+  await expect(app.getByRole("heading", { name: "SSA--Boréal · Archives", exact: true })).toBeVisible();
 
   await scope.selectOption("technical");
   const tech = page.locator("#technical-app");
@@ -80,8 +83,8 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
   await tech.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
   await tech.getByRole("button", { name: "CO--Socle", exact: true }).click();
   await tech.getByRole("button", { name: "Voir la composition du CO" }).click();
-  await expect(app.getByRole("heading", { name: "SSA--Atlas · Dossiers" })).toBeVisible();
-  await expect(app.locator("details[open] > summary")).toHaveText("CO--Socle · 1 CL");
+  await expect(app.getByRole("heading", { name: "SSA--Atlas · Dossiers", exact: true })).toBeVisible();
+  await expect(app.getByRole("button", { name: "CO · CO--Socle · 1 CL" })).toHaveAttribute("aria-pressed", "true");
 
   await page.reload();
   await expect(page.locator("#source-count")).toHaveText("(3)");
@@ -104,4 +107,37 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
   await scope.selectOption("lineage");
   await app.getByRole("button", { name: "Ouvrir Sources" }).click();
   await expect(page.locator("#sources")).toHaveJSProperty("open", true);
+});
+
+test("uses the read-only composition and explicitly brings the SSA into Composer once", async ({ page }) => {
+  await page.goto("/");
+  const source = page.locator("#lineage-file");
+  await expect(source).toBeEnabled();
+  await source.setInputFiles({
+    name: "référentiel-fictif.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(ssaWorkbookBytes({ name: "Composition", rows: lineageMatrix })),
+  });
+  const app = page.locator("#lineage-app");
+  const diagram = app.getByRole("region", { name: "Schéma de composition SSA" });
+  await expect(diagram).toBeVisible();
+  const inspector = app.getByRole("complementary", { name: "Inspecteur de composition" });
+  await diagram.getByRole("button", { name: "CL · CL Partagé", exact: true }).click();
+  await expect(inspector.getByRole("heading", { name: "Détails · CL Partagé", exact: true })).toBeVisible();
+  await diagram.getByRole("button", { name: "Augmenter le zoom" }).click();
+  await expect(diagram.getByText("110 %", { exact: true })).toBeVisible();
+  await app.getByRole("button", { name: "Arborescence", exact: true }).click();
+  await expect(app.locator("summary").getByText("CO--Socle · 1 CL", { exact: true })).toBeVisible();
+  await app.getByRole("button", { name: "Schéma", exact: true }).click();
+  const studio = page.getByRole("main", { name: "Atelier de schémas" });
+  for (let i = 0; i < 2; i++) {
+    await app.getByRole("button", { name: "Ajouter au Composer", exact: true }).click();
+    await expect(studio).toBeVisible();
+    await expect(studio.locator("article.studio-ssa")).toHaveCount(1);
+    await expect(studio.locator("article.studio-ssa")).toContainText("Atlas");
+    await page.locator("#explore-space").click();
+    await expect(diagram).toBeVisible();
+  }
+  await expect(diagram.getByText("110 %", { exact: true })).toBeVisible();
+  await expect(inspector.getByRole("heading", { name: "Détails · CL Partagé", exact: true })).toBeVisible();
 });

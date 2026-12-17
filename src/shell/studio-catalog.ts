@@ -89,6 +89,7 @@ export function studioCatalog(ssa: SsaDataset | null, lineage: LineageDataset | 
     bySource.set(source.id, id);
     records.set(id, {
       id,
+      ...(lineageId ? { lineageId } : {}),
       label: duplicate && source.patrimoine ? `${source.name} · ${source.patrimoine}` : source.name,
       describe: describe(lineageId, source.patrimoine),
       groups: composition(lineageId),
@@ -102,6 +103,7 @@ export function studioCatalog(ssa: SsaDataset | null, lineage: LineageDataset | 
     const id = hasHomonyms ? JSON.stringify([name, lineageNameKey(system.patrimoine)]) : name;
     records.set(id, {
       id,
+      lineageId,
       label: hasHomonyms && system.patrimoine ? `${system.name} · ${system.patrimoine}` : system.name,
       describe: describe(lineageId, system.patrimoine),
       groups: composition(lineageId),

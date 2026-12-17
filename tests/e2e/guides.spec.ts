@@ -27,7 +27,7 @@ test("follow a shared CL from a patrimoine to a real flow, then return to the sa
   await expect(panel.locator("nav")).toContainText("CO--Socle");
   await panel.locator("nav").getByText("SSA--Atlas").click();
   await pick("Voir la composition");
-  await page.locator("#lineage-app summary").filter({ hasText: "CO--Socle" }).click();
+  await page.locator("#lineage-app").getByRole("button", { name: "CL · CL Partagé", exact: true }).click();
   await page.locator("#lineage-app").getByRole("button", { name: "Voir les flux" }).click();
   await expect(panel).toContainText("Consulter");
   await page.locator("#guided").click();

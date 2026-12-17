@@ -128,3 +128,5 @@ Composer — interactions avancées :
 - Clic droit ou sélection d’un SSA : consulter et ajouter les émetteurs/récepteurs absents. Sélectionner deux SSA avec Ctrl/Cmd permet d’ajouter un plus court chemin orienté dans chaque sens, s’il existe. Disposition architecture applique les règles de placement enregistrées aux noms des blocs.
 
 L’accueil distingue les trois espaces **Explorer**, **Analyser**, **Composer**, la recherche et les raccourcis. Les indicateurs sont regroupés par source disponible (échanges SSA, référentiel, échanges techniques). Les parcours guidés adoptent une densité confortable et des titres et chiffres plus lisibles ; les cartes techniques, DSM et Composer gardent leurs commandes compactes.
+
+Dans **Explorer → Référentiel SSA / CO / CL → Composition SSA**, le mode Schéma présente les CO et CL imbriqués avec les symboles de Composer, un inspecteur et une alternative Arborescence. Un ajout explicite au Composer conserve l'identité de la source, sans modifier le référentiel.

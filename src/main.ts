@@ -95,6 +95,10 @@ const grains = mountGrains(
   () => technical.refreshInspector(),
   studio.resize,
 );
+grains.onComposer((id) => {
+  document.getElementById("open-studio")?.click();
+  return studio.addReference(id);
+});
 let resetJourney: (() => void) | undefined;
 let importedTechnical = false;
 const technical = mountExplorer(

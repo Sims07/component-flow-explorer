@@ -66,7 +66,9 @@ test("drills from patrimoines to SSA with directed exchange evidence and keeps t
   await expect(business.getByRole("status")).toContainText("1 sur 1 composant");
   await inspector.getByRole("button", { name: "Voir la composition du SSA" }).click();
   await expect(scope).toHaveValue("lineage");
-  await expect(page.locator("#lineage-app").getByRole("heading", { name: "Boréal · Archives" })).toBeVisible();
+  await expect(
+    page.locator("#lineage-app").getByRole("heading", { name: "Boréal · Archives", exact: true }),
+  ).toBeVisible();
   await scope.selectOption("technical");
   await business.getByRole("button", { name: "Aucun", exact: true }).click();
   await expect(business.getByRole("button", { name: "Aucun", exact: true })).toHaveAttribute("aria-pressed", "true");

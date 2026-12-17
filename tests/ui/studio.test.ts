@@ -368,3 +368,24 @@ it("moves segment and waypoint handles with the pointer and keeps a separate lab
   studio.panel.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
   expect(studio.panel.querySelectorAll(".studio-card")).toHaveLength(0);
 });
+
+it("adds an exact reference once and refuses ambiguous reference mappings", () => {
+  const studio = mount();
+  studio.setCatalog({
+    ...fixture,
+    systems: [
+      { ...fixture.systems[0]!, lineageId: "ref-atlas" },
+      { ...fixture.systems[1]!, lineageId: "ref-boreal" },
+    ],
+  });
+  expect(studio.addReference("ref-atlas")).toBe(true);
+  expect(studio.addReference("ref-atlas")).toBe(true);
+  expect(studio.panel.querySelectorAll(".studio-ssa")).toHaveLength(1);
+  studio.setCatalog({
+    ...fixture,
+    systems: fixture.systems.map((system) => ({ ...system, lineageId: "ambiguous" })),
+  });
+  expect(studio.addReference("ambiguous")).toBe(false);
+  expect(studio.panel.querySelectorAll(".studio-ssa")).toHaveLength(1);
+  expect(studio.panel.textContent).toContain("correspondance non unique");
+});
