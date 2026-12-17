@@ -26,7 +26,7 @@
           </svg>
           <h1>Component Flow Explorer</h1>
         </div>
-        <nav class="studio-navigation" aria-label="Espaces de travail">
+        <nav class="studio-navigation ds-workspace-nav" aria-label="Espaces de travail">
           <button type="button" class="ds-quiet" id="explore-space">Explorer</button>
           <button type="button" class="ds-quiet" id="analyse-space">Analyser</button>
           <button type="button" class="ds-quiet" data-studio-return="global" hidden>Cartographie</button>
@@ -158,11 +158,10 @@
       <button id="guided" class="ds-quiet">Parcours guidés</button>
       <div id="trail" aria-live="polite"></div>
     </nav>
-    <main id="discovery" hidden aria-label="Accueil">
+    <main id="discovery" class="ds-comfort" hidden aria-label="Accueil">
       <section id="guide-panel" hidden></section>
       <div id="discovery-main">
-        <h2 id="discovery-title">Découvrir le système d’information</h2>
-        <div id="discovery-stats" class="ds-stats"></div>
+        <h2 id="discovery-title" class="ds-page-title">Explorer votre système d’information</h2>
         <label class="ds-field"
           >Recherche dans les sources
           <input
@@ -173,11 +172,19 @@
         </label>
         <p role="status" id="result-count"></p>
         <div id="discovery-results" class="ds-action-stack"></div>
-        <div class="ds-toolbar" id="discovery-actions"></div>
+        <div id="discovery-workspaces" aria-label="Espaces de travail"></div>
+        <section id="discovery-overview" aria-labelledby="discovery-overview-title">
+          <h2 id="discovery-overview-title" class="ds-section-title">Vue d’ensemble du SI</h2>
+          <div id="discovery-stats"></div>
+        </section>
+        <section aria-labelledby="discovery-actions-title">
+          <h2 id="discovery-actions-title" class="ds-section-title">Accès directs</h2>
+          <div class="ds-toolbar" id="discovery-actions"></div>
+        </section>
         <section id="recent"></section>
       </div>
     </main>
-    <div class="dataset-shell" id="exploration-dataset-shell">
+    <div class="dataset-shell ds-compact" id="exploration-dataset-shell">
       <div id="source-work" aria-label="Imports en cours">
         <div class="source-work-row">
           <progress id="import-progress" class="ds-progress" aria-label="Import en cours" hidden></progress>
@@ -220,7 +227,7 @@
         <div id="lineage-overview" class="summary-panel" hidden></div>
       </div>
     </div>
-    <main id="technical-app">
+    <main id="technical-app" class="ds-compact">
       <nav class="ds-views" aria-label="Vues">
         <button data-view="global" aria-pressed="true">Cartographie</button>
         <button data-view="architecture" aria-pressed="false">Architecture</button>
@@ -390,7 +397,7 @@
         </div>
       </div>
     </main>
-    <main id="ssa-app" hidden aria-label="Exploration applicative">
+    <main id="ssa-app" hidden aria-label="Exploration applicative" class="ds-compact">
       <div data-ssa-graph-frame>
         <div id="ssa-graph" class="ssa-graph" role="img" aria-label="Graphe des échanges SSA"></div>
         <button type="button" class="ds-panel ssa-minimap" aria-label="Mini-carte SSA : recentrer la vue">
@@ -398,8 +405,8 @@
         </button>
       </div>
     </main>
-    <main id="lineage-app" hidden aria-label="Référentiel SSA / CO / CL"></main>
-    <main id="studio-app" hidden aria-label="Atelier de schémas"></main>
+    <main id="lineage-app" hidden aria-label="Référentiel SSA / CO / CL" class="ds-compact"></main>
+    <main id="studio-app" hidden aria-label="Atelier de schémas" class="ds-compact"></main>
     <dialog
       id="architecture-settings-dialog"
       class="ds-panel architecture-settings-dialog"

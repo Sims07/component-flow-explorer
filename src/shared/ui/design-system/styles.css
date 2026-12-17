@@ -11,13 +11,27 @@
     --ds-primary: #276348;
     --ds-focus: #276348;
     --ds-error: #a32135;
+    /* The 14px layout baseline is relative to the browser's preferred font size.
+       Typographic roles are independent of canvas and panel dimensions. */
+    --ds-type-display: 2.285714rem;
+    --ds-type-page: 2rem;
+    --ds-type-section: 1.714286rem;
+    --ds-type-card: 1.428571rem;
+    --ds-type-body: 1.142857rem;
+    --ds-type-dense: 1rem;
+    --ds-type-caption: 1rem;
+    --ds-type-meta: 0.857143rem;
+    --ds-type-metric: 2.285714rem;
+    --ds-space-section: 1.75rem;
+    --ds-control-comfort: 48px;
+    --ds-control-compact: 32px;
     --ds-space: 0.75rem;
     --ds-gap: 0.5rem;
     --ds-control-height: 44px;
     --ds-control-padding: 0.45rem 0.7rem;
     --ds-radius: 0.5rem;
     font:
-      14px/1.5 system-ui,
+      87.5%/1.5 system-ui,
       sans-serif;
     background: var(--ds-bg);
     color: var(--ds-text);
@@ -27,6 +41,7 @@
   }
   body {
     margin: 0;
+    font-size: var(--ds-type-body);
   }
   button,
   select,
@@ -96,7 +111,7 @@
   table {
     border-collapse: collapse;
     width: 100%;
-    font-size: 0.9rem;
+    font-size: var(--ds-type-dense);
   }
   td,
   th {
@@ -123,13 +138,15 @@
     margin: 0 0 0.6rem;
   }
   h1 {
-    font-size: 1.25rem;
+    font-size: var(--ds-type-page);
   }
   h2 {
-    font-size: 1rem;
+    font-size: var(--ds-type-card);
+    line-height: 1.25;
   }
   h3 {
-    font-size: 0.95rem;
+    font-size: var(--ds-type-body);
+    line-height: 1.35;
   }
   .ds-panel {
     background: var(--ds-surface);
@@ -250,7 +267,7 @@
     border-block-start: 1px solid var(--ds-border);
     padding: 0.18rem 0.45rem 0.25rem;
     color: var(--ds-muted);
-    font-size: 0.9rem;
+    font-size: var(--ds-type-caption);
     text-align: center;
   }
   .ds-stats strong {
@@ -334,7 +351,7 @@
   }
   @media (min-width: 821px) and (hover: hover) and (pointer: fine) {
     :root {
-      --ds-control-height: 32px;
+      --ds-control-height: var(--ds-control-compact);
       --ds-control-padding: 0.25rem 0.55rem;
     }
   }
@@ -474,7 +491,7 @@
     position: absolute;
     top: 0;
     right: 0.2rem;
-    font-size: 0.75rem;
+    font-size: var(--ds-type-meta);
     pointer-events: none;
   }
   .ds-scorecard .ds-matrix-diagonal {
@@ -493,5 +510,149 @@
   }
   .ds-scorecard tfoot th {
     top: auto;
+  }
+}
+
+@layer design-system {
+  .ds-comfort {
+    --ds-control-height: var(--ds-control-comfort);
+    --ds-control-padding: 0.65rem 0.9rem;
+    font-size: var(--ds-type-body);
+  }
+  .ds-compact {
+    font-size: var(--ds-type-dense);
+  }
+  .ds-page-title {
+    font-size: var(--ds-type-page);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+  .ds-section-title {
+    font-size: var(--ds-type-section);
+    font-weight: 650;
+    line-height: 1.25;
+  }
+  .ds-section-caption {
+    font-size: var(--ds-type-caption);
+    color: var(--ds-muted);
+  }
+  .ds-metric-group {
+    display: grid;
+    gap: var(--ds-gap);
+    padding: var(--ds-space);
+  }
+  .ds-metric-group h3 {
+    font-size: var(--ds-type-body);
+    color: var(--ds-muted);
+    margin: 0;
+  }
+  .ds-metric-group .ds-stats {
+    overflow: visible;
+    flex-wrap: wrap;
+  }
+  .ds-metric-group .ds-stats > div {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    border: 0;
+    text-align: start;
+    overflow-wrap: anywhere;
+    padding: 0;
+  }
+  .ds-metric-group .ds-stats strong {
+    font-size: var(--ds-type-metric);
+  }
+  .ds-action-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: start;
+    gap: 0.65rem;
+    padding: 1.25rem;
+    border: 1px solid var(--ds-border);
+    box-shadow: var(--ds-shadow);
+    text-align: start;
+    min-width: 0;
+  }
+  .ds-action-card-icon {
+    grid-column: 1 / -1;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--ds-pale);
+    color: var(--ds-primary);
+    border-radius: var(--ds-radius);
+  }
+  .ds-action-card strong {
+    font-size: var(--ds-type-card);
+    line-height: 1.25;
+    color: var(--ds-primary);
+  }
+  .ds-action-card-description {
+    grid-column: 1 / -1;
+    color: var(--ds-muted);
+    font-size: var(--ds-type-body);
+    font-weight: 400;
+  }
+  .ds-action-card-arrow {
+    color: var(--ds-primary);
+    font-size: var(--ds-type-card);
+    line-height: 1;
+  }
+  .ds-choice-card {
+    display: grid;
+    gap: var(--ds-gap);
+    align-content: start;
+    text-align: start;
+    min-width: 0;
+    padding: var(--ds-space);
+  }
+  .ds-choice-card strong {
+    color: var(--ds-primary);
+    font-size: var(--ds-type-card);
+    line-height: 1.25;
+  }
+  .ds-choice-card span {
+    font-size: var(--ds-type-body);
+    color: var(--ds-muted);
+  }
+  .ds-action-card:hover:not(:disabled) {
+    border-color: var(--ds-primary);
+  }
+  .ds-workspace-nav button {
+    font-size: var(--ds-type-body);
+    font-weight: 600;
+    min-height: 40px;
+  }
+  .ds-workspace-nav button[aria-pressed="true"] {
+    background: var(--ds-primary);
+    color: var(--ds-surface);
+    border-color: var(--ds-primary);
+  }
+  .ds-recent-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-gap);
+    width: 100%;
+    border: 0;
+    border-block-end: 1px solid var(--ds-border);
+    border-radius: 0;
+    background: transparent;
+    text-align: start;
+    color: var(--ds-ink);
+  }
+  @media (pointer: coarse) {
+    .ds-workspace-nav button {
+      min-height: 44px;
+    }
+  }
+  /* The two-row mobile header has a 79px height budget. Keep utilities
+     comfortable (44px) and the wide navigation targets compact. */
+  @media (max-width: 900px) {
+    .ds-workspace-nav button {
+      min-height: 34px;
+    }
   }
 }

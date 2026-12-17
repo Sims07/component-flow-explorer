@@ -49,3 +49,5 @@ Le shell coordonne les parcours et la recherche transversale. Chaque explorateur
 Le module `shell/guides` produit les parcours à partir des modèles importés et des clés de rapprochement du domaine. Le panneau ne connaît que des choix et des destinations. Le contrôleur de navigation conserve les étapes, filtres et pages en mémoire selon [ADR-0012](adr/0012-navigation.md).
 
 Les huit analyses utilisent un tableau de bord distinct de la navigation hiérarchique : les résultats sont filtrés et paginés localement, et les détails sont ouverts dans l’inspecteur. Les visualisations utilisent les mêmes résultats filtrés que le tableau. La sélection, le filtre et la catégorie sont restaurés avec l’étape ; ouvrir un explorateur reste une action explicite.
+
+Le module `shell/discovery-home` compose les cartes d’entrée et les indicateurs groupés à partir des sources en mémoire. Les cartes appellent les mêmes commandes que la navigation principale ; aucune route, règle de rapprochement ou donnée métier supplémentaire n’est créée. Les densités et rôles typographiques sont centralisés dans le Design System.

@@ -4,7 +4,6 @@
 }
 
 .studio-navigation button {
-  min-height: 34px;
   padding: 0.28rem 0.7rem;
 }
 
@@ -20,7 +19,7 @@
 .studio-breadcrumb {
   margin-right: 0.25rem;
   color: var(--ds-muted);
-  font-size: 0.85rem;
+  font-size: var(--ds-type-caption);
 }
 
 .studio-top select {
@@ -29,7 +28,7 @@
 
 .studio-saved {
   margin-inline-start: auto;
-  font-size: 0.8rem;
+  font-size: var(--ds-type-meta);
   color: var(--ds-muted);
 }
 
@@ -42,7 +41,7 @@
 
 .studio-library h2,
 .studio-inspector h2 {
-  font: 700 1.55rem/1.2 var(--ds-serif);
+  font: 700 var(--ds-type-section)/1.2 var(--ds-serif);
 }
 
 .studio-library p,
@@ -51,7 +50,7 @@
 .studio-inspector small,
 .studio-card small {
   color: var(--ds-muted);
-  font-size: 0.82rem;
+  font-size: var(--ds-type-caption);
 }
 
 .studio-library input[type="search"] {
@@ -397,7 +396,7 @@
   gap: 1rem;
   flex-wrap: wrap;
   color: var(--ds-muted);
-  font-size: 0.8rem;
+  font-size: var(--ds-type-meta);
 }
 
 .studio-legend span::before {
@@ -417,7 +416,7 @@
 .studio-footer {
   margin: 0;
   color: var(--ds-muted);
-  font-size: 0.8rem;
+  font-size: var(--ds-type-meta);
   font-weight: 650;
 }
 

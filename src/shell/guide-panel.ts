@@ -37,8 +37,10 @@ export function mountGuide(
       crumbs.append(button, element("span", "›"));
     });
     const title = element("h2", level.choice.label);
+    title.className = "ds-page-title";
     title.tabIndex = -1;
     const description = element("p", level.choice.detail);
+    description.className = "ds-section-caption";
     if (level.choice.analysis) {
       panel.append(crumbs, title, description);
       renderDashboard(panel, level.choice, level, open);
@@ -81,6 +83,7 @@ export function mountGuide(
               })
             : element("p");
         row.append(label, detail);
+        if (row instanceof HTMLButtonElement) row.classList.add("ds-choice-card");
         if (item.next) label.append(" ›");
         results.append(row);
       }

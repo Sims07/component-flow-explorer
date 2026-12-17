@@ -6,7 +6,7 @@ header {
 }
 header h1 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: var(--ds-type-card);
   letter-spacing: -0.035em;
 }
 .app-heading {
@@ -72,7 +72,7 @@ header h1 {
 .source-menu p,
 .source-start span {
   color: var(--ds-muted);
-  font-size: 0.875rem;
+  font-size: var(--ds-type-caption);
   overflow-wrap: anywhere;
 }
 .source-menu [role="alert"] {
@@ -231,7 +231,7 @@ main {
 }
 .map-panel h2,
 #inspector h2 {
-  font-size: 1.1rem;
+  font-size: var(--ds-type-card);
   color: var(--ds-ink);
 }
 .panel-options {
@@ -339,7 +339,7 @@ main {
 }
 #graph-hint {
   color: var(--ds-muted);
-  font-size: 0.85rem;
+  font-size: var(--ds-type-caption);
   padding: var(--ds-gap) var(--ds-space) 0;
   margin: 0;
 }
@@ -372,7 +372,7 @@ main {
   white-space: normal;
 }
 #inspector h3 {
-  font: 1.35rem / 1.25 var(--ds-serif);
+  font: var(--ds-type-card) / 1.25 var(--ds-serif);
 }
 @media (min-width: 821px) {
   #workspace[data-explorer-view="architecture"] {
@@ -425,7 +425,7 @@ main {
 #app-version,
 #app-update-status {
   color: var(--ds-muted);
-  font-size: 0.875rem;
+  font-size: var(--ds-type-caption);
   overflow-wrap: anywhere;
 }
 #app-update-status {
@@ -454,7 +454,7 @@ main {
   border-block-end: 1px solid var(--ds-border);
   display: flex;
   align-items: center;
-  font-size: 0.8rem;
+  font-size: var(--ds-type-meta);
   font-weight: 600;
 }
 .architecture-lane span {
@@ -481,7 +481,7 @@ main {
 .architecture-zone span {
   display: block;
   padding-inline: var(--ds-space);
-  font-size: 0.75rem;
+  font-size: var(--ds-type-meta);
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -500,7 +500,7 @@ main {
   background: var(--ds-surface);
   color: var(--ds-ink);
   box-shadow: var(--ds-shadow);
-  font-size: 0.875rem;
+  font-size: var(--ds-type-caption);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -550,7 +550,7 @@ main {
 
 .architecture-settings-header h2 {
   margin: 0 0 0.25rem;
-  font-size: 1.25rem;
+  font-size: var(--ds-type-card);
 }
 
 .architecture-settings-header p,
@@ -857,7 +857,7 @@ main {
 }
 .business-context h3 {
   margin: 0;
-  font: 1.45rem / 1.2 var(--ds-serif);
+  font: var(--ds-type-card) / 1.2 var(--ds-serif);
 }
 .business-context p {
   margin: 0;
@@ -909,8 +909,9 @@ main {
 }
 #journey button {
   flex: none;
-  min-height: 32px;
-  padding: 0.2rem 0.55rem;
+  min-height: var(--ds-control-height);
+  padding: 0.2rem 0.65rem;
+  font-size: var(--ds-type-dense);
 }
 #trail,
 .studio-navigation {
@@ -923,32 +924,70 @@ main {
   overflow: auto;
   white-space: nowrap;
   color: var(--ds-muted);
-  font-size: 0.875rem;
+  font-size: var(--ds-type-caption);
 }
 #discovery {
-  max-width: 60rem;
-  margin: 2rem auto;
-  padding: 0 1rem;
+  width: 100%;
+  max-width: 88rem;
+  margin: clamp(1.25rem, 3vw, 3rem) auto;
+  padding: 0 clamp(0.75rem, 2.5vw, 2rem);
 }
-#discovery .ds-stats {
-  margin: 1.5rem 0;
-  flex-wrap: wrap;
+#discovery-main {
+  display: grid;
+  gap: var(--ds-space-section);
+}
+#discovery-title {
+  margin: 0;
+  font-size: clamp(var(--ds-type-section), 2.4vw, var(--ds-type-display));
+}
+#discovery-main > label {
+  margin: 0;
+}
+#discovery-query {
+  min-height: 52px;
+  min-width: 0;
+  font-weight: 400;
+  font-size: var(--ds-type-body);
 }
 #discovery-results {
   max-height: 42vh;
   overflow: auto;
 }
-#discovery-actions,
-#recent {
-  margin-top: 1.2rem;
+#discovery-main > :is(#result-count, #discovery-results, #recent):empty {
+  display: none;
+}
+#result-count {
+  margin-block: calc(-1 * var(--ds-gap));
+}
+#discovery-workspaces,
+#discovery-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--ds-space);
+}
+#discovery-actions {
+  --ds-control-height: 40px;
+  --ds-control-padding: 0.45rem 0.75rem;
 }
 #discovery button {
   overflow-wrap: anywhere;
   text-align: left;
 }
-#recent button {
-  display: block;
-  margin: 0.4rem 0;
+#recent {
+  max-width: 54rem;
+}
+#recent .ds-recent-link {
+  min-height: 44px;
+}
+#discovery-overview-title,
+#discovery-actions-title,
+#recent h2 {
+  margin-bottom: var(--ds-space);
+}
+@media (max-width: 820px), (pointer: coarse) {
+  #discovery-actions {
+    --ds-control-height: 44px;
+  }
 }
 body:has(#discovery:not([hidden]))
   :is(#technical-app, #ssa-app, #lineage-app, #studio-app, #exploration-dataset-shell) {
@@ -999,7 +1038,7 @@ body:has(#discovery:not([hidden]))
 .guide-items span {
   margin-top: 0.35rem;
   color: var(--ds-muted);
-  font-size: 0.92rem;
+  font-size: var(--ds-type-body);
 }
 @media (max-width: 600px) {
   #journey {
@@ -1016,10 +1055,10 @@ body:has(#discovery:not([hidden]))
   padding-inline: clamp(0.75rem, 2vw, 2rem);
 }
 #guide-panel {
-  font-size: 1.05rem;
+  font-size: var(--ds-type-body);
 }
 #guide-panel h2 {
-  font-size: clamp(1.35rem, 2vw, 1.85rem);
+  font-size: clamp(var(--ds-type-section), 2.4vw, var(--ds-type-page));
 }
 .guide-dashboard {
   display: grid;
@@ -1034,7 +1073,7 @@ body:has(#discovery:not([hidden]))
   overflow-wrap: anywhere;
 }
 .guide-inspector h3 {
-  font-size: 1.2rem;
+  font-size: var(--ds-type-card);
   margin-top: var(--ds-space);
 }
 .guide-detail-list {
@@ -1052,7 +1091,7 @@ body:has(#discovery:not([hidden]))
 }
 .guide-table {
   display: table;
-  font-size: 1rem;
+  font-size: var(--ds-type-body);
 }
 .guide-table-scroll {
   overflow-x: auto;
@@ -1085,7 +1124,7 @@ body:has(#discovery:not([hidden]))
   min-width: 0;
 }
 .guide-visual h3 {
-  font-size: 1.15rem;
+  font-size: var(--ds-type-card);
 }
 .guide-bar {
   display: grid;
@@ -1125,7 +1164,22 @@ body:has(#discovery:not([hidden]))
 }
 .guide-stats {
   flex-wrap: wrap;
+  gap: var(--ds-space);
 }
+.guide-stats > div {
+  padding: var(--ds-space);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  min-inline-size: 11rem;
+}
+.guide-stats strong {
+  font-size: var(--ds-type-metric);
+}
+.guide-dashboard .guide-results > label {
+  font-size: var(--ds-type-body);
+}
+
 .guide-stats > div {
   max-width: 100%;
   white-space: normal;
@@ -1134,4 +1188,22 @@ body:has(#discovery:not([hidden]))
 .guide-table td,
 .guide-table th {
   overflow-wrap: anywhere;
+}
+
+/* Preserve dense map workspaces, but give selected entities clear visual priority. */
+#technical-app #inspector h3,
+#lineage-app .lineage-panel h2,
+#ssa-app .ssa-workspace > aside h3 {
+  font-size: var(--ds-type-card);
+  line-height: 1.25;
+}
+#technical-app #inspector dt,
+#lineage-app dt,
+#ssa-app .ssa-workspace dt {
+  font-size: var(--ds-type-caption);
+}
+#technical-app #inspector dd,
+#lineage-app dd,
+#ssa-app .ssa-workspace dd {
+  font-size: var(--ds-type-body);
 }
