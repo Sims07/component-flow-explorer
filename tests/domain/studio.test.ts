@@ -143,3 +143,22 @@ it("rejects malformed edge records and preserves manual edges when a new kind is
   }
   expect(readStudioBoard(serializeStudioBoard({ ...shifted, edges: [edge, edge] }))).toBeNull();
 });
+
+it("validates optional border anchors and retains directed endpoints", () => {
+  const board = addSsa(addSsa(createStudioBoard(), a), b);
+  const edge = suggestStudioEdges(board, [f])[0]!;
+  const adjusted = { ...edge, start: { x: 0, y: 0.25 }, end: { x: 0.8, y: 1 } };
+  expect(readStudioBoard(serializeStudioBoard(putStudioEdge(board, adjusted)))?.edges).toEqual([adjusted]);
+  for (const start of [
+    null,
+    {},
+    { x: 0.5, y: 0.5 },
+    { x: 1.1, y: 0 },
+    { x: -1, y: 0 },
+    { x: 1, y: -1 },
+    { x: 0, y: 2 },
+    { x: 1, y: "0" },
+  ]) {
+    expect(readStudioBoard(JSON.stringify({ ...board, edges: [{ ...edge, start }] }))).toBeNull();
+  }
+});

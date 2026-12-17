@@ -38,6 +38,14 @@ test("builds an architecture diagram from both existing sources and exports an e
   await expect(expand).toBeEnabled();
   await expand.click();
   await expect(studio.locator(".studio-cl").getByText("CL Partagé")).toBeVisible();
+  const info = studio.locator(".studio-selection");
+  await studio.getByRole("button", { name: "Sélectionner : Atlas" }).click();
+  await expect(info).toContainText("Démonstration");
+  await studio.locator(".studio-co").getByText("CO--Socle").click();
+  await expect(info).toContainText("CL Partagé");
+  await studio.locator(".studio-cl").getByText("CL Partagé").click();
+  await expect(info).toContainText("Module Atlas");
+  await expect(info).toContainText("Actif");
   await studio.getByRole("button", { name: "Ajouter : Boréal" }).click();
   await expect(studio.getByRole("checkbox")).toHaveCount(3);
   await expect(studio.locator(".studio-edge")).toHaveCount(0);

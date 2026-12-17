@@ -23,7 +23,29 @@ export interface StudioItem extends StudioPositioned {
 
 export type StudioNode = StudioSsa | StudioItem;
 
+export interface Anchor {
+  readonly x: number;
+  readonly y: number;
+}
+
+function validAnchor(value: unknown) {
+  if (value === undefined) return true;
+  if (!record(value)) return false;
+  const { x, y } = value;
+  return (
+    typeof x === "number" &&
+    typeof y === "number" &&
+    x >= 0 &&
+    x <= 1 &&
+    y >= 0 &&
+    y <= 1 &&
+    (x === 0 || x === 1 || y === 0 || y === 1)
+  );
+}
+
 export interface StudioEdge {
+  readonly start?: Anchor;
+  readonly end?: Anchor;
   readonly id: string;
   readonly source: string;
   readonly target: string;
@@ -32,7 +54,7 @@ export interface StudioEdge {
   readonly offsetX?: number;
 }
 
-export type StudioFlow = Omit<StudioEdge, "kind" | "offsetX">;
+export type StudioFlow = Omit<StudioEdge, "kind" | "offsetX" | "start" | "end">;
 
 export interface StudioBoard {
   readonly version: 1;
@@ -95,6 +117,8 @@ function validOffset(value: unknown): value is number {
 function edge(value: unknown): value is StudioEdge {
   return (
     record(value) &&
+    validAnchor(value.start) &&
+    validAnchor(value.end) &&
     key(value.id) &&
     key(value.source) &&
     key(value.target) &&

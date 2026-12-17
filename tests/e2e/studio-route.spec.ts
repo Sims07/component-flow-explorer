@@ -49,4 +49,27 @@ test("moves a flux horizontally, undo/reset work and draw.io keeps its route", a
   await label.click();
   await studio.getByRole("button", { name: "Rétablir le tracé automatique" }).click();
   await expect(connector).toHaveAttribute("d", automatic);
+
+  await label.click();
+  const start = studio.locator(".studio-anchor.start");
+  const end = studio.locator(".studio-anchor.end");
+  const source = studio.locator("article.studio-ssa").first();
+  await start.dragTo(source, { targetPosition: { x: 45, y: 2 } });
+  const moved = await connector.getAttribute("d");
+  expect(moved).not.toBe(automatic);
+  await end.press("ArrowDown");
+  await expect(connector).not.toHaveAttribute("d", moved!);
+  await studio.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(connector).toHaveAttribute("d", moved!);
+  const saved = page.waitForEvent("download");
+  await studio.getByRole("button", { name: "Exporter en draw.io" }).click();
+  const xml = await readFile((await (await saved).path())!, "utf8");
+  expect(xml).toContain("exitY=0;");
+  expect(xml).toContain('source="n2" target="n3"');
+  await page.reload();
+  await entry.click();
+  await expect(connector).toHaveAttribute("d", moved!);
+  await label.click();
+  await studio.getByRole("button", { name: "Rétablir le tracé automatique" }).click();
+  await expect(connector).toHaveAttribute("d", automatic);
 });

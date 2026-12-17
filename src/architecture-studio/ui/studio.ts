@@ -1,3 +1,4 @@
+import { absolute, anchoredRoute, ends, project } from "./anchors";
 import { action, element, field, option, status } from "../../shared/ui/design-system/controls";
 import {
   addSsa,
@@ -20,6 +21,7 @@ import type { DiagramShape, StudioDocument, StudioExport, StudioWorkspaceStore }
 import { studioRoute, studioRoutes, studioShapes } from "./studio-layout";
 
 export interface StudioSystem {
+  readonly describe?: (co?: string, cl?: string) => string[];
   readonly id: string;
   readonly label: string;
   readonly groups: readonly { label: string; components: readonly string[] }[];
@@ -223,10 +225,14 @@ export function mountStudio(
   const inspector = section("Échanges", "studio-inspector");
   const flowCount = element("p");
   flowCount.className = "studio-flow-count";
-  const routeTip = element("small", "Glisse le libellé d’un flux pour décaler son tracé.");
+  const routeTip = element(
+    "small",
+    "Sélectionne un flux, puis glisse les poignées sur les bords des blocs. Glisse le libellé pour décaler le tracé.",
+  );
   const flowList = element("div");
   flowList.className = "studio-flow-list";
   const selectionPanel = element("div");
+  selectionPanel.setAttribute("aria-live", "polite");
   selectionPanel.className = "studio-selection";
   const grainNote = element(
     "small",
@@ -433,6 +439,10 @@ export function mountStudio(
   }
 
   function chooseNode(node: StudioNode) {
+    if (selectedWire) {
+      selectedWire = "";
+      renderWires(board().nodes);
+    }
     selected = node.id;
     if (connecting !== null && node.kind !== "note") {
       if (!connecting) connecting = node.id;
@@ -558,7 +568,17 @@ export function mountStudio(
       container.append(empty);
     }
     for (const shape of geometry.slice(1)) {
-      const block = element("div");
+      const block = element("button");
+      block.type = "button";
+      block.dataset.shapeId = shape.id;
+      block.setAttribute("aria-label", shape.kind.toUpperCase() + " · " + shape.label);
+      block.onclick = () => {
+        selectedWire = "";
+        selected = shape.id;
+        renderWires(board().nodes);
+        highlight();
+        renderInspector();
+      };
       block.className = "studio-child studio-" + shape.kind;
       block.style.left = shape.x - parent.x + "px";
       block.style.top = shape.y - parent.y + "px";
@@ -640,7 +660,12 @@ export function mountStudio(
           if (next.pointerId !== id) return;
           delta = (next.clientX - initialX) / zoom;
           if (Math.abs(delta * zoom) < 4) return;
-          paint(studioRoute(source, target, lane, boundedOffset(currentOffset + delta)));
+          const offsetX = boundedOffset(currentOffset + delta);
+          paint(
+            edge.start || edge.end
+              ? anchoredRoute(source, target, lane, { ...edge, offsetX })
+              : studioRoute(source, target, lane, offsetX),
+          );
         };
         const finish = (next: PointerEvent) => {
           if (next.pointerId !== id) return;
@@ -658,6 +683,66 @@ export function mountStudio(
         };
         label.onpointerup = label.onpointercancel = finish;
       };
+      connector.onclick = () => selectWire(edge.id);
+      if (isSelected) {
+        const anchors = ends(source, target, lane, edge);
+        for (const key of ["start", "end"] as const) {
+          const box = key === "start" ? source : target;
+          const grip = element("button");
+          grip.type = "button";
+          grip.className = "studio-anchor " + key;
+          grip.title =
+            (key === "start" ? "Départ" : "Arrivée") + " · " + box.label + " (glisser ou utiliser les flèches)";
+          grip.setAttribute("aria-label", grip.title);
+          const place = (point: typeof anchors.start) => {
+            const p = absolute(box, point);
+            grip.style.left = p.x + "px";
+            grip.style.top = p.y + "px";
+          };
+          place(anchors[key]);
+          const commit = (point: typeof anchors.start) => {
+            edit(putStudioEdge(board(), { ...edge, [key]: point }));
+            labels.querySelector<HTMLButtonElement>(".studio-anchor." + key)?.focus({ preventScroll: true });
+          };
+          grip.onkeydown = (e) => {
+            const direction = Object.hasOwn(arrows, e.key) ? arrows[e.key] : undefined;
+            if (!direction) return;
+            e.preventDefault();
+            const p = anchors[key];
+            const step = e.shiftKey ? 0.2 : 0.05;
+            const move = (v: number, d: number) => (d === 0 ? v : Math.max(0.05, Math.min(0.95, v + d * step)));
+            const horizontal = p.y === 0 || p.y === 1;
+            if (horizontal && direction[0] && (p.x + direction[0] * step <= 0 || p.x + direction[0] * step >= 1))
+              commit({ x: direction[0] < 0 ? 0 : 1, y: p.y === 0 ? 0.05 : 0.95 });
+            else if (!horizontal && direction[1] && (p.y + direction[1] * step <= 0 || p.y + direction[1] * step >= 1))
+              commit({ x: p.x === 0 ? 0.05 : 0.95, y: direction[1] < 0 ? 0 : 1 });
+            else if (horizontal && direction[0]) commit({ x: move(p.x, direction[0]), y: p.y });
+            else if (!horizontal && direction[1]) commit({ x: p.x, y: move(p.y, direction[1]) });
+            else commit(horizontal ? { x: p.x, y: direction[1] < 0 ? 0 : 1 } : { x: direction[0] < 0 ? 0 : 1, y: p.y });
+          };
+          grip.onpointerdown = (e) => {
+            if (e.button !== 0) return;
+            grip.setPointerCapture(e.pointerId);
+            let point = anchors[key];
+            grip.onpointermove = (next) => {
+              if (next.pointerId !== e.pointerId) return;
+              const rect = world.getBoundingClientRect();
+              point = project(box, { x: (next.clientX - rect.left) / zoom, y: (next.clientY - rect.top) / zoom });
+              place(point);
+              paint(anchoredRoute(source, target, lane, { ...edge, [key]: point }));
+            };
+            grip.onpointerup = grip.onpointercancel = (next) => {
+              if (next.pointerId !== e.pointerId) return;
+              grip.onpointermove = grip.onpointerup = grip.onpointercancel = null;
+              if (next.type === "pointercancel" || point === anchors[key]) {
+                place(anchors[key]);
+                paint(route);
+              } else commit(point);
+            };
+          };
+          labels.append(grip);
+        }
+      }
       lines.append(connector);
       labels.append(label);
     }
@@ -684,6 +769,8 @@ export function mountStudio(
     for (const item of cards.children)
       if (item instanceof HTMLElement) {
         item.classList.toggle("studio-selected", item.dataset.nodeId === selected);
+        for (const child of item.querySelectorAll<HTMLElement>(".studio-child"))
+          child.setAttribute("aria-pressed", String(child.dataset.shapeId === selected));
       }
   }
 
@@ -780,9 +867,13 @@ export function mountStudio(
       left.setAttribute("aria-label", "Décaler le flux vers la gauche");
       const right = action("→", () => nudge(currentOffset + 10, 1));
       right.setAttribute("aria-label", "Décaler le flux vers la droite");
-      const reset = action("Automatique", () => nudge(0, 2));
+      const reset = action("Automatique", () => {
+        const { id, source, target, kind, label } = wire;
+        edit(putStudioEdge(board(), { id, source, target, kind, label }));
+        findWire(id)?.focus({ preventScroll: true });
+      });
       reset.setAttribute("aria-label", "Rétablir le tracé automatique");
-      reset.disabled = !currentOffset;
+      reset.disabled = !currentOffset && !wire.start && !wire.end;
       const controls = element("div");
       controls.className = "ds-toolbar";
       controls.append(left, right, reset);
@@ -791,9 +882,33 @@ export function mountStudio(
     selectionPanel.replaceChildren();
     const active = current.nodes.find((node) => node.id === selected);
     selectionPanel.hidden = !active;
+    for (const node of current.nodes) {
+      if (node.kind !== "ssa") continue;
+      const shapes = studioShapes(node);
+      const shape = shapes.find((s) => s.id === selected);
+      if (!shape) continue;
+      const co =
+        shape.kind === "cl" ? shapes.find((s) => s.id === shape.parentId) : shape.kind === "co" ? shape : undefined;
+      const cl = shape.kind === "cl" ? shape.label : undefined;
+      const system = catalog.systems.find((s) => s.id === node.sourceId);
+      selectionPanel.hidden = false;
+      selectionPanel.append(element("strong", shape.kind.toUpperCase() + " · " + shape.label));
+      if (co) selectionPanel.append(element("small", cl ? node.label + " › " + co.label : node.label));
+      const details = system?.describe?.(co?.label, cl) ?? [];
+      if (!co && !details.length) details.push("Définition SSA indisponible.");
+      if (!cl) {
+        const children = co
+          ? shapes.filter((s) => s.parentId === co.id).map((s) => s.label)
+          : node.groups.map((g) => g.label);
+        if (children.length) details.push((co ? "CL" : "CO") + " · " + children.join(", "));
+      }
+      for (const line of details) selectionPanel.append(element("span", line));
+      break;
+    }
     if (active) {
       const remove = action("Retirer du schéma", () => removeFromDiagram(active));
-      selectionPanel.append(element("strong", active.label), remove);
+      if (active.kind !== "ssa") selectionPanel.append(element("strong", active.label));
+      selectionPanel.append(remove);
     }
   }
 

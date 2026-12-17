@@ -472,3 +472,52 @@
 .studio-route-panel {
   margin-block: 0.6rem;
 }
+.studio-child {
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font-family: inherit;
+}
+.studio-co {
+  display: flex;
+  align-items: flex-start;
+}
+.studio-child[aria-pressed="true"] {
+  outline: 2px solid var(--ds-primary);
+  outline-offset: -3px;
+}
+.studio-selection {
+  overflow-wrap: anywhere;
+}
+.studio-edge {
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.studio-anchor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid var(--ds-primary);
+  background: var(--ds-surface);
+}
+.studio-anchor.end {
+  background: var(--ds-primary);
+  border-color: var(--ds-surface);
+  outline: 1px solid var(--ds-primary);
+}
+.studio-anchor:focus-visible {
+  outline: 3px solid var(--ds-primary);
+  outline-offset: 3px;
+}
+.studio-anchor:active {
+  cursor: grabbing;
+}
