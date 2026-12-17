@@ -201,3 +201,20 @@ export const CompactStatistics = {
     return stats;
   },
 };
+
+export const Espaces = {
+  render: () => {
+    const nav = element("nav");
+    nav.className = "ds-toolbar";
+    nav.setAttribute("aria-label", "Espaces de travail");
+    for (const name of ["Explorer", "Analyser", "Composer"]) {
+      const button = action(name, () => {
+        for (const child of nav.children) child.setAttribute("aria-pressed", String(child === button));
+      });
+      button.className = "ds-quiet";
+      button.setAttribute("aria-pressed", String(name === "Explorer"));
+      nav.append(button);
+    }
+    return nav;
+  },
+};

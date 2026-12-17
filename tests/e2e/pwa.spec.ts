@@ -89,6 +89,7 @@ test("isolates the installable app shell at the Pages path and reloads offline",
     await page.reload();
     await expect(page.getByRole("heading", { name: "Component Flow Explorer" })).toBeVisible();
     await expect(page.locator("#summary")).toContainText("5 flux");
+    await page.locator("#analyse-space").click();
     await page.getByRole("button", { name: "Matrice DSM" }).click();
     await expect(page.locator("#table")).toBeVisible();
     expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(

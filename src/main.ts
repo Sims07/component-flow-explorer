@@ -1,3 +1,4 @@
+import { mountJourney } from "./shell/journey";
 import { mountStudio } from "./architecture-studio/ui/studio";
 import { createLocalStudio } from "./architecture-studio/adapters/local-studio";
 import { exportDrawio } from "./architecture-studio/adapters/drawio-export";
@@ -64,12 +65,18 @@ const grains = mountGrains(
   () => technical.refreshInspector(),
   studio.resize,
 );
+let resetJourney: (() => void) | undefined;
+let importedTechnical = false;
 const technical = mountExplorer(
   document,
   createFileImporter(),
   technicalRenderer,
   createIndexedDbLastImport(() => window.indexedDB),
-  (label) => sourceMenu.showSource("technical", label),
+  (label) => {
+    sourceMenu.showSource("technical", label);
+    importedTechnical = label !== null;
+    resetJourney?.();
+  },
   createLocalArchitectureProfile(() => window.localStorage, new URL("./", location.href).pathname),
   grains.componentLineage,
   grains.openBusinessComposition,
@@ -82,6 +89,7 @@ mountSsaSource(
     grains.setDataset(dataset, imported);
     ssaCatalog = dataset;
     updateStudioCatalog();
+    resetJourney?.();
   },
   (label) => sourceMenu.showSource("ssa", label),
 );
@@ -95,10 +103,17 @@ mountLineageSource(
     grains.setLineageDataset(dataset, imported);
     lineageCatalog = dataset;
     updateStudioCatalog();
+    resetJourney?.();
   },
   (label) => sourceMenu.showSource("lineage", label),
 );
 
+resetJourney = mountJourney(grains, technical, () => ({
+  demo: !importedTechnical && !ssaCatalog && !lineageCatalog,
+  technical: importedTechnical || (!ssaCatalog && !lineageCatalog) ? technical.dataset() : null,
+  macro: ssaCatalog,
+  reference: lineageCatalog,
+}));
 const version = document.getElementById("app-version");
 const updateStatus = document.getElementById("app-update-status");
 const updateButton = document.querySelector<HTMLButtonElement>("#app-update");

@@ -244,6 +244,14 @@ export function mountBusinessArchitecture(
   }
 
   return {
+    route: () => [mode, scope?.id, detail?.id, focus],
+    capture() {
+      const saved = { mode, scope, detail, focus, userPicked, page, inspectorPage, inspectorKey, query: search.value };
+      return () => {
+        ({ mode, scope, detail, focus, userPicked, page, inspectorPage, inspectorKey } = saved);
+        search.value = saved.query;
+      };
+    },
     active: () => Boolean(mode),
     resetDataset: () => reset(mode),
     setLineage(lineage: LineageDataset) {

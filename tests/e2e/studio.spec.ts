@@ -8,7 +8,7 @@ test("builds an architecture diagram from both existing sources and exports an e
   isMobile,
 }) => {
   await page.goto("/");
-  const entry = page.getByRole("button", { name: "Schémas", exact: true });
+  const entry = page.getByRole("button", { name: "Composer", exact: true });
   const studio = page.getByRole("main", { name: "Atelier de schémas" });
   await entry.click();
   await expect(studio.getByText("Importe tes échanges SSA", { exact: false })).toBeVisible();
@@ -115,7 +115,7 @@ test("builds an architecture diagram from both existing sources and exports an e
 
 test("removes a note directly from the diagram, with undo and persistence", async ({ page }) => {
   await page.goto("/");
-  const entry = page.getByRole("button", { name: "Schémas", exact: true });
+  const entry = page.getByRole("button", { name: "Composer", exact: true });
   const studio = page.getByRole("main", { name: "Atelier de schémas" });
   await entry.click();
   await studio.getByRole("button", { name: "+ Note", exact: true }).click();

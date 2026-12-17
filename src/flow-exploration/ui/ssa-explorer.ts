@@ -129,6 +129,10 @@ export function mountSsaExplorer(
 ): {
   setDataset(dataset: SsaDataset | null): void;
   setMode(mode: Mode): void;
+  analyzeSelection(): boolean;
+  route(): unknown;
+  capture(): () => void;
+  open(id: string, flow: boolean): void;
   resize(): void;
   refreshInspector(): void;
 } {
@@ -285,6 +289,7 @@ export function mountSsaExplorer(
       drilldown = null;
       render();
     });
+    button.dataset.macroView = viewName;
     buttons.set(viewName, button);
     tabs.append(button);
   }
@@ -339,6 +344,17 @@ export function mountSsaExplorer(
         ["État", dataset?.states.get(original.id) || UNKNOWN],
       ]),
     ];
+    if (mode === "ssa")
+      for (const system of [source, targetSystem])
+        if (system)
+          items.push(
+            action("Inspecter " + nameOf(system.id), () => {
+              selected = { kind: "node", id: system.id };
+              drilldown = null;
+              renderer.highlight(selected);
+              inspectNode(system.id);
+            }),
+          );
     if (source) items.push(element("h4", "Projet de l’émetteur"), systemDetails(source));
     if (targetSystem) items.push(element("h4", "Projet du récepteur"), systemDetails(targetSystem));
     inspector.replaceChildren(...items);
@@ -671,6 +687,7 @@ export function mountSsaExplorer(
     drilldown = null;
     renderer.highlight(selection);
     inspect(selection);
+    container.dispatchEvent(new Event("explorationchange", { bubbles: true }));
   });
   state.onchange = patrimoine.onchange = () => {
     matrix = defaultPreferences.matrix;
@@ -723,6 +740,34 @@ export function mountSsaExplorer(
       );
       applyPreferences(defaultPreferences);
       render();
+    },
+    analyzeSelection() {
+      if (selected?.kind !== "node" || !visibleNodes.has(selected.id)) return false;
+      focusOn(selected.id);
+      return true;
+    },
+    route: () => [view, selected, drilldown, focusTarget],
+    capture() {
+      const saved = currentPreferences(),
+        viewport = renderer.captureViewport?.();
+      return () => {
+        applyPreferences(saved);
+        render();
+        viewport?.();
+      };
+    },
+    open(id, flow) {
+      applyPreferences(defaultPreferences);
+      view = "map";
+      render();
+      if (flow) {
+        const original = originalFlows.get(id);
+        if (original) inspectOriginal(original);
+      } else {
+        selected = { kind: "node", id };
+        renderer.highlight(selected);
+        inspectNode(id);
+      }
     },
     setMode: switchMode,
     refreshInspector() {

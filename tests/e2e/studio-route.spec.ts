@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 test("moves a flux horizontally, undo/reset work and draw.io keeps its route", async ({ page, isMobile }) => {
   await page.goto("/");
-  const entry = page.getByRole("button", { name: "Schémas", exact: true });
+  const entry = page.getByRole("button", { name: "Composer", exact: true });
   const studio = page.getByRole("main", { name: "Atelier de schémas" });
   await entry.click();
   const sources = page.locator("#ssa-file");

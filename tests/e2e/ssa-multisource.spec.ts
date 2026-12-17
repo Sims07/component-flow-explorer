@@ -105,6 +105,7 @@ test("supports SSA without a technical import and a later replacement only switc
   await page.getByRole("combobox", { name: "Périmètre" }).selectOption("patrimoine");
   const macro = page.locator("#ssa-app");
   await expect(macro).toBeVisible();
+  await page.locator("#analyse-space").click();
   await macro.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
   await macro.getByRole("button", { name: "Dossiers", exact: true }).click();
   const inspector = macro.getByRole("complementary", { name: "Inspecteur SSA" });
