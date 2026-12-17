@@ -1,8 +1,9 @@
 import { mountGuide } from "./guide-panel";
 import type { mountGrains } from "./mount-grains";
 import type { mountExplorer } from "../flow-exploration/ui/explorer";
-import { action, element, renderStats, type Stat } from "../shared/ui/design-system/controls";
+import { action, element } from "../shared/ui/design-system/controls";
 import { catalogue, type Hit, type Sources } from "./discovery";
+import { renderWorkspaces, renderSourceOverview } from "./discovery-home";
 
 interface Step {
   key: string;
@@ -53,9 +54,16 @@ export function mountJourney(
     analyse = get("analyse-space");
   // An import can replace both the active scope and its views asynchronously.
   const inputs = Array.from(document.querySelectorAll<HTMLInputElement>("#file, #ssa-file, #lineage-file"));
+  renderWorkspaces(get("discovery-workspaces"), (id) => get(id).click());
   const guard = () => {
     const busy = inputs.some((input) => input.disabled);
-    for (const button of [explore, analyse, get("guided"), get("journey-home")])
+    for (const button of [
+      explore,
+      analyse,
+      get("guided"),
+      get("journey-home"),
+      ...home.querySelectorAll("[data-workspace-target]"),
+    ])
       button.toggleAttribute("disabled", busy);
   };
   const observer = new MutationObserver(guard);
@@ -123,28 +131,12 @@ export function mountJourney(
     get("discovery-main").hidden = false;
     const data = sources();
     catalog ??= catalogue(data);
-    const stats: Stat[] = [];
-    if (data.macro)
-      stats.push(
-        [catalog.counts.get("patrimoine") ?? 0, "patrimoines"],
-        [data.macro.systems.length, "SSA émetteurs ou récepteurs"],
-        [data.macro.graph.flows.length, "échanges SSA"],
-      );
-    if (data.reference)
-      stats.push(
-        [catalog.counts.get("ssa") ?? 0, "SSA référencés"],
-        [catalog.counts.get("co") ?? 0, "CO"],
-        [catalog.counts.get("cl") ?? 0, "CL"],
-      );
-    if (data.technical)
-      stats.push(
-        [data.technical.graph.components.length, "composants"],
-        [data.technical.graph.flows.length, "flux techniques"],
-      );
-    renderStats(get("discovery-stats"), stats);
+    const overview = get("discovery-stats");
+    renderSourceOverview(overview, data, catalog.counts);
+    get("discovery-overview").hidden = !overview.childElementCount;
     get("discovery-title").textContent = data.demo
-      ? "Découvrir le système d’information · Démonstration"
-      : "Découvrir le système d’information";
+      ? "Explorer votre système d’information · Démonstration"
+      : "Explorer votre système d’information";
     const actions = get("discovery-actions");
     actions.replaceChildren();
     function shortcut(label: string, run: () => void) {
@@ -176,7 +168,7 @@ export function mountJourney(
       shortcut("Étudier un impact", () => technicalView("impact"));
       shortcut("Examiner les cycles", () => technicalView("metrics"));
     }
-    if (!stats.length) actions.append(element("p", "Importez une source pour commencer."));
+    if (!overview.childElementCount) actions.append(element("p", "Importez une source pour commencer."));
     actions.append(
       action("Ouvrir les sources", () => {
         setTimeout(() => get("source-start-button").click(), 0);
@@ -187,14 +179,21 @@ export function mountJourney(
     const seen = new Set<string>();
     for (const [i, step] of [...steps].reverse()) {
       if (i > index || step.home || seen.has(step.title)) continue;
-      if (!seen.size) recent.append(element("h3", "Reprendre mon exploration"));
+      if (!seen.size) {
+        const heading = element("h2", "Reprendre mon exploration");
+        heading.className = "ds-section-title";
+        recent.append(heading);
+      }
       seen.add(step.title);
-      recent.append(
-        action(step.title, () => {
-          step.restore();
-          sync();
-        }),
-      );
+      const resume = action(step.title, () => {
+        step.restore();
+        sync();
+      });
+      resume.className = "ds-recent-link";
+      const arrow = element("span", "›");
+      arrow.setAttribute("aria-hidden", "true");
+      resume.append(arrow);
+      recent.append(resume);
       if (seen.size === 5) break;
     }
     home.hidden = false;

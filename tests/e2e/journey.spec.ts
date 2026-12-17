@@ -42,3 +42,47 @@ test("back from dependencies restores sorted metrics, forward restores focus", a
   await page.goForward();
   await expect(page.locator("#inspector h3").first()).toContainText("Référentiel");
 });
+
+test("home gives primary tasks a distinct hierarchy and keeps dense workspace controls", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.locator("#journey-home").click();
+  const home = page.locator("#discovery");
+  const search = page.locator("#discovery-query");
+  const card = home.getByRole("button", { name: "Ouvrir Explorer" });
+  const title = page.locator("#discovery-title");
+  const titleSize = await title.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  const cardSize = await card.locator("strong").evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  const metricSize = await home
+    .locator(".ds-stats strong")
+    .first()
+    .evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  expect(titleSize).toBeGreaterThanOrEqual(28);
+  expect(cardSize).toBeGreaterThanOrEqual(19);
+  expect(metricSize).toBeGreaterThanOrEqual(31);
+  expect((await search.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  expect((await home.boundingBox())!.width).toBeGreaterThan(1100);
+  expect((await card.boundingBox())!.height).toBeGreaterThan(110);
+  await expect(home.getByText("Cartographie technique", { exact: true })).toBeVisible();
+  await expect(home.getByText("SSA référencés", { exact: true })).toHaveCount(0);
+  await card.click();
+  await expect(page.locator("#technical-app")).toBeVisible();
+  await expect(page.locator("#explore-space")).toHaveAttribute("aria-pressed", "true");
+  expect((await page.locator("#zoom-in").boundingBox())!.height).toBeLessThan(42);
+  await page.locator("#journey-home").click();
+  await home.getByRole("button", { name: "Ouvrir Analyser" }).click();
+  await expect(page.locator("#analyse-space")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#journey-home").click();
+  await home.getByRole("button", { name: "Ouvrir Composer" }).click();
+  await expect(page.locator("#studio-app")).toBeVisible();
+  await page.locator("#journey-home").click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const explorer = (await card.boundingBox())!;
+  const analyser = (await home.getByRole("button", { name: "Ouvrir Analyser" }).boundingBox())!;
+  expect(analyser.y).toBeGreaterThan(explorer.y + explorer.height - 1);
+  await card.focus();
+  await expect(card).toBeFocused();
+  await card.press("Enter");
+  await expect(page.locator("#technical-app")).toBeVisible();
+});

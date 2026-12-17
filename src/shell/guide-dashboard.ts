@@ -45,7 +45,9 @@ export function dashboardResults(guide: Choice): { rows: Result[]; categories: C
 function appendDetails(container: HTMLElement, item: Choice, open: Open) {
   if (item.target) {
     const target = item.target;
-    container.append(action("Ouvrir dans l’explorateur", () => open(target)));
+    const destination = action("Ouvrir dans l’explorateur", () => open(target));
+    destination.className = "ds-primary";
+    container.append(destination);
   }
   const children = item.next?.() ?? [];
   if (!children.length) return;
@@ -143,6 +145,7 @@ export function renderDashboard(panel: HTMLElement, guide: Choice, state: Dashbo
     updatePressed();
     table.querySelector<HTMLButtonElement>('[data-result="' + selected + '"]')?.focus();
   });
+  close.className = "ds-quiet";
   const detail = element("div");
   inspector.append(close, detail);
   const updatePressed = () => {

@@ -6,6 +6,7 @@ export const Demonstration = {
   render: () => {
     const root = element("main");
     root.id = "discovery";
+    root.className = "ds-comfort";
     const panel = element("section");
     panel.id = "guide-panel";
     const status = element("p");
@@ -26,6 +27,7 @@ export const Analyse = {
   render: () => {
     const root = element("main");
     root.id = "discovery";
+    root.className = "ds-comfort";
     const panel = element("section");
     panel.id = "guide-panel";
     root.append(panel);

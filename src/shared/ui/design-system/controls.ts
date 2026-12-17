@@ -138,3 +138,31 @@ export function scoreLegend(): HTMLElement {
   legend.append(element("span", "Intensité des échanges, pas criticité."));
   return legend;
 }
+
+export function actionCard(title: string, description: string, run: () => void, icon: SVGElement): HTMLButtonElement {
+  const button = action("", run);
+  button.className = "ds-action-card";
+  button.setAttribute("aria-label", "Ouvrir " + title);
+  button.setAttribute("aria-description", description);
+  const mark = element("span");
+  mark.className = "ds-action-card-icon";
+  mark.setAttribute("aria-hidden", "true");
+  mark.append(icon);
+  const arrow = element("span", "→");
+  arrow.className = "ds-action-card-arrow";
+  arrow.setAttribute("aria-hidden", "true");
+  const caption = element("span", description);
+  caption.className = "ds-action-card-description";
+  button.append(mark, element("strong", title), arrow, caption);
+  return button;
+}
+
+export function metricGroup(title: string, values: readonly Stat[]): HTMLElement {
+  const group = element("section");
+  group.className = "ds-panel ds-metric-group";
+  const stats = element("div");
+  stats.className = "ds-stats";
+  renderStats(stats, values);
+  group.append(element("h3", title), stats);
+  return group;
+}
