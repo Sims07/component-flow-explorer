@@ -52,5 +52,4 @@ Les huit analyses utilisent un tableau de bord distinct de la navigation hiérar
 
 Le module `shell/discovery-home` compose les cartes d’entrée et les indicateurs groupés à partir des sources en mémoire. Les cartes appellent les mêmes commandes que la navigation principale ; aucune route, règle de rapprochement ou donnée métier supplémentaire n’est créée. Les densités et rôles typographiques sont centralisés dans le Design System.
 
-
 La navigation du shell maintient trois destinations principales stables. Les explorateurs conservent leurs sous-vues, et le titre de vue est dérivé de la sélection active. Quitter Composer restaure le périmètre précédent sans modifier le schéma.
