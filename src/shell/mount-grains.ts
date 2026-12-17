@@ -121,6 +121,7 @@ export function mountGrains(
     if (selected !== "technical" && selected !== "studio") choose("technical");
   });
   return {
+    onSoftware: lineageView.onSoftware,
     current: () => selected,
     analyzeSelection: () => (selected === "ssa" || selected === "patrimoine") && explorer?.analyzeSelection(),
     choose,

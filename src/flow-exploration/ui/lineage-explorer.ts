@@ -82,6 +82,7 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
   let selected = "";
   let focusedCo = "";
   let loaded = false;
+  let openSoftware: ((row: LineageRow) => void) | undefined;
   let bySsa = new Map<string, LineageRow[]>();
   let byCl = new Map<string, LineageRow[]>();
   let byModule = new Map<string, LineageRow[]>();
@@ -139,6 +140,7 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
           meta,
           action("Voir les usages", () => switchView("usages", first.clId)),
         );
+        if (openSoftware) row.append(action("Voir les flux", () => openSoftware?.(first)));
         list.append(row);
       }
       const title = records[0]!.coName || "CO non renseigné";
@@ -164,6 +166,7 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
         ["Fabricant", [...new Set(cl.map((row) => row.manufacturer).filter(Boolean))].join(" · ")],
       ]),
     );
+    if (openSoftware && cl[0]) content.append(action("Voir les flux", () => openSoftware?.(cl[0]!)));
     const usage = unique(cl, (row) => JSON.stringify([row.ssaId, lineageCoKey(row.coName)]));
     const list = element("ul");
     list.className = "lineage-list";
@@ -289,6 +292,9 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
   render();
 
   return {
+    onSoftware(run: (row: LineageRow) => void) {
+      openSoftware = run;
+    },
     route: () => [mode, selected, focusedCo],
     capture() {
       const saved = { mode, selected, focusedCo, query: search.value, hide: hideDeprecated.checked };

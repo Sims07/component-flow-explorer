@@ -1,0 +1,157 @@
+import { action, element, field } from "../shared/ui/design-system/controls";
+import type { LineageRow } from "../flow-exploration/domain/lineage";
+import { buildGuides, type Choice } from "./guides";
+import type { Hit, Sources } from "./discovery";
+
+interface Level {
+  choice: Choice;
+  filter: string;
+  page: number;
+}
+const limit = 30;
+const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+export function mountGuide(
+  panel: HTMLElement,
+  sources: () => Sources,
+  open: (target: Pick<Hit, "id" | "kind" | "co">) => void,
+) {
+  let model: ReturnType<typeof buildGuides> | undefined;
+  let path: Level[] = [];
+  const catalog = () => (model ??= buildGuides(sources()));
+  function enter(choice: Choice) {
+    path = [...path, { choice, filter: "", page: 0 }];
+    render();
+  }
+  function render() {
+    const level = path.at(-1);
+    panel.hidden = !level;
+    panel.replaceChildren();
+    if (!level) return;
+    const crumbs = element("nav");
+    crumbs.className = "ds-toolbar";
+    crumbs.setAttribute("aria-label", "Étapes du parcours");
+    path.slice(0, -1).forEach(({ choice }, index) => {
+      const button = action(choice.label, () => {
+        path = path.slice(0, index + 1);
+        render();
+      });
+      button.className = "ds-quiet";
+      crumbs.append(button, element("span", "›"));
+    });
+    const title = element("h2", level.choice.label);
+    title.tabIndex = -1;
+    const description = element("p", level.choice.detail);
+    const items = level.choice.next?.() ?? [];
+    const filter = element("input");
+    filter.type = "search";
+    filter.value = level.filter;
+    const count = element("p");
+    count.setAttribute("role", "status");
+    const results = element("div");
+    results.className = "guide-items";
+    const pages = element("div");
+    pages.className = "ds-toolbar";
+    const refresh = () => {
+      const search = normalize(filter.value);
+      const matches = search
+        ? items.filter((item) => normalize(item.label + " " + item.detail).includes(search))
+        : items;
+      const start = level.page * limit;
+      count.textContent = matches.length
+        ? matches.length > limit
+          ? start + 1 + "–" + Math.min(start + limit, matches.length) + " sur " + matches.length
+          : matches.length + " élément(s)"
+        : search
+          ? "Aucun résultat pour ce filtre."
+          : "Aucun élément dans ce périmètre.";
+      results.replaceChildren();
+      pages.replaceChildren();
+      for (const item of matches.slice(start, start + limit)) {
+        const label = element("strong", item.label);
+        const detail = element("span", item.detail);
+        const row =
+          item.target || item.next
+            ? action("", () => {
+                if (item.target) open(item.target);
+                else enter(item);
+              })
+            : element("p");
+        row.append(label, detail);
+        if (item.next) label.append(" ›");
+        results.append(row);
+      }
+      if (matches.length > limit) {
+        for (const [delta, text] of [
+          [-1, "Page précédente"],
+          [1, "Page suivante"],
+        ] as const) {
+          const button = action(text, () => {
+            level.page += delta;
+            refresh();
+            title.focus();
+          });
+          button.disabled = delta === 1 ? start + limit >= matches.length : start === 0;
+          pages.append(button);
+        }
+      }
+    };
+    filter.oninput = () => {
+      level.page = 0;
+      level.filter = filter.value;
+      refresh();
+    };
+    panel.append(crumbs, title, description);
+    if (items.length > 5 || level.filter) panel.append(field("Filtrer cette étape", filter));
+    panel.append(count, results, pages);
+    refresh();
+    title.focus();
+  }
+  function start(hierarchy = false) {
+    path = [];
+    const data = sources();
+    const tips = [
+      !data.reference ? "le référentiel pour la composition, les CL et les livraisons" : "",
+      !data.macro ? "les échanges SSA pour les liens entre patrimoines" : "",
+      !data.technical || data.demo ? "les échanges techniques pour analyser les flux" : "",
+    ].filter(Boolean);
+    enter({
+      label: "Parcours guidés",
+      detail:
+        (data.demo ? "Démonstration. " : "") +
+        (tips.length
+          ? "Importez " + tips.join(", ") + "."
+          : "Choisissez un parcours. Chaque étape conserve le chemin parcouru."),
+      next: () => catalog().guides,
+    });
+    const first = catalog().guides[0];
+    if (hierarchy && data.reference && first) enter(first);
+  }
+  return {
+    start,
+    fromCl(row: LineageRow) {
+      start();
+      enter({
+        label: row.clName,
+        detail: "Flux du CL, tous rattachements confondus",
+        next: () => catalog().software(row),
+      });
+    },
+    hide() {
+      path = [];
+      render();
+    },
+    reset() {
+      model = undefined;
+      path = [];
+      render();
+    },
+    route: () => path.map((level) => level.choice.label),
+    capture() {
+      const saved = path.map((level) => ({ ...level }));
+      return () => {
+        path = saved.map((level) => ({ ...level }));
+        render();
+      };
+    },
+  };
+}

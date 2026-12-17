@@ -978,3 +978,34 @@ body:has(#discovery:not([hidden]))
     row-gap: 0;
   }
 }
+#guide-panel h2 {
+  scroll-margin-top: 4rem;
+  overflow-wrap: anywhere;
+}
+#guide-panel nav {
+  flex-wrap: wrap;
+}
+.guide-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: var(--ds-gap);
+  margin-block: var(--ds-space);
+}
+.guide-items strong,
+.guide-items span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.guide-items span {
+  margin-top: 0.35rem;
+  color: var(--ds-muted);
+  font-size: 0.92rem;
+}
+@media (max-width: 600px) {
+  #journey {
+    flex-wrap: wrap;
+  }
+  #trail:not(:empty) {
+    flex-basis: 100%;
+  }
+}
