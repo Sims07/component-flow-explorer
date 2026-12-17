@@ -18,6 +18,7 @@ export interface DrawioEdge {
   kind: "imported" | "manual";
   points?: readonly { x: number; y: number }[];
   state?: string;
+  plannedState?: string;
   labelOffset?: { x: number; y: number };
 }
 
@@ -76,7 +77,7 @@ export function exportDrawio(title: string, nodes: readonly DrawioNode[], edges:
     const source = identities.get(edge.source);
     const target = identities.get(edge.target);
     if (!source || !target) return [];
-    const state = lifecycle(edge.state);
+    const state = lifecycle(edge.plannedState ?? edge.state);
     const dash =
       state === "future"
         ? "dashed=1;strokeColor=#416fa1;"

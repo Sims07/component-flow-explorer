@@ -16,7 +16,14 @@ export function pathPoints(path: string): StudioPoint[] {
   return points.filter((p, i) => {
     const a = points[i - 1],
       b = points[i + 1];
-    return !a || !b || !((a.x === p.x && p.x === b.x) || (a.y === p.y && p.y === b.y));
+    return (
+      !a ||
+      !b ||
+      !(
+        (a.x === p.x && p.x === b.x && (p.y - a.y) * (b.y - p.y) >= 0) ||
+        (a.y === p.y && p.y === b.y && (p.x - a.x) * (b.x - p.x) >= 0)
+      )
+    );
   });
 }
 

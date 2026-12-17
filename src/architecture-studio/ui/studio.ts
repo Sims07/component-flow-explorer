@@ -846,14 +846,16 @@ export function mountStudio(
     const all = board().edges;
     const groups = new Map<string, StudioEdge[]>();
     for (const edge of all) {
-      const key = JSON.stringify([edge.source, edge.target, edge.kind, edge.state ?? ""]);
+      const key = JSON.stringify([edge.source, edge.target, edge.kind, edge.plannedState ?? edge.state ?? ""]);
       const batch = groups.get(key) ?? [];
       batch.push(edge);
       groups.set(key, batch);
     }
     const visible = grouped ? [...groups.values()].map((batch) => batch[0]!) : all;
     for (const { edge, route, source, target, lane } of studioRoutes(shapes, visible)) {
-      const batch = groups.get(JSON.stringify([edge.source, edge.target, edge.kind, edge.state ?? ""])) ?? [edge];
+      const batch = groups.get(
+        JSON.stringify([edge.source, edge.target, edge.kind, edge.plannedState ?? edge.state ?? ""]),
+      ) ?? [edge];
       const isGroup = grouped && batch.length > 1;
       const routeOf = (next: StudioEdge) => routeFor(source, target, lane, next, shapes);
       const select = () => {
@@ -867,15 +869,20 @@ export function mountStudio(
       const isSelected = edge.id === selectedWire;
       const label = action(isGroup ? batch.length + " échanges" : edge.label || "Flux sans libellé", select);
       label.dataset.wireId = edge.id;
-      label.className = "studio-wire-label " + edge.kind + " " + lifecycle(edge.state);
+      label.className = "studio-wire-label " + edge.kind + " " + lifecycle(edge.plannedState ?? edge.state);
       label.setAttribute("aria-label", "Déplacer le flux : " + (edge.label || "sans libellé"));
       label.setAttribute("aria-pressed", String(isSelected));
       label.title = isGroup
         ? batch.map((e) => e.label).join("\n")
-        : (edge.state ? edge.state + " · " : "") +
+        : ((edge.plannedState ?? edge.state) ? (edge.plannedState ?? edge.state) + " · " : "") +
           "Glisser vers la gauche ou la droite. Alt pour déplacer le libellé seul.";
       const connector = svg("path", {
-        class: "studio-edge " + edge.kind + " " + lifecycle(edge.state) + (isSelected ? " studio-edge-selected" : ""),
+        class:
+          "studio-edge " +
+          edge.kind +
+          " " +
+          lifecycle(edge.plannedState ?? edge.state) +
+          (isSelected ? " studio-edge-selected" : ""),
         "marker-end": `url(#studio-arrow-${edge.kind})`,
       });
       const paint = (value: typeof route) => {
@@ -1278,7 +1285,7 @@ export function mountStudio(
     const suggestions = suggestStudioEdges(current, catalog.flows);
     const imported = new Map(current.edges.filter((edge) => edge.kind === "imported").map((edge) => [edge.id, edge]));
     const available = new Map(suggestions.map((edge) => [edge.id, edge]));
-    for (const [id, edge] of imported) if (!available.has(id)) available.set(id, edge);
+    for (const [id, edge] of imported) available.set(id, edge);
     flowCount.textContent = `${imported.size} affiché${imported.size > 1 ? "s" : ""} sur ${available.size}`;
     flowList.replaceChildren();
     routeTip.hidden = !current.edges.length;
@@ -1294,7 +1301,7 @@ export function mountStudio(
       const from = current.nodes.find((node) => node.id === edge.source);
       const to = current.nodes.find((node) => node.id === edge.target);
       text.append(element("strong", edge.label), element("small", (from?.label ?? "?") + " → " + (to?.label ?? "?")));
-      if (edge.state) text.append(element("small", edge.state));
+      if (edge.plannedState ?? edge.state) text.append(element("small", edge.plannedState ?? edge.state));
       check.onchange = () => {
         edit(check.checked ? putStudioEdge(board(), edge) : removeStudioEdge(board(), edge.id));
         [...flowList.querySelectorAll("input")]
@@ -1331,8 +1338,18 @@ export function mountStudio(
       const right = action("→", () => nudge(currentOffset + 10, 1));
       right.setAttribute("aria-label", "Décaler le flux vers la droite");
       const reset = action("Automatique", () => {
-        const { id, source, target, kind, label, state } = wire;
-        edit(putStudioEdge(board(), { id, source, target, kind, label, ...(state ? { state } : {}) }));
+        const { id, source, target, kind, label, state, plannedState } = wire;
+        edit(
+          putStudioEdge(board(), {
+            id,
+            source,
+            target,
+            kind,
+            label,
+            ...(state ? { state } : {}),
+            ...(plannedState ? { plannedState } : {}),
+          }),
+        );
         findWire(id)?.focus({ preventScroll: true });
       });
       reset.setAttribute("aria-label", "Rétablir le tracé automatique");
@@ -1372,14 +1389,18 @@ export function mountStudio(
       controls.append(left, right, reset, labelMode, addPoint);
       if (wire.state) routePanel.append(element("small", "État · " + wire.state));
       const state = element("select");
-      state.setAttribute("aria-label", "État du flux dessiné");
-      if (wire.kind === "manual") {
-        for (const value of ["", "Existant", "Futur", "À supprimer"])
-          state.append(option(value, value || "Non renseigné"));
-        state.value = wire.state ?? "";
-        state.onchange = () => edit(putStudioEdge(board(), { ...wire, state: state.value }));
-        routePanel.append(field("État", state));
-      }
+      state.setAttribute("aria-label", "État dans ce schéma");
+      for (const value of ["", "Existant", "Futur", "À supprimer"])
+        state.append(option(value, value || "État d’origine"));
+      state.value = wire.plannedState ?? "";
+      state.onchange = () => {
+        const { plannedState: previous, ...base } = wire;
+        const value = state.value;
+        if (value === "Existant" || value === "Futur" || value === "À supprimer")
+          edit(putStudioEdge(board(), { ...base, plannedState: value }));
+        else if (previous) edit(putStudioEdge(board(), base));
+      };
+      routePanel.append(field("État dans ce schéma", state));
 
       routePanel.append(
         element("small", "Glisse les segments ou double-clique le tracé sélectionné pour ajouter un point."),

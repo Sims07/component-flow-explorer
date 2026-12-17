@@ -56,6 +56,7 @@ export interface StudioEdge {
   readonly waypoints?: readonly StudioCoordinate[];
   readonly labelOffset?: StudioCoordinate;
   readonly state?: string;
+  readonly plannedState?: "Existant" | "Futur" | "À supprimer";
   readonly start?: Anchor;
   readonly end?: Anchor;
   readonly id: string;
@@ -66,7 +67,10 @@ export interface StudioEdge {
   readonly offsetX?: number;
 }
 
-export type StudioFlow = Omit<StudioEdge, "kind" | "offsetX" | "start" | "end" | "waypoints" | "labelOffset">;
+export type StudioFlow = Omit<
+  StudioEdge,
+  "kind" | "offsetX" | "start" | "end" | "waypoints" | "labelOffset" | "plannedState"
+>;
 
 export interface StudioBoard {
   readonly version: 1;
@@ -133,6 +137,10 @@ function edge(value: unknown): value is StudioEdge {
       (Array.isArray(value.waypoints) && value.waypoints.length <= 100 && value.waypoints.every(coordinate))) &&
     (value.labelOffset === undefined || coordinate(value.labelOffset)) &&
     (value.state === undefined || label(value.state)) &&
+    (value.plannedState === undefined ||
+      value.plannedState === "Existant" ||
+      value.plannedState === "Futur" ||
+      value.plannedState === "À supprimer") &&
     validAnchor(value.start) &&
     validAnchor(value.end) &&
     key(value.id) &&

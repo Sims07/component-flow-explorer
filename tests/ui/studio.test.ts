@@ -261,6 +261,14 @@ it("groups only like-directed flows, edits segment points and exports separate l
   expect(studio.panel.querySelectorAll(".studio-edge")).toHaveLength(3);
   const edge = studio.panel.querySelector(".studio-edge-selected")!;
   const route = edge.getAttribute("d");
+  const state = studio.panel.querySelector<HTMLSelectElement>('select[aria-label="État dans ce schéma"]')!;
+  state.value = "À supprimer";
+  state.dispatchEvent(new Event("change"));
+  expect(studio.panel.querySelector(".studio-edge-selected.retiring")).not.toBeNull();
+  const resetState = studio.panel.querySelector<HTMLSelectElement>('select[aria-label="État dans ce schéma"]')!;
+  resetState.value = "";
+  resetState.dispatchEvent(new Event("change"));
+  expect(studio.panel.querySelector(".studio-edge-selected.retiring")).toBeNull();
   get("Libellé seul").click();
   get("Déplacer le flux : Consulter").dispatchEvent(
     new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
