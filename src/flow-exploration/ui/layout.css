@@ -1072,6 +1072,10 @@ body:has(#discovery:not([hidden]))
   .studio-navigation button {
     font-size: var(--ds-type-dense);
   }
+  .studio-navigation button {
+    flex-basis: auto;
+    padding-inline: 0;
+  }
   .workspace-home svg {
     width: 16px;
   }
