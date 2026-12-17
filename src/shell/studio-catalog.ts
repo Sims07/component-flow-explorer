@@ -116,7 +116,15 @@ export function studioCatalog(ssa: SsaDataset | null, lineage: LineageDataset | 
     const key = JSON.stringify([source, target, label]);
     const occurrence = (seen.get(key) ?? 0) + 1;
     seen.set(key, occurrence);
-    return [{ id: JSON.stringify([source, target, label, occurrence]), source, target, label }];
+    return [
+      {
+        id: JSON.stringify([source, target, label, occurrence]),
+        source,
+        target,
+        label,
+        ...(ssa?.states.get(flow.id) ? { state: ssa.states.get(flow.id)! } : {}),
+      },
+    ];
   });
   return { systems: [...records.values()].sort((a, b) => compare.compare(a.label, b.label)), flows };
 }

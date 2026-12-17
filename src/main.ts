@@ -1,3 +1,9 @@
+import {
+  assignArchitectureRules,
+  defaultArchitectureGrid,
+  defaultArchitecturePlacement,
+} from "./flow-exploration/domain/architecture-rules";
+import { classifyComponent } from "./flow-exploration/domain/component-kind";
 import { mountJourney } from "./shell/journey";
 import { mountStudio } from "./architecture-studio/ui/studio";
 import { createLocalStudio } from "./architecture-studio/adapters/local-studio";
@@ -28,6 +34,7 @@ const sourceMenu = mountSourceMenu(document);
 const technicalRenderer = createCytoscapeRenderer(container, overview);
 const studioRoot = document.getElementById("studio-app");
 if (!studioRoot) throw new Error("Missing studio panel.");
+const placementStore = createLocalArchitectureProfile(() => window.localStorage, new URL("./", location.href).pathname);
 const studio = mountStudio(
   studioRoot,
   createLocalStudio(() => window.localStorage, new URL("./", location.href).pathname),
@@ -49,6 +56,29 @@ const studio = mountStudio(
       if (sourceMenu) sourceMenu.open = true;
       document.getElementById("sources-trigger")?.focus();
     }, 0),
+  (name) => {
+    let profile;
+    try {
+      profile = placementStore.load();
+    } catch {
+      profile = { ...defaultArchitectureGrid, rules: [] };
+    }
+    const endpoint = { name, technicalName: name };
+    const index = assignArchitectureRules([endpoint], profile.rules).get(endpoint);
+    const position =
+      (index === undefined ? undefined : profile.rules[index]) ??
+      defaultArchitecturePlacement(classifyComponent(endpoint));
+    return {
+      row: Math.max(
+        0,
+        profile.rows.findIndex((r) => r.id === position.row),
+      ),
+      column: Math.max(
+        0,
+        profile.columns.findIndex((c) => c.id === position.column),
+      ),
+    };
+  },
 );
 let ssaCatalog: SsaDataset | null = null;
 let lineageCatalog: LineageDataset | null = null;
@@ -77,7 +107,7 @@ const technical = mountExplorer(
     importedTechnical = label !== null;
     resetJourney?.();
   },
-  createLocalArchitectureProfile(() => window.localStorage, new URL("./", location.href).pathname),
+  placementStore,
   grains.componentLineage,
   grains.openBusinessComposition,
 );

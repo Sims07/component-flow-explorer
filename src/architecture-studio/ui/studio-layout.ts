@@ -1,3 +1,4 @@
+import { pathPoints } from "./route-edit";
 import { anchoredRoute } from "./anchors";
 import type { StudioEdge, StudioNode } from "../domain/studio";
 import type { DiagramShape, StudioPoint } from "../ports/studio-workspace";
@@ -147,8 +148,51 @@ export function studioRoute(source: DiagramShape, target: DiagramShape, lane: nu
   return { path: `M${from} ${y1}H${midX}V${y2}H${to}`, labelX: midX, labelY: (y1 + y2) / 2 };
 }
 
+export function routeFor(
+  source: DiagramShape,
+  target: DiagramShape,
+  lane: number,
+  edge: StudioEdge,
+  shapes: readonly DiagramShape[],
+): Route {
+  let route =
+    edge.start || edge.end || edge.waypoints?.length
+      ? anchoredRoute(source, target, lane, edge, shapes)
+      : studioRoute(source, target, lane, edge.offsetX);
+  const points = route.points ?? pathPoints(route.path);
+  const blocked = shapes.some(
+    (box) =>
+      box.id !== source.id &&
+      box.id !== target.id &&
+      !box.parentId &&
+      points.slice(1).some((b, i) => {
+        const a = points[i]!;
+        return (
+          Math.max(a.x, b.x) > box.x &&
+          Math.min(a.x, b.x) < box.x + box.width &&
+          Math.max(a.y, b.y) > box.y &&
+          Math.min(a.y, b.y) < box.y + box.height
+        );
+      }),
+  );
+  if (blocked && !edge.waypoints?.length)
+    route = anchoredRoute(
+      source,
+      target,
+      lane,
+      edge,
+      shapes.filter((box) => !box.parentId),
+    );
+  return {
+    ...route,
+    labelX: route.labelX + (edge.labelOffset?.x ?? 0),
+    labelY: route.labelY + (edge.labelOffset?.y ?? 0),
+  };
+}
+
 export function studioRoutes(shapes: readonly DiagramShape[], edges: readonly StudioEdge[]) {
   const points = new Map(shapes.map((item) => [item.id, item]));
+  const topLevel = shapes.filter((box) => !box.parentId);
   const families = new Map<string, StudioEdge[]>();
   for (const edge of edges) {
     const family = JSON.stringify([edge.source, edge.target].sort());
@@ -165,10 +209,7 @@ export function studioRoutes(shapes: readonly DiagramShape[], edges: readonly St
       return [
         {
           edge,
-          route:
-            edge.start || edge.end
-              ? anchoredRoute(source, target, lane, edge)
-              : studioRoute(source, target, lane, edge.offsetX),
+          route: routeFor(source, target, lane, edge, topLevel),
           source,
           target,
           lane,

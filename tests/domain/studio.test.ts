@@ -162,3 +162,21 @@ it("validates optional border anchors and retains directed endpoints", () => {
     expect(readStudioBoard(JSON.stringify({ ...board, edges: [{ ...edge, start }] }))).toBeNull();
   }
 });
+
+it("validates optional routing points, state and independent label offsets", () => {
+  const board = addSsa(addSsa(createStudioBoard(), a), b);
+  const edge = suggestStudioEdges(board, [{ ...f, state: "Futur" }])[0]!;
+  const adjusted = { ...edge, waypoints: [{ x: 120, y: 140 }], labelOffset: { x: 10, y: -20 } };
+  expect(readStudioBoard(serializeStudioBoard(putStudioEdge(board, adjusted)))?.edges).toEqual([adjusted]);
+  for (const bad of [
+    { waypoints: [null] },
+    { waypoints: [{ x: NaN, y: 0 }] },
+    { waypoints: {} },
+    { waypoints: Array(101).fill({ x: 1, y: 2 }) },
+    { labelOffset: { x: 1000001, y: 0 } },
+    { labelOffset: null },
+    { state: 12 },
+  ]) {
+    expect(putStudioEdge(board, { ...edge, ...bad } as typeof edge)).toBe(board);
+  }
+});

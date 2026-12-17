@@ -43,7 +43,20 @@ function validAnchor(value: unknown) {
   );
 }
 
+export interface StudioCoordinate {
+  readonly x: number;
+  readonly y: number;
+}
+
+function coordinate(value: unknown): value is StudioCoordinate {
+  return record(value) && finitePosition(value.x) && finitePosition(value.y);
+}
+
 export interface StudioEdge {
+  readonly waypoints?: readonly StudioCoordinate[];
+  readonly labelOffset?: StudioCoordinate;
+  readonly state?: string;
+  readonly plannedState?: "Existant" | "Futur" | "À supprimer";
   readonly start?: Anchor;
   readonly end?: Anchor;
   readonly id: string;
@@ -54,7 +67,10 @@ export interface StudioEdge {
   readonly offsetX?: number;
 }
 
-export type StudioFlow = Omit<StudioEdge, "kind" | "offsetX" | "start" | "end">;
+export type StudioFlow = Omit<
+  StudioEdge,
+  "kind" | "offsetX" | "start" | "end" | "waypoints" | "labelOffset" | "plannedState"
+>;
 
 export interface StudioBoard {
   readonly version: 1;
@@ -117,6 +133,14 @@ function validOffset(value: unknown): value is number {
 function edge(value: unknown): value is StudioEdge {
   return (
     record(value) &&
+    (value.waypoints === undefined ||
+      (Array.isArray(value.waypoints) && value.waypoints.length <= 100 && value.waypoints.every(coordinate))) &&
+    (value.labelOffset === undefined || coordinate(value.labelOffset)) &&
+    (value.state === undefined || label(value.state)) &&
+    (value.plannedState === undefined ||
+      value.plannedState === "Existant" ||
+      value.plannedState === "Futur" ||
+      value.plannedState === "À supprimer") &&
     validAnchor(value.start) &&
     validAnchor(value.end) &&
     key(value.id) &&
@@ -283,7 +307,15 @@ export function suggestStudioEdges(board: StudioBoard, flows: readonly StudioFlo
     if (!source || !target || source === target || !key("imported:" + flow.id) || !key(flow.id) || !label(flow.label))
       continue;
     const id = "imported:" + flow.id;
-    if (!items.has(id)) items.set(id, { id, source, target, label: flow.label, kind: "imported" });
+    if (!items.has(id))
+      items.set(id, {
+        id,
+        source,
+        target,
+        label: flow.label,
+        kind: "imported",
+        ...(flow.state ? { state: flow.state } : {}),
+      });
   }
   return [...items.values()];
 }
