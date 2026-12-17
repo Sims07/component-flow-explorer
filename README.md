@@ -116,3 +116,5 @@ Dans l’atelier **Composer**, glisse le libellé d’un flux à gauche ou à dr
 - **Qualité des rapprochements** compte les recherches par direction (SSA vers référentiel, CL vers technique et composant vers CL ou CO). Un même lien peut être compté dans deux directions. Un CL partagé peut être identifié de manière unique tout en présentant plusieurs rattachements.
 
 Dans **Composer**, sélectionne un SSA ou, après dépliage, un CO ou un CL pour consulter sa fiche sous **Échanges**. Les descriptions et modules proviennent du référentiel chargé. Clique sur le trait ou son libellé et glisse le cercle vide (départ) ou plein (arrivée) sur un bord de son bloc. Les flèches permettent un réglage fin au clavier. **Automatique** efface aussi les ancrages personnalisés. Clique dans une zone vide du schéma ou appuie sur **Échap** pour quitter la sélection du flux sans modifier son tracé.
+
+Dans **Composer**, maintiens le bouton gauche sur le fond quadrillé et déplace la souris pour parcourir le schéma. La sélection du flux reste active pendant le déplacement. **Ajuster** ramène la vue d’ensemble.
