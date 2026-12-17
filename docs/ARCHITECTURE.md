@@ -53,3 +53,5 @@ Les huit analyses utilisent un tableau de bord distinct de la navigation hiérar
 Le module `shell/discovery-home` compose les cartes d’entrée et les indicateurs groupés à partir des sources en mémoire. Les cartes appellent les mêmes commandes que la navigation principale ; aucune route, règle de rapprochement ou donnée métier supplémentaire n’est créée. Les densités et rôles typographiques sont centralisés dans le Design System.
 
 La navigation du shell maintient trois destinations principales stables. Les explorateurs conservent leurs sous-vues, et le titre de vue est dérivé de la sélection active. Quitter Composer restaure le périmètre précédent sans modifier le schéma.
+
+La composition du référentiel possède un canevas en lecture seule : les symboles DOM SSA/CO/CL sont partagés avec Composer via le Design System (sans importer le domaine Studio). La disposition automatique, l'inspection et les filtres restent propres à l'explorateur. Le passage explicite vers Composer utilise l'identité SSA du référentiel portée par le catalogue du shell ; une correspondance non unique ne crée aucun bloc. Les schémas déjà enregistrés et les sources restent indépendants.

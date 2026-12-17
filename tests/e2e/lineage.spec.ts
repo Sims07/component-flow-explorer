@@ -36,7 +36,10 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
   await expect(page.locator("#source-count")).toHaveText("(3)");
   const app = page.locator("#lineage-app");
   await expect(app.getByText("CO--Socle · 1 CL", { exact: true })).toBeVisible();
-  await app.getByText("CO--Socle · 1 CL", { exact: true }).click();
+  await app.getByLabel("Afficher les échanges SSA").check();
+  await expect(app.getByText("Atlas → Boréal")).toBeVisible();
+  await app.getByLabel("Afficher les échanges SSA").uncheck();
+  await app.getByRole("button", { name: "CL · CL Partagé", exact: true }).click();
   await app.getByRole("button", { name: "Voir les usages" }).click();
   await expect(app.getByText("2 rattachements")).toBeVisible();
   await expect(app.getByText("CO--Réception")).toBeVisible();
@@ -81,7 +84,7 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
   await tech.getByRole("button", { name: "CO--Socle", exact: true }).click();
   await tech.getByRole("button", { name: "Voir la composition du CO" }).click();
   await expect(app.getByRole("heading", { name: "SSA--Atlas · Dossiers" })).toBeVisible();
-  await expect(app.locator("details[open] > summary")).toHaveText("CO--Socle · 1 CL");
+  await expect(app.getByRole("button", { name: "CO · CO--Socle · 1 CL" })).toHaveAttribute("aria-pressed", "true");
 
   await page.reload();
   await expect(page.locator("#source-count")).toHaveText("(3)");

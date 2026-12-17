@@ -1,4 +1,9 @@
-import { resolveLineageComponent, resolveLineageSsa, type LineageDataset } from "../flow-exploration/domain/lineage";
+import {
+  resolveLineageComponent,
+  resolveLineageSsa,
+  ssaNameKey,
+  type LineageDataset,
+} from "../flow-exploration/domain/lineage";
 import type { SsaSystem } from "../flow-exploration/domain/ssa-import";
 import { mountLineageExplorer } from "../flow-exploration/ui/lineage-explorer";
 import { action, element } from "../shared/ui/design-system/controls";
@@ -44,6 +49,49 @@ export function mountGrains(
   let dataset: SsaDataset | null = null;
   let lineageDataset: LineageDataset | null = null;
   let explorer: ReturnType<typeof mountSsaExplorer> | undefined;
+
+  lineageView.onExchanges((id) => {
+    const panel = element("section");
+    panel.className = "ds-panel";
+    panel.append(element("h3", "Échanges SSA importés"));
+    if (!dataset || !lineageDataset) {
+      panel.append(element("p", "Importe les échanges SSA pour afficher leurs relations."));
+      return panel;
+    }
+    const reference = lineageDataset;
+    const name = reference.rows.find((row) => row.ssaId === id)?.ssaName ?? "";
+    const matches = dataset.systems.filter((system) => {
+      if (!name || ssaNameKey(system.name) !== ssaNameKey(name)) return false;
+      const match = resolveLineageSsa(reference, system);
+      return match.status === "matched" && match.id === id;
+    });
+    if (matches.length !== 1) {
+      panel.append(element("p", "Aucune correspondance SSA unique : aucun échange attribué automatiquement."));
+      return panel;
+    }
+    const system = matches[0]!;
+    const names = new Map(dataset.systems.map((item) => [item.id, item.name]));
+    const flows = dataset.graph.flows.filter((flow) => flow.source === system.id || flow.target === system.id);
+    const list = element("ul");
+    list.className = "lineage-list";
+    for (const flow of flows.slice(0, 100)) {
+      const row = element("li");
+      row.append(
+        element("strong", flow.name || "Échange sans nom"),
+        element("span", (names.get(flow.source) ?? flow.source) + " → " + (names.get(flow.target) ?? flow.target)),
+        action("Explorer", () => {
+          choose("ssa");
+          explorer?.open(flow.id, true);
+        }),
+      );
+      list.append(row);
+    }
+    panel.append(
+      element("p", flows.length + " échange(s) au niveau SSA" + (flows.length > 100 ? " · 100 premiers affichés" : "")),
+      list,
+    );
+    return panel;
+  });
 
   function compositionLink(system: SsaSystem): HTMLElement | null {
     if (!lineageDataset) return null;
@@ -112,6 +160,7 @@ export function mountGrains(
   });
   return {
     onSoftware: lineageView.onSoftware,
+    onComposer: lineageView.onComposer,
     current: () => selected,
     analyzeSelection: () => (selected === "ssa" || selected === "patrimoine") && explorer?.analyzeSelection(),
     choose,
@@ -191,6 +240,7 @@ export function mountGrains(
     },
     setDataset(next: SsaDataset, imported: boolean) {
       dataset = next;
+      lineageView.refresh();
       explorer?.setDataset(dataset);
       if (imported && selected === "technical") choose("ssa");
     },

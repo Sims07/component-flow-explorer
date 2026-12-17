@@ -1,3 +1,4 @@
+import { diagramBadge as badge, diagramChild, umlComponent } from "../../shared/ui/design-system/diagram-symbols";
 import { lifecycle, neighboringFlows, shortestStudioPath } from "../domain/exploration";
 import { moveSegment, pathPoints } from "./route-edit";
 import { absolute, ends, project } from "./anchors";
@@ -26,6 +27,7 @@ import type { DiagramShape, StudioDocument, StudioExport, StudioWorkspaceStore }
 import { routeFor, studioRoutes, studioShapes } from "./studio-layout";
 
 export interface StudioSystem {
+  readonly lineageId?: string;
   readonly describe?: (co?: string, cl?: string) => string[];
   readonly id: string;
   readonly label: string;
@@ -53,26 +55,6 @@ function section(title: string, cls: string) {
   aside.setAttribute("aria-label", title);
   aside.append(element("h2", title));
   return aside;
-}
-
-function badge(text: string) {
-  const pill = element("span", text);
-  pill.className = "studio-badge";
-  return pill;
-}
-
-function umlComponent() {
-  const icon = svg("svg", { viewBox: "0 0 24 24", width: "23", height: "23", "aria-hidden": "true" });
-  icon.append(
-    svg("path", {
-      d: "M5 7V3h16v18H5v-4m0-4v-2m-3-4h7v4H2zm0 6h7v4H2z",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "1.5",
-      "stroke-linejoin": "round",
-    }),
-  );
-  return icon;
 }
 
 export function mountStudio(
@@ -781,29 +763,19 @@ export function mountStudio(
       container.append(empty);
     }
     for (const shape of geometry.slice(1)) {
-      const block = element("button");
-      block.type = "button";
-      block.dataset.shapeId = shape.id;
-      block.setAttribute("aria-label", shape.kind.toUpperCase() + " · " + shape.label);
-      block.onclick = () => {
+      const block = diagramChild(shape.kind === "co" ? "co" : "cl", shape.label, () => {
         selectedWire = "";
         selection.clear();
         selected = shape.id;
         renderWires(board().nodes);
         highlight();
         renderInspector();
-      };
-      block.className = "studio-child studio-" + shape.kind;
+      });
+      block.dataset.shapeId = shape.id;
       block.style.left = shape.x - parent.x + "px";
       block.style.top = shape.y - parent.y + "px";
       block.style.width = shape.width + "px";
       block.style.height = shape.height + "px";
-      if (shape.kind === "co") block.append(badge("CO"), element("strong", shape.label));
-      else {
-        const childWords = element("span");
-        childWords.append(element("strong", shape.label), element("small", "CL"));
-        block.append(umlComponent(), childWords);
-      }
       container.append(block);
     }
     return container;
@@ -1708,6 +1680,19 @@ export function mountStudio(
       }
       renderLibrary();
       renderInspector();
+    },
+    addReference(lineageId: string) {
+      const matches = catalog.systems.filter((system) => system.lineageId === lineageId);
+      if (matches.length !== 1) {
+        status(savedNotice, "Sélectionne le SSA dans la bibliothèque : correspondance non unique.", true);
+        return false;
+      }
+      const system = matches[0]!;
+      const existing = board().nodes.find((node) => node.kind === "ssa" && node.sourceId === system.id);
+      if (existing) chooseNode(existing);
+      else addSystem(system);
+      adjust();
+      return true;
     },
     resize: resizeWorld,
   };

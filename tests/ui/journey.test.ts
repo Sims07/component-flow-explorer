@@ -96,7 +96,7 @@ it("navigates through every search destination, retains recent visits and invali
   await visit("partage", "CL ·");
   expect(el("lineage-app").textContent).toContain("2 rattachements");
   await visit("socle", "CO ·");
-  expect(el("lineage-app").querySelector("details[open]")).toBeTruthy();
+  expect(el("lineage-app").querySelector(".studio-co[aria-pressed=true]")?.textContent).toContain("CO--Socle");
   await visit("atlas", "SSA · référentiel");
   expect(grains.current()).toBe("lineage");
   await visit("module atlas", "Module");

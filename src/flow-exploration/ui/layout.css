@@ -760,7 +760,8 @@ main {
 }
 
 .lineage-panel {
-  width: min(100%, 74rem);
+  width: 100%;
+  min-width: 0;
   margin-inline: auto;
   overflow-wrap: anywhere;
 }
@@ -1211,4 +1212,103 @@ body:has(#discovery:not([hidden]))
 #lineage-app dd,
 #ssa-app .ssa-workspace dd {
   font-size: var(--ds-type-body);
+}
+
+#lineage-app {
+  max-width: none;
+}
+.lineage-diagram-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 26%);
+  gap: var(--ds-space);
+  align-items: start;
+}
+.lineage-stage {
+  min-width: 0;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-map);
+  overflow: hidden;
+}
+.lineage-canvas {
+  padding: var(--ds-space);
+  overflow: auto;
+  min-height: 420px;
+  max-height: 65vh;
+  background-image: radial-gradient(var(--ds-border) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.lineage-canvas[data-panning] {
+  cursor: grabbing;
+  user-select: none;
+}
+.lineage-diagram.studio-card {
+  position: relative;
+  min-width: 280px;
+  overflow: visible;
+}
+.lineage-diagram .studio-handle {
+  cursor: pointer;
+}
+.lineage-diagram .studio-handle[aria-pressed="true"] {
+  outline: 2px solid var(--ds-primary);
+}
+.lineage-diagram .studio-node-name {
+  display: block;
+}
+.lineage-co-grid,
+.lineage-cl-grid {
+  display: grid;
+  gap: var(--ds-gap);
+}
+.lineage-co-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  padding: var(--ds-space);
+}
+.lineage-cl-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  padding: var(--ds-gap);
+}
+.lineage-diagram .studio-child {
+  position: relative;
+  min-width: 0;
+  overflow: visible;
+}
+.lineage-co-card > .studio-co {
+  width: 100%;
+  border-color: transparent;
+  background: transparent;
+}
+.lineage-diagram .studio-cl {
+  flex-wrap: wrap;
+  min-height: 60px;
+}
+.lineage-diagram .studio-cl > span {
+  min-width: 0;
+  flex: 1;
+}
+.lineage-inspector {
+  display: grid;
+  gap: var(--ds-gap);
+  min-width: 0;
+}
+.lineage-inspector .lineage-facts {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lineage-inspector dt {
+  font-weight: 700;
+}
+@media (max-width: 850px) {
+  .lineage-diagram-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lineage-canvas {
+    min-height: 240px;
+  }
+}
+
+.lineage-inspector h4 {
+  font-size: var(--ds-type-card);
+  margin: 0;
+  overflow-wrap: anywhere;
 }

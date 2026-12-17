@@ -21,12 +21,14 @@ it("navigates from SSA composition to shared usages and deployment labels with i
   expect(overview.textContent).toContain("2 CL");
   expect(main.textContent).toContain("1 ligne(s)");
   explorer.showSsa(dataset.rows[0]!.ssaId);
-  expect(main.textContent).toContain("CO--Socle · 1 CL");
+  expect(main.querySelector('.studio-co[aria-label="CO · CO--Socle · 1 CL"]')).not.toBeNull();
   expect(main.textContent).toContain("CO non renseigné");
   const checkbox = main.querySelector<HTMLInputElement>("input[type=checkbox]")!;
   checkbox.checked = true;
   checkbox.dispatchEvent(new Event("change"));
   expect(main.textContent).not.toContain("CL Hérité");
+  main.querySelector<HTMLButtonElement>('[aria-label="CL · CL Partagé"]')!.click();
+  expect(main.querySelector("aside")?.textContent).toContain("Éditeur fictif");
   click("Voir les usages");
   expect(main.textContent).toContain("2 rattachements");
   expect(main.textContent).toContain("CO--Réception");
@@ -43,4 +45,29 @@ it("navigates from SSA composition to shared usages and deployment labels with i
   search.value = "n'existe pas";
   search.dispatchEvent(new Event("input"));
   expect(main.textContent).toContain("Aucun résultat");
+});
+
+it("keeps diagram selection and zoom on return, offers the tree and hands off by reference id", () => {
+  document.body.innerHTML = "<main></main><aside></aside>";
+  const main = document.querySelector("main")!;
+  const explorer = mountLineageExplorer(main, document.querySelector("aside")!, () => {});
+  const openComposer = vi.fn(() => true);
+  explorer.onComposer(openComposer);
+  const dataset = importLineageMatrix(lineageMatrix);
+  explorer.setDataset(dataset);
+  const click = (name: string) => {
+    [...main.querySelectorAll("button")].find((button) => button.textContent === name)!.click();
+  };
+  const cl = () => main.querySelector<HTMLButtonElement>('[aria-label="CL · CL Partagé"]')!;
+  cl().click();
+  expect(cl().getAttribute("aria-pressed")).toBe("true");
+  main.querySelector<HTMLButtonElement>('[aria-label="Augmenter le zoom"]')!.click();
+  const restore = explorer.capture();
+  click("Arborescence");
+  expect(main.querySelector("details")).not.toBeNull();
+  restore();
+  expect(cl().getAttribute("aria-pressed")).toBe("true");
+  expect(main.querySelector(".studio-tools")?.textContent).toContain("110 %");
+  click("Ajouter au Composer");
+  expect(openComposer).toHaveBeenCalledWith(dataset.rows[0]!.ssaId);
 });

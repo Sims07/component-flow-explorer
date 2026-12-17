@@ -1,3 +1,4 @@
+import { compositionDiagram, type CompositionNode } from "./lineage-diagram";
 import { lineageCoKey, type LineageDataset, type LineageRow } from "../domain/lineage";
 import { action, element, field, option, renderStats, status } from "../../shared/ui/design-system/controls";
 
@@ -82,6 +83,12 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
   let selected = "";
   let focusedCo = "";
   let loaded = false;
+  let compositionMode: "diagram" | "tree" = "diagram";
+  let diagramSelection = "";
+  let diagramZoom = 1;
+  let showExchanges = false;
+  let exchanges: ((id: string) => HTMLElement) | undefined;
+  let openComposer: ((id: string) => boolean) | undefined;
   let openSoftware: ((row: LineageRow) => void) | undefined;
   let bySsa = new Map<string, LineageRow[]>();
   let byCl = new Map<string, LineageRow[]>();
@@ -90,6 +97,8 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
   function switchView(view: LineageView, id = "", coKey = "") {
     mode = view;
     focusedCo = coKey;
+    diagramSelection = coKey ? JSON.stringify(["co", coKey]) : "";
+    diagramZoom = 1;
     search.value = "";
     selected = id;
     render();
@@ -103,7 +112,7 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
     return detail;
   }
 
-  function composition(ssa: readonly LineageRow[]) {
+  function compositionTree(ssa: readonly LineageRow[]) {
     const system = ssa[0]!;
     content.append(
       facts([
@@ -156,6 +165,130 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
         ),
       );
     }
+  }
+
+  function composition(ssa: readonly LineageRow[]) {
+    const controls = element("div");
+    controls.className = "ds-toolbar";
+    for (const [format, label] of [
+      ["diagram", "Schéma"],
+      ["tree", "Arborescence"],
+    ] as const) {
+      const button = action(label, () => {
+        compositionMode = format;
+        render();
+        content.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+      });
+      button.setAttribute("aria-pressed", String(compositionMode === format));
+      controls.append(button);
+    }
+    if (openComposer) controls.append(action("Ajouter au Composer", () => openComposer?.(ssa[0]!.ssaId)));
+    if (exchanges && compositionMode === "diagram") {
+      const toggle = element("input");
+      toggle.type = "checkbox";
+      toggle.checked = showExchanges;
+      const label = element("label");
+      label.className = "ds-check";
+      label.append(toggle, " Afficher les échanges SSA");
+      toggle.onchange = () => {
+        showExchanges = toggle.checked;
+        render();
+        content.querySelector<HTMLInputElement>(".lineage-exchange-toggle input")?.focus();
+      };
+      label.classList.add("lineage-exchange-toggle");
+      controls.append(label);
+    }
+    content.append(controls);
+    if (compositionMode === "tree") {
+      compositionTree(ssa);
+      return;
+    }
+    const system = ssa[0]!;
+    const recordsByNode = new Map<string, readonly LineageRow[]>([["ssa", ssa]]);
+    const nodes = ordered(
+      [...groupBy(ssa, (row) => lineageCoKey(row.coName))],
+      ([, records]) => records[0]!.coName || "zz",
+    );
+    const groups: CompositionNode[] = nodes.map(([coKey, records]) => {
+      const id = JSON.stringify(["co", coKey]);
+      recordsByNode.set(id, records);
+      const cls = ordered(
+        [
+          ...groupBy(
+            records.filter((row) => row.clId),
+            (row) => row.clId,
+          ).values(),
+        ],
+        (cl) => cl[0]!.clName,
+      );
+      return {
+        id,
+        kind: "co",
+        label: records[0]!.coName || "CO non renseigné",
+        children: cls.map((cl) => {
+          const first = cl[0]!;
+          const clId = JSON.stringify(["cl", coKey, first.clId]);
+          recordsByNode.set(clId, cl);
+          return {
+            id: clId,
+            kind: "cl",
+            label: first.clName || first.clId,
+            deprecated: cl.some((row) => row.deprecated),
+          };
+        }),
+      };
+    });
+    const layout = element("div");
+    layout.className = "lineage-diagram-layout";
+    const inspector = element("aside");
+    inspector.className = "ds-panel studio-inspector lineage-inspector";
+    inspector.setAttribute("aria-label", "Inspecteur de composition");
+    const diagram = compositionDiagram(
+      { id: "ssa", label: system.ssaName, kind: "ssa", children: groups },
+      diagramSelection,
+      (id) => {
+        diagramSelection = id;
+        const records = recordsByNode.get(id) ?? ssa;
+        const first = records[0]!;
+        const isSsa = id === "ssa";
+        const isCo = id.startsWith('["co",');
+        const name = isSsa ? ssaLabel(first) : isCo ? first.coName || "CO non renseigné" : first.clName || first.clId;
+        inspector.replaceChildren(element("h2", "Inspecteur"), element("h4", "Détails · " + name));
+        if (isSsa)
+          inspector.append(
+            facts([
+              ["Patrimoine", first.patrimoine],
+              ["Définition", first.definition],
+              ["Filière", first.filiere],
+            ]),
+          );
+        else {
+          const values = (get: (row: LineageRow) => string) =>
+            [...new Set(records.map(get).filter(Boolean))].join(" · ");
+          inspector.append(
+            facts([
+              ["SSA", first.ssaName],
+              ["CO", first.coName || "Non renseigné"],
+              ["État", isCo ? "" : stateLabel(records)],
+              ["Dépréciation", !isCo && records.some((row) => row.deprecated) ? "Déprécié" : ""],
+              ["Fabricant", isCo ? "" : values((row) => row.manufacturer)],
+              ["Modules", values((row) => row.moduleName)],
+            ]),
+          );
+          if (!isCo) {
+            inspector.append(action("Voir les usages", () => switchView("usages", first.clId)));
+            if (openSoftware) inspector.append(action("Voir les flux", () => openSoftware?.(first)));
+          }
+        }
+      },
+      diagramZoom,
+      (zoom) => {
+        diagramZoom = zoom;
+      },
+    );
+    layout.append(diagram, inspector);
+    content.append(layout);
+    if (showExchanges && exchanges) content.append(exchanges(system.ssaId));
   }
 
   function usages(cl: readonly LineageRow[]) {
@@ -286,6 +419,8 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
   search.oninput = hideDeprecated.onchange = render;
   selection.onchange = () => {
     focusedCo = "";
+    diagramSelection = "";
+    diagramZoom = 1;
     selected = selection.value;
     render();
   };
@@ -295,12 +430,33 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
     onSoftware(run: (row: LineageRow) => void) {
       openSoftware = run;
     },
-    route: () => [mode, selected, focusedCo],
+    onExchanges(run: (id: string) => HTMLElement) {
+      exchanges = run;
+      render();
+    },
+    refresh() {
+      render();
+    },
+    onComposer(run: (id: string) => boolean) {
+      openComposer = run;
+      render();
+    },
+    route: () => [mode, selected, focusedCo, ...(mode === "composition" ? [compositionMode, diagramSelection] : [])],
     capture() {
-      const saved = { mode, selected, focusedCo, query: search.value, hide: hideDeprecated.checked };
+      const saved = {
+        mode,
+        selected,
+        focusedCo,
+        compositionMode,
+        diagramSelection,
+        diagramZoom,
+        showExchanges,
+        query: search.value,
+        hide: hideDeprecated.checked,
+      };
       const expanded = Array.from(content.querySelectorAll("details"), (item) => item.open);
       return () => {
-        ({ mode, selected, focusedCo } = saved);
+        ({ mode, selected, focusedCo, compositionMode, diagramSelection, diagramZoom, showExchanges } = saved);
         search.value = saved.query;
         hideDeprecated.checked = saved.hide;
         render();
