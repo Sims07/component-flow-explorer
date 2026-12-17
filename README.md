@@ -28,8 +28,8 @@ navigateur, sans LLM. Voir les [règles de détection](docs/adr/0003-large-scale
 
 - **Explorer** propose les cartes, l’architecture, les groupes et les tableaux selon le périmètre. Dans un flux, inspecter un acteur ouvre sa fiche sur place.
 - **Analyser** ouvre les dépendances ou l’impact, puis donne accès aux matrices et métriques. Les middlewares, la sécurité et la volumétrie sont propres aux échanges techniques.
-- **Composer** ouvre l’atelier de schémas. Ses commandes Annuler et Rétablir restent indépendantes de la navigation.
-- Les flèches du parcours et celles du navigateur parcourent les 40 derniers écrans de la session. Le fil indique le périmètre, la vue et la sélection. Un rechargement ou un nouvel import invalide ces étapes. Les imports mémorisés restent indépendants.
+- **Composer** ouvre l’atelier de schémas. Les trois entrées principales restent toujours identiques : revenir par Explorer ou Analyser, sans fermer le schéma par un second clic sur Composer. Ses commandes Annuler et Rétablir restent indépendantes de la navigation.
+- Les flèches du parcours et celles du navigateur parcourent les 40 derniers écrans de la session. Les titres et onglets indiquent la vue courante ; le fil indique le contexte d’une sélection lorsqu’il apporte une information supplémentaire. Un rechargement ou un nouvel import invalide ces étapes. Les imports mémorisés restent indépendants.
 
 ## Ergonomie de l’espace de travail
 

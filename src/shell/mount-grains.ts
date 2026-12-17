@@ -38,7 +38,6 @@ export function mountGrains(
   const studioButton = doc.getElementById("open-studio");
   const datasetShell = doc.getElementById("exploration-dataset-shell");
   if (!studio || !studioButton || !datasetShell) throw new Error("Missing studio entry point.");
-  const returns = doc.querySelectorAll<HTMLButtonElement>("[data-studio-return]");
   let previous: Exclude<Grain, "studio"> = "technical";
   const technicalFile = doc.querySelector<HTMLInputElement>("#file");
   let selected: Grain = "technical";
@@ -75,7 +74,6 @@ export function mountGrains(
     studio!.hidden = grain !== "studio";
     studioButton!.setAttribute("aria-pressed", String(grain === "studio"));
     datasetShell!.hidden = grain === "studio";
-    for (const button of returns) button.hidden = grain !== "studio";
     panels.technical.hidden = grain !== "technical";
     panels.macro.hidden = grain !== "ssa" && grain !== "patrimoine";
     panels.lineage.hidden = grain !== "lineage";
@@ -99,17 +97,9 @@ export function mountGrains(
     }
   }
   picker.value = selected;
-  studioButton.onclick = () => choose(selected === "studio" ? previous : "studio");
-  for (const button of returns) {
-    button.onclick = () => {
-      const mode = button.dataset.studioReturn;
-      if (mode !== "global" && mode !== "architecture") return;
-      choose("technical");
-      const target = technical.querySelector<HTMLButtonElement>(`[data-view="${mode}"]`);
-      target?.click();
-      target?.focus({ preventScroll: true });
-    };
-  }
+  studioButton.onclick = () => {
+    if (selected !== "studio") choose("studio");
+  };
   picker.onchange = () => {
     const grain = picker.value;
     if (grain === "technical" || grain === "ssa" || grain === "patrimoine" || grain === "lineage") choose(grain);
@@ -125,6 +115,9 @@ export function mountGrains(
     current: () => selected,
     analyzeSelection: () => (selected === "ssa" || selected === "patrimoine") && explorer?.analyzeSelection(),
     choose,
+    leaveStudio: () => {
+      if (selected === "studio") choose(previous);
+    },
     route: () => (selected === "lineage" ? lineageView.route() : selected === "studio" ? previous : explorer?.route()),
     capture() {
       const grain = selected,

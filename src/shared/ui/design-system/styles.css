@@ -18,6 +18,7 @@
     --ds-type-section: 1.714286rem;
     --ds-type-card: 1.428571rem;
     --ds-type-body: 1.142857rem;
+    --ds-type-navigation: 1.285714rem;
     --ds-type-dense: 1rem;
     --ds-type-caption: 1rem;
     --ds-type-meta: 0.857143rem;
@@ -240,20 +241,25 @@
     display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;
-    gap: 0.35rem;
-    padding: 0.2rem 0.2rem 0.35rem;
+    gap: var(--ds-gap);
+    padding: 0.2rem 0.2rem 0;
+    border-block-end: 1px solid var(--ds-border);
   }
   .ds-views button {
     flex: none;
-    background: var(--ds-surface);
-    border: 1px solid var(--ds-border);
-    border-radius: var(--ds-radius);
+    background: transparent;
+    border: 1px solid transparent;
+    border-block-end-width: 3px;
+    border-radius: var(--ds-radius) var(--ds-radius) 0 0;
+    font-size: var(--ds-type-body);
+    font-weight: 600;
     white-space: nowrap;
   }
   .ds-views button[aria-pressed="true"] {
     background: var(--ds-pale);
     color: var(--ds-primary);
-    border-color: var(--ds-primary);
+    border-color: transparent;
+    border-block-end-color: var(--ds-primary);
     font-weight: 700;
   }
   .ds-stats {
@@ -620,10 +626,21 @@
   .ds-action-card:hover:not(:disabled) {
     border-color: var(--ds-primary);
   }
+  .ds-workspace-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space);
+  }
+  .ds-workspace-heading .ds-page-title {
+    margin: 0;
+    font-size: var(--ds-type-section);
+  }
   .ds-workspace-nav button {
-    font-size: var(--ds-type-body);
-    font-weight: 600;
-    min-height: 40px;
+    font-size: var(--ds-type-navigation);
+    font-weight: 650;
+    min-height: 44px;
+    padding-inline: var(--ds-space);
   }
   .ds-workspace-nav button[aria-pressed="true"] {
     background: var(--ds-primary);
@@ -651,8 +668,15 @@
   /* The two-row mobile header has a 79px height budget. Keep utilities
      comfortable (44px) and the wide navigation targets compact. */
   @media (max-width: 900px) {
+    .ds-workspace-heading {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--ds-gap);
+    }
     .ds-workspace-nav button {
       min-height: 34px;
+      padding-block: 0.28rem;
+      font-size: var(--ds-type-body);
     }
   }
 }

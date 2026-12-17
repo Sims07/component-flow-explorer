@@ -1000,6 +1000,7 @@ body:has(#discovery:not([hidden]))
   .studio-navigation {
     order: 3;
     flex-basis: 100%;
+    justify-content: center;
     overflow: auto;
   }
   .studio-navigation button {
@@ -1016,6 +1017,10 @@ body:has(#discovery:not([hidden]))
   .app-heading {
     row-gap: 0;
   }
+}
+#studio-heading {
+  margin: var(--ds-space) clamp(0.55rem, 1.15vw, 1.2rem) 0;
+  font-size: var(--ds-type-section);
 }
 #guide-panel h2 {
   scroll-margin-top: 4rem;

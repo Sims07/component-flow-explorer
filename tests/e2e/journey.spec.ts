@@ -86,3 +86,53 @@ test("home gives primary tasks a distinct hierarchy and keeps dense workspace co
   await card.press("Enter");
   await expect(page.locator("#technical-app")).toBeVisible();
 });
+
+test("keeps three stable workspaces and contextual views across navigation and history", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Espaces de travail" });
+  const title = page.locator("#workspace-title");
+  const views = page.locator("#technical-app .ds-views button:visible");
+  const labels = ["Explorer", "Analyser", "Composer"];
+  const assertMenu = async (active: string | null) => {
+    await expect(nav.getByRole("button")).toHaveText(labels);
+    await expect(nav.locator('button[aria-pressed="true"]')).toHaveText(active ? [active] : []);
+  };
+  await assertMenu("Explorer");
+  await expect(title).toHaveText("Cartographie");
+  await expect(views).toHaveCount(4);
+  await expect(page.locator("#trail")).toBeEmpty();
+  expect(
+    await nav.getByRole("button", { name: "Explorer" }).evaluate((node) => parseFloat(getComputedStyle(node).fontSize)),
+  ).toBeGreaterThanOrEqual(17.9);
+  await page.locator('[data-view="architecture"]').click();
+  await expect(title).toHaveText("Architecture");
+  await nav.getByRole("button", { name: "Composer" }).click();
+  await assertMenu("Composer");
+  await expect(page.locator("#studio-heading")).toBeVisible();
+  await expect(title).toBeHidden();
+  await nav.getByRole("button", { name: "Composer" }).click();
+  await expect(page.locator("#studio-app")).toBeVisible();
+  await page.locator("#journey-home").click();
+  await assertMenu(null);
+  await expect(page.locator("#studio-heading")).toBeHidden();
+  await page.goBack();
+  await assertMenu("Composer");
+  await nav.getByRole("button", { name: "Explorer" }).click();
+  await assertMenu("Explorer");
+  await expect(title).toHaveText("Architecture");
+  await nav.getByRole("button", { name: "Analyser" }).click();
+  await assertMenu("Analyser");
+  await expect(views).toHaveCount(6);
+  await expect(title).toHaveText("Dépendances");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await assertMenu("Analyser");
+  expect(await nav.evaluate((node) => node.scrollWidth)).toBeLessThanOrEqual(
+    await nav.evaluate((node) => node.clientWidth),
+  );
+  const header = page.locator("body > header");
+  const height = (await header.boundingBox())!.height;
+  await nav.getByRole("button", { name: "Composer" }).click();
+  await assertMenu("Composer");
+  expect((await header.boundingBox())!.height).toBe(height);
+});

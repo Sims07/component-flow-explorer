@@ -205,7 +205,7 @@ export const CompactStatistics = {
 export const Espaces = {
   render: () => {
     const nav = element("nav");
-    nav.className = "ds-toolbar";
+    nav.className = "ds-toolbar ds-workspace-nav";
     nav.setAttribute("aria-label", "Espaces de travail");
     for (const name of ["Explorer", "Analyser", "Composer"]) {
       const button = action(name, () => {

@@ -27,10 +27,8 @@
           <h1>Component Flow Explorer</h1>
         </div>
         <nav class="studio-navigation ds-workspace-nav" aria-label="Espaces de travail">
-          <button type="button" class="ds-quiet" id="explore-space">Explorer</button>
-          <button type="button" class="ds-quiet" id="analyse-space">Analyser</button>
-          <button type="button" class="ds-quiet" data-studio-return="global" hidden>Cartographie</button>
-          <button type="button" class="ds-quiet" data-studio-return="architecture" hidden>Architecture</button>
+          <button type="button" class="ds-quiet" id="explore-space" aria-pressed="false">Explorer</button>
+          <button type="button" class="ds-quiet" id="analyse-space" aria-pressed="false">Analyser</button>
           <button type="button" class="ds-quiet" id="open-studio" aria-pressed="false" aria-controls="studio-app">
             Composer
           </button>
@@ -206,15 +204,18 @@
         <span>Échanges techniques, échanges SSA ou référentiel SSA / CO / CL</span>
       </div>
       <div class="overview-strip">
-        <label class="ds-toolbar dataset-scope">
-          <span>Périmètre</span>
-          <select id="exploration-scope" aria-controls="technical-app ssa-app lineage-app">
-            <option value="technical">Composants techniques</option>
-            <option value="ssa">SSA</option>
-            <option value="patrimoine">Patrimoines</option>
-            <option value="lineage">Référentiel SSA / CO / CL</option>
-          </select>
-        </label>
+        <div class="ds-workspace-heading">
+          <h2 id="workspace-title" class="ds-page-title">Cartographie</h2>
+          <label class="ds-toolbar dataset-scope">
+            <span>Périmètre</span>
+            <select id="exploration-scope" aria-controls="technical-app ssa-app lineage-app">
+              <option value="technical">Composants techniques</option>
+              <option value="ssa">SSA</option>
+              <option value="patrimoine">Patrimoines</option>
+              <option value="lineage">Référentiel SSA / CO / CL</option>
+            </select>
+          </label>
+        </div>
         <div id="technical-overview" class="summary-panel">
           <div id="summary" class="ds-stats" role="group" tabindex="0" aria-label="Indicateurs des flux visibles">
             Initialisation…
@@ -406,6 +407,7 @@
       </div>
     </main>
     <main id="lineage-app" hidden aria-label="Référentiel SSA / CO / CL" class="ds-compact"></main>
+    <h2 id="studio-heading" class="ds-page-title" hidden>Composer un schéma</h2>
     <main id="studio-app" hidden aria-label="Atelier de schémas" class="ds-compact"></main>
     <dialog
       id="architecture-settings-dialog"

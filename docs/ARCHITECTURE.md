@@ -51,3 +51,5 @@ Le module `shell/guides` produit les parcours à partir des modèles importés e
 Les huit analyses utilisent un tableau de bord distinct de la navigation hiérarchique : les résultats sont filtrés et paginés localement, et les détails sont ouverts dans l’inspecteur. Les visualisations utilisent les mêmes résultats filtrés que le tableau. La sélection, le filtre et la catégorie sont restaurés avec l’étape ; ouvrir un explorateur reste une action explicite.
 
 Le module `shell/discovery-home` compose les cartes d’entrée et les indicateurs groupés à partir des sources en mémoire. Les cartes appellent les mêmes commandes que la navigation principale ; aucune route, règle de rapprochement ou donnée métier supplémentaire n’est créée. Les densités et rôles typographiques sont centralisés dans le Design System.
+
+La navigation du shell maintient trois destinations principales stables. Les explorateurs conservent leurs sous-vues, et le titre de vue est dérivé de la sélection active. Quitter Composer restaure le périmètre précédent sans modifier le schéma.
