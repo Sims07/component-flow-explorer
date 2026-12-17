@@ -105,9 +105,9 @@ it("restores paging and filters after opening a guide result and releases old so
   input.value = "echange 12";
   input.dispatchEvent(new Event("input"));
   expect(panel.querySelectorAll(".guide-items button")).toHaveLength(1);
-  click("Parcours guidés");
+  click("Explorer pas à pas");
   guide.start(true);
-  expect(guide.route()).toEqual(["Parcours guidés", "Du patrimoine aux flux"]);
+  expect(guide.route()).toEqual(["Explorer pas à pas", "Du patrimoine aux flux"]);
   guide.fromCl(reference.rows[0]!);
   expect(panel.textContent).toContain("Échange 0");
   guide.reset();
@@ -128,11 +128,11 @@ it("displays deprecated components immediately and inspects usages without enter
   expect(panel.querySelector("table")?.textContent).toContain("CL Hérité");
   click("CL Hérité");
   expect(panel.querySelector("aside")?.textContent).toContain("SSA--Atlas");
-  expect(guide.route()).toEqual(["Parcours guidés", "CL dépréciés"]);
+  expect(guide.route()).toEqual(["Explorer pas à pas", "CL dépréciés"]);
   expect(open).not.toHaveBeenCalled();
   click("Fermer le détail");
   expect(panel.querySelector("table")?.textContent).toContain("CL Hérité");
-  click("Parcours guidés");
+  click("Explorer pas à pas");
   click("Sécurité");
   expect(panel.querySelectorAll("tbody tr")).toHaveLength(2);
   click("Au moins une protection déclarée absente");

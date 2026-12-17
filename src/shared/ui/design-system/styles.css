@@ -580,6 +580,9 @@
     text-align: start;
     min-width: 0;
   }
+  .ds-action-card[data-featured] {
+    background: var(--ds-pale);
+  }
   .ds-action-card-icon {
     grid-column: 1 / -1;
     display: grid;

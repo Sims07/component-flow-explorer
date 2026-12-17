@@ -16,13 +16,15 @@ it("renders native workspace actions with descriptions and exact destinations", 
     "Ouvrir Explorer",
     "Ouvrir Analyser",
     "Ouvrir Composer",
+    "Ouvrir Explorer pas à pas",
   ]);
+  expect(panel.querySelector("#guided")?.hasAttribute("data-featured")).toBe(true);
   for (const button of buttons) {
     expect(button.getAttribute("aria-description")).toBeTruthy();
     expect(button.querySelector("svg")?.parentElement?.getAttribute("aria-hidden")).toBe("true");
     button.click();
   }
-  expect(open.mock.calls).toEqual([["explore-space"], ["analyse-space"], ["open-studio"]]);
+  expect(open.mock.calls).toEqual([["explore-space"], ["analyse-space"], ["open-studio"], ["guided"]]);
 });
 
 it("groups actual counts by source without inventing statistics for missing sources", () => {

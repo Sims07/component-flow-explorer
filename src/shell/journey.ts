@@ -47,6 +47,8 @@ export function mountJourney(
   const get = (id: string) => document.getElementById(id)!;
   const home = get("discovery"),
     trail = get("trail"),
+    journey = get("journey"),
+    controls = get("journey-controls"),
     query = document.querySelector<HTMLInputElement>("#discovery-query")!;
   const back = document.querySelector<HTMLButtonElement>("#journey-back")!,
     next = document.querySelector<HTMLButtonElement>("#journey-next")!;
@@ -55,16 +57,14 @@ export function mountJourney(
     composer = get("open-studio");
   // An import can replace both the active scope and its views asynchronously.
   const inputs = Array.from(document.querySelectorAll<HTMLInputElement>("#file, #ssa-file, #lineage-file"));
-  renderWorkspaces(get("discovery-workspaces"), (id) => get(id).click());
+  function startGuide() {
+    revealGuide();
+    guide.start();
+  }
+  renderWorkspaces(get("discovery-workspaces"), (id) => (id === "guided" ? startGuide() : get(id).click()));
   const guard = () => {
     const busy = inputs.some((input) => input.disabled);
-    for (const button of [
-      explore,
-      analyse,
-      get("guided"),
-      get("journey-home"),
-      ...home.querySelectorAll("[data-workspace-target]"),
-    ])
+    for (const button of [explore, analyse, get("journey-home"), ...home.querySelectorAll("[data-workspace-target]")])
       button.toggleAttribute("disabled", busy);
   };
   const observer = new MutationObserver(guard);
@@ -99,10 +99,6 @@ export function mountJourney(
     home.hidden = false;
     get("discovery-main").hidden = true;
   }
-  get("guided").onclick = () => {
-    revealGuide();
-    guide.start();
-  };
   grains.onSoftware((row) => {
     revealGuide();
     guide.fromCl(row);
@@ -148,12 +144,13 @@ export function mountJourney(
         }),
       );
     }
-    actions.append(
-      action(data.reference ? "Du patrimoine aux flux" : "Découvrir les analyses", () => {
-        revealGuide();
-        guide.start(Boolean(data.reference));
-      }),
-    );
+    if (data.reference)
+      actions.append(
+        action("Du patrimoine aux flux", () => {
+          revealGuide();
+          guide.start(true);
+        }),
+      );
     if (data.macro)
       shortcut("Découvrir les patrimoines", () => {
         grains.choose("patrimoine");
@@ -295,16 +292,20 @@ export function mountJourney(
     back.disabled = !steps.has(index - 1);
     next.disabled = !steps.has(index + 1);
     const studio = grains.current() === "studio",
-      mode = analytic(active());
-    explore.setAttribute("aria-pressed", String(home.hidden && !studio && !mode));
+      mode = analytic(active()),
+      guided = !home.hidden && guide.route().length > 0;
+    explore.setAttribute("aria-pressed", String(guided || (home.hidden && !studio && !mode)));
     analyse.setAttribute("aria-pressed", String(home.hidden && !studio && mode));
     composer.setAttribute("aria-pressed", String(home.hidden && studio));
     get("studio-heading").hidden = !home.hidden || !studio;
     for (const button of views()) button.hidden = analytic(button) !== mode;
     trail.replaceChildren();
-    const guided = !home.hidden && guide.route().length > 0;
-    get("guided").setAttribute("aria-pressed", String(guided));
     get("journey-home").setAttribute("aria-pressed", String(!home.hidden && !guided));
+    const guideTrail = guided ? get("guide-panel").querySelector("nav") : null;
+    const controlsHost = guideTrail ?? journey;
+    if (controls.parentElement !== controlsHost) controlsHost.prepend(controls);
+    controls.hidden = (!guided && (!home.hidden || studio)) || (back.disabled && next.disabled);
+    journey.hidden = !home.hidden || studio;
     if (!home.hidden) return;
     const { label, name, detail } = describe();
     const current = active();
@@ -323,22 +324,13 @@ export function mountJourney(
       crumb.setAttribute("aria-label", "Revenir à " + name);
       trail.append(element("span", "›"), scope, element("span", "›"), crumb, element("span", "› " + detail));
     }
-    trail.scrollLeft = trail.scrollWidth;
-    const aside = root().querySelector("aside");
-    if (aside) {
-      aside.querySelector("[data-inspector-back]")?.remove();
-      if (
-        !back.disabled &&
-        aside.querySelector("h3") &&
-        !aside.querySelector("h3")?.textContent?.startsWith("Inspecteur") &&
-        !studio
-      ) {
-        const previous = action("← Retour", () => history.back());
-        previous.dataset.inspectorBack = "";
-        previous.className = "ds-quiet";
-        aside.prepend(previous);
-      }
+    if (!studio && !detail && !controls.hidden) {
+      const currentLocation = element("span", [label, name].filter(Boolean).join(" › "));
+      currentLocation.setAttribute("aria-current", "page");
+      trail.append(currentLocation);
     }
+    journey.hidden = studio || (controls.hidden && !trail.childElementCount);
+    trail.scrollLeft = trail.scrollWidth;
   }
   function sync() {
     if (restoring) return;

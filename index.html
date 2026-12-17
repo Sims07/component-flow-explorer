@@ -26,6 +26,24 @@
           </svg>
           <h1>Component Flow Explorer</h1>
         </div>
+        <div class="ds-workspace-nav workspace-home">
+          <button type="button" class="ds-quiet" id="journey-home" aria-pressed="false" aria-controls="discovery">
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M3 11 12 3l9 8M6 9v11h4v-6h4v6h4V9" />
+            </svg>
+            Accueil
+          </button>
+        </div>
         <nav class="studio-navigation ds-workspace-nav" aria-label="Espaces de travail">
           <button type="button" class="ds-quiet" id="explore-space" aria-pressed="false">Explorer</button>
           <button type="button" class="ds-quiet" id="analyse-space" aria-pressed="false">Analyser</button>
@@ -149,17 +167,29 @@
         </div>
       </div>
     </header>
-    <nav id="journey" class="ds-toolbar" aria-label="Parcours">
-      <button id="journey-back" class="ds-quiet" aria-label="Retour" title="Retour (Alt + ←)" disabled>←</button>
-      <button id="journey-next" class="ds-quiet" aria-label="Suivant" title="Suivant (Alt + →)" disabled>→</button>
-      <button id="journey-home" class="ds-quiet">Accueil</button>
-      <button id="guided" class="ds-quiet">Parcours guidés</button>
+    <nav id="journey" class="ds-toolbar" aria-label="Historique de navigation" hidden>
+      <div id="journey-controls" role="group" aria-label="Historique de navigation" hidden>
+        <button type="button" id="journey-back" class="ds-quiet" aria-label="Retour" title="Retour (Alt + ←)" disabled>
+          ←
+        </button>
+        <button
+          type="button"
+          id="journey-next"
+          class="ds-quiet"
+          aria-label="Suivant"
+          title="Suivant (Alt + →)"
+          disabled
+        >
+          →
+        </button>
+      </div>
       <div id="trail" aria-live="polite"></div>
     </nav>
     <main id="discovery" class="ds-comfort" hidden aria-label="Accueil">
       <section id="guide-panel" hidden></section>
       <div id="discovery-main">
         <h2 id="discovery-title" class="ds-page-title">Explorer votre système d’information</h2>
+        <div id="discovery-workspaces" aria-label="Espaces de travail et parcours guidés"></div>
         <label class="ds-field"
           >Recherche dans les sources
           <input
@@ -170,7 +200,6 @@
         </label>
         <p role="status" id="result-count"></p>
         <div id="discovery-results" class="ds-action-stack"></div>
-        <div id="discovery-workspaces" aria-label="Espaces de travail"></div>
         <section id="discovery-overview" aria-labelledby="discovery-overview-title">
           <h2 id="discovery-overview-title" class="ds-section-title">Vue d’ensemble du SI</h2>
           <div id="discovery-stats"></div>
