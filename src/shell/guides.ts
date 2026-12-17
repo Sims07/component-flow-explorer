@@ -9,7 +9,12 @@ import {
 import type { Component } from "../flow-exploration/domain/model";
 import type { Hit, Sources } from "./discovery";
 
+export type Analysis =
+  "deprecated" | "shared" | "deployment" | "transverse" | "middleware" | "security" | "synchronous" | "quality";
 export interface Choice {
+  analysis?: Analysis;
+  count?: number;
+  relation?: readonly [string, string];
   label: string;
   detail: string;
   next?: () => Choice[];
@@ -21,6 +26,10 @@ const leaf = (label: string, detail: string, kind: Hit["kind"], id: string, co =
   target: { kind, id, co },
 });
 const branch = (label: string, detail: string, next: () => Choice[]): Choice => ({ label, detail, next });
+const analysis = (kind: Analysis, label: string, detail: string, next: () => Choice[]): Choice => ({
+  ...branch(label, detail, next),
+  analysis: kind,
+});
 function groups<T>(items: readonly T[], identify: (item: T) => string) {
   const map = new Map<string, T[]>();
   for (const item of items) {
@@ -67,15 +76,19 @@ export function buildGuides({ reference, macro, technical }: Sources) {
   const components = technical?.graph.components ?? [];
   const names = groups(components, (c) => key(c.name));
   const flows = technical?.graph.flows ?? [];
+  const flowById = new Map(flows.map((flow) => [flow.id, flow]));
   const records = new Map(technical?.rows.map((r) => [r.id, r]));
   const endpoints = new Map(components.map((c) => [c.id, c.name || c.technicalName]));
-  const flowItem = (f: (typeof flows)[number], detail = "") =>
-    leaf(
+  const endpointLabels = new Map(components.map((c) => [c.id, values([c.name, c.technicalName])]));
+  const flowItem = (f: (typeof flows)[number], detail = "") => ({
+    ...leaf(
       f.name || f.id,
       values([(endpoints.get(f.source) ?? f.source) + " → " + (endpoints.get(f.target) ?? f.target), detail]),
       "flow",
       f.id,
-    );
+    ),
+    relation: [endpointLabels.get(f.source) ?? f.source, endpointLabels.get(f.target) ?? f.target] as const,
+  });
   function incident(c: Component) {
     const related = flows.filter((f) => f.source === c.id || f.target === c.id);
     return [
@@ -186,52 +199,84 @@ export function buildGuides({ reference, macro, technical }: Sources) {
       const a = systems.get(f.source),
         b = systems.get(f.target);
       if (!a || !b || !a.patrimoine || !b.patrimoine || key(a.patrimoine) === key(b.patrimoine)) return [];
-      return [leaf(a.patrimoine + " → " + b.patrimoine, values([f.name, a.name + " → " + b.name]), "exchange", f.id)];
+      return [
+        {
+          ...leaf(a.patrimoine + " → " + b.patrimoine, values([f.name, a.name + " → " + b.name]), "exchange", f.id),
+          relation: [a.patrimoine, b.patrimoine] as const,
+        },
+      ];
     });
   }
   const guides: Choice[] = [];
   if (reference) {
     guides.push(
       branch("Du patrimoine aux flux", "Patrimoine → SSA → CO → CL → flux techniques", hierarchy),
-      branch("CL dépréciés", "Rattachements portant le marqueur de dépréciation", () =>
+      analysis("deprecated", "CL dépréciés", "Rattachements portant le marqueur de dépréciation", () =>
         [
           ...groups(
             rows.filter((r) => r.deprecated && r.clId),
             (r) => r.clId,
           ).values(),
-        ].map((list) => branch(list[0]!.clName, values(list.map(system)), () => usage(list))),
+        ].map((list) => ({
+          ...branch(list[0]!.clName, values(list.map(system)), () => usage(list)),
+          count: new Set(list.map((r) => r.ssaId)).size,
+          target: { kind: "cl" as const, id: list[0]!.clId, co: "" },
+        })),
       ),
-      branch("CL mutualisés", "Logiciels rattachés à plusieurs SSA distincts", () =>
+      analysis("shared", "CL mutualisés", "Logiciels rattachés à plusieurs SSA distincts", () =>
         [...cls.values()]
           .filter((list) => new Set(list.map((r) => r.ssaId)).size > 1)
-          .map((list) => branch(list[0]!.clName, values(list.map(system)), () => usage(list))),
+          .map((list) => ({
+            ...branch(list[0]!.clName, values(list.map(system)), () => usage(list)),
+            count: new Set(list.map((r) => r.ssaId)).size,
+            target: { kind: "cl" as const, id: list[0]!.clId, co: "" },
+          })),
       ),
-      branch("Impact d’une mise en production", "Modules par livraison et SSA potentiellement concernés", () =>
-        [
-          ...groups(
-            rows.filter((r) => r.moduleId),
-            (r) => JSON.stringify([r.moduleId, r.deploymentLabel]),
-          ).values(),
-        ].map((list) => {
-          const r = list[0]!;
-          return branch(
-            r.moduleName + " · " + (r.deploymentLabel || "Livraison non renseignée"),
-            values([r.moduleNature, ...list.map((row) => row.moduleState)]),
-            () => [...usage(list), ...softwareList(list)],
-          );
-        }),
+      analysis(
+        "deployment",
+        "Impact d’une mise en production",
+        "Modules par livraison et SSA potentiellement concernés",
+        () =>
+          [
+            ...groups(
+              rows.filter((r) => r.moduleId),
+              (r) => JSON.stringify([r.moduleId, r.deploymentLabel]),
+            ).values(),
+          ].map((list) => {
+            const r = list[0]!;
+            return {
+              ...branch(
+                r.moduleName + " · " + (r.deploymentLabel || "Livraison non renseignée"),
+                values([r.moduleNature, ...list.map((row) => row.moduleState)]),
+                () => [...usage(list), ...softwareList(list)],
+              ),
+              count: new Set(list.map((row) => row.ssaId)).size,
+            };
+          }),
       ),
     );
   }
-  if (macro) guides.push(branch("Échanges inter-patrimoines", "Deux patrimoines renseignés et distincts", transverse));
+  if (macro)
+    guides.push(
+      analysis("transverse", "Échanges inter-patrimoines", "Deux patrimoines renseignés et distincts", transverse),
+    );
   if (technical) {
     guides.push(
-      branch("Dépendances aux middlewares", "Ouvrir la carte filtrée sur un middleware", () =>
+      analysis("middleware", "Dépendances aux middlewares", "Ouvrir la carte filtrée sur un middleware", () =>
         [...groups(technical.rows, (r) => getValue(r, COLUMN.middleware))]
           .filter(([name]) => name)
-          .map(([name, list]) => leaf(name, list.length + " flux", "middleware", name)),
+          .map(([name, list]) => ({
+            ...leaf(name, list.length + " flux", "middleware", name),
+            count: list.length,
+            next: () =>
+              list.flatMap((row) => {
+                const flow = flowById.get(row.id);
+                return flow ? [flowItem(flow)] : [];
+              }),
+          })),
       ),
-      branch(
+      analysis(
+        "security",
         "Sécurité des flux",
         "Les listes peuvent se recouper. Une valeur absente ne permet pas de conclure sur la protection.",
         () => {
@@ -254,7 +299,7 @@ export function buildGuides({ reference, macro, technical }: Sources) {
           ];
         },
       ),
-      branch("Couplages synchrones", "Appels synchrones et caractère transactionnel déclaré", () =>
+      analysis("synchronous", "Couplages synchrones", "Appels synchrones et caractère transactionnel déclaré", () =>
         flows
           .filter((f) => f.exchange === "synchronous")
           .map((f) => flowItem(f, "Transactionnel : " + (getValue(records.get(f.id)!, COLUMN.transaction) || missing))),
@@ -263,7 +308,12 @@ export function buildGuides({ reference, macro, technical }: Sources) {
   }
   if (reference && (technical || macro))
     guides.push(
-      branch("Qualité des rapprochements", "Comparaison par nom entre sources, dans chaque sens indiqué", quality),
+      analysis(
+        "quality",
+        "Qualité des rapprochements",
+        "Comparaison par nom entre sources, dans chaque sens indiqué",
+        quality,
+      ),
     );
   return { guides, software };
 }

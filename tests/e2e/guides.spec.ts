@@ -32,7 +32,7 @@ test("follow a shared CL from a patrimoine to a real flow, then return to the sa
   await expect(panel).toContainText("Consulter");
   await page.locator("#guided").click();
   await pick("Qualité des rapprochements");
-  await pick("Sans correspondance");
+  await panel.getByRole("button", { name: /Sans correspondance/ }).click();
   await expect(panel).toContainText("CL Hérité");
 });
 test("partial imports keep independent paths usable on a phone", async ({ page }) => {
@@ -45,4 +45,29 @@ test("partial imports keep independent paths usable on a phone", async ({ page }
   await expect(panel).toContainText("Consultation");
   await expect(panel).not.toContainText("Notification");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("deprecated CL dashboard uses the available width and opens details in place", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.locator("#lineage-file").setInputFiles({
+    name: "ref.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(lineageMatrix.map((row) => row.join(";")).join("\n")),
+  });
+  await expect(page.locator("#lineage-app")).toBeVisible();
+  await page.locator("#guided").click();
+  const panel = page.locator("#guide-panel");
+  await panel.getByRole("button", { name: /CL dépréciés/ }).click();
+  await expect(panel.getByRole("table")).toContainText("CL Hérité");
+  expect((await panel.boundingBox())!.width).toBeGreaterThan(1200);
+  await panel.getByRole("button", { name: "CL Hérité", exact: true }).click();
+  await expect(panel.getByRole("complementary")).toContainText("SSA--Atlas");
+  await expect(panel.getByRole("heading", { name: "CL dépréciés" })).toBeVisible();
+  await panel.getByRole("button", { name: "Fermer le détail" }).click();
+  await expect(panel.getByRole("button", { name: "CL Hérité", exact: true })).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await panel.getByRole("button", { name: "CL Hérité", exact: true }).click();
+  await expect(panel.getByRole("complementary")).toContainText("SSA--Atlas");
 });

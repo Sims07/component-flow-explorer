@@ -21,3 +21,23 @@ export const Demonstration = {
     return root;
   },
 };
+
+export const Analyse = {
+  render: () => {
+    const root = element("main");
+    root.id = "discovery";
+    const panel = element("section");
+    panel.id = "guide-panel";
+    root.append(panel);
+    mountGuide(
+      panel,
+      () => ({ demo: true, technical: syntheticDataset(), reference: null, macro: null }),
+      () => {},
+    ).start();
+    [...panel.querySelectorAll("button")]
+      .find((button) => button.textContent.startsWith("Couplages synchrones"))
+      ?.click();
+    panel.querySelector<HTMLButtonElement>("tbody button")?.click();
+    return root;
+  },
+};
