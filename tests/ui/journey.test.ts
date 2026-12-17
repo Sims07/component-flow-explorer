@@ -78,6 +78,13 @@ it("navigates through every search destination, retains recent visits and invali
     await click(button!);
     expect(el("discovery").hidden).toBe(true);
   };
+  const inputFile = document.querySelector<HTMLInputElement>("#ssa-file")!;
+  inputFile.disabled = true;
+  await Promise.resolve();
+  expect(el("analyse-space").hasAttribute("disabled")).toBe(true);
+  inputFile.disabled = false;
+  await Promise.resolve();
+  expect(el("analyse-space").hasAttribute("disabled")).toBe(false);
   await visit("atlas", "SSA · échanges");
   expect(grains.current()).toBe("ssa");
   expect(el("ssa-app").querySelector("aside")?.textContent).toContain("Atlas");

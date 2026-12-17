@@ -166,6 +166,7 @@ test("the DSM explains local patterns and reveals their cells across pages witho
     buffer: Buffer.from([SSA_HEADERS.join(";"), ...rows].join("\n")),
   });
   const macro = page.locator("#ssa-app");
+  await expect(page.locator("#exploration-scope")).toHaveValue("ssa");
   const dsm = macro.getByRole("button", { name: "Matrice DSM", exact: true });
   await page.locator("#analyse-space").click();
   await dsm.click();

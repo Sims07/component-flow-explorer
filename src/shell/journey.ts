@@ -50,6 +50,15 @@ export function mountJourney(
     next = document.querySelector<HTMLButtonElement>("#journey-next")!;
   const explore = get("explore-space"),
     analyse = get("analyse-space");
+  // An import can replace both the active scope and its views asynchronously.
+  const inputs = Array.from(document.querySelectorAll<HTMLInputElement>("#file, #ssa-file, #lineage-file"));
+  const guard = () => {
+    const busy = inputs.some((input) => input.disabled);
+    for (const button of [explore, analyse, get("journey-home")]) button.toggleAttribute("disabled", busy);
+  };
+  const observer = new MutationObserver(guard);
+  for (const input of inputs) observer.observe(input, { attributeFilter: ["disabled"] });
+  guard();
   const steps = new Map<number, Step>();
   let index = 0,
     restoring = false;
