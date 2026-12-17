@@ -10,3 +10,5 @@ Seuls les échanges SSA dont les deux extrémités figurent sur le schéma sont 
 Les schémas sont stockés sous une clé localStorage propre à l’atelier et à la portée de l’application. La lecture valide le format et les références ; un stockage invalide n’est pas écrasé par une sauvegarde automatique. Pas de service de rendu distant. L’export draw.io transporte des éléments éditables et la géométrie des blocs visibles. Le rendu HTML/SVG partage cette géométrie et permet des contrôles accessibles au clavier, sans intégrer d’éditeur externe.
 
 Un tracé déplacé à la main mémorise un décalage horizontal facultatif, propre à la représentation du flux. Les ancrages restent liés aux deux nœuds. Le dessin et l’export partagent les mêmes points de passage ; le format de stockage reste compatible avec les schémas sans décalage.
+
+Les points de départ et d’arrivée facultatifs sont des coordonnées relatives au contour de chaque bloc. Le déplacement et le dépliage conservent cette position. Le tracé orthogonal et ses points d’export sont calculés ensemble. Les fiches consultent le catalogue courant via le shell, sans copier les définitions et modules dans les dessins.

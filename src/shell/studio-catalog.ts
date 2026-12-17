@@ -16,8 +16,12 @@ export function studioCatalog(ssa: SsaDataset | null, lineage: LineageDataset | 
     string,
     { name: string; patrimoine: string; byCo: Map<string, { label: string; components: Map<string, string> }> }
   >();
+  const byId = new Map<string, LineageRow[]>();
   const byName = new Map<string, LineageRow[]>();
   for (const row of lineage?.rows ?? []) {
+    const systemRows = byId.get(row.ssaId) ?? [];
+    systemRows.push(row);
+    byId.set(row.ssaId, systemRows);
     const name = normalize(row.ssaName);
     const rows = byName.get(name) ?? [];
     rows.push(row);
@@ -49,6 +53,31 @@ export function studioCatalog(ssa: SsaDataset | null, lineage: LineageDataset | 
       }))
       .sort((a, b) => compare.compare(a.label, b.label));
 
+  const describe = (id: string | undefined, patrimoine: string) => (co?: string, cl?: string) => {
+    const rows = byId.get(id ?? "") ?? [];
+    if (!co)
+      return [
+        rows.find((r) => r.definition)?.definition || "Définition SSA indisponible.",
+        patrimoine || rows[0]?.patrimoine || "",
+      ].filter(Boolean);
+    const matches = rows.filter((r) => (r.coName || "CO non renseigné") === co && (!cl || r.clName === cl));
+    const details = (title: string, values: string[]) => {
+      const list = [...new Set(values.filter(Boolean))];
+      return list.length ? title + " · " + list.join(", ") : "";
+    };
+    return [
+      cl
+        ? details(
+            "État",
+            matches.map((r) => r.clState),
+          )
+        : "",
+      details(
+        "Modules",
+        matches.map((r) => r.moduleName),
+      ),
+    ].filter(Boolean);
+  };
   const represented = new Set<string>();
   for (const source of ssa?.systems ?? []) {
     const name = normalize(source.name);
@@ -61,6 +90,7 @@ export function studioCatalog(ssa: SsaDataset | null, lineage: LineageDataset | 
     records.set(id, {
       id,
       label: duplicate && source.patrimoine ? `${source.name} · ${source.patrimoine}` : source.name,
+      describe: describe(lineageId, source.patrimoine),
       groups: composition(lineageId),
     });
   }
@@ -73,6 +103,7 @@ export function studioCatalog(ssa: SsaDataset | null, lineage: LineageDataset | 
     records.set(id, {
       id,
       label: hasHomonyms && system.patrimoine ? `${system.name} · ${system.patrimoine}` : system.name,
+      describe: describe(lineageId, system.patrimoine),
       groups: composition(lineageId),
     });
   }

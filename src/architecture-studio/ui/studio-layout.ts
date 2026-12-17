@@ -1,3 +1,4 @@
+import { anchoredRoute } from "./anchors";
 import type { StudioEdge, StudioNode } from "../domain/studio";
 import type { DiagramShape, StudioPoint } from "../ports/studio-workspace";
 
@@ -161,7 +162,18 @@ export function studioRoutes(shapes: readonly DiagramShape[], edges: readonly St
       const target = points.get(edge.target);
       if (!source || !target) return [];
       const lane = (index - (group.length - 1) / 2) * Math.min(37, 68 / Math.max(1, group.length - 1));
-      return [{ edge, route: studioRoute(source, target, lane, edge.offsetX), source, target, lane }];
+      return [
+        {
+          edge,
+          route:
+            edge.start || edge.end
+              ? anchoredRoute(source, target, lane, edge)
+              : studioRoute(source, target, lane, edge.offsetX),
+          source,
+          target,
+          lane,
+        },
+      ];
     }),
   );
 }
