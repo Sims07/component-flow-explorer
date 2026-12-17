@@ -1054,12 +1054,26 @@ body:has(#discovery:not([hidden]))
   .studio-navigation {
     gap: 0;
   }
-  .workspace-home button,
-  .studio-navigation button {
-    padding-inline: calc(var(--ds-gap) / 2);
-  }
   .workspace-home button {
     gap: 0.3rem;
+    padding-inline: calc(var(--ds-gap) / 2);
+  }
+  .studio-navigation button {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    padding-inline: 0.16rem;
+  }
+}
+@media (max-width: 365px) {
+  .app-heading {
+    column-gap: 0.25rem;
+  }
+  .workspace-home button,
+  .studio-navigation button {
+    font-size: var(--ds-type-dense);
+  }
+  .workspace-home svg {
+    width: 16px;
   }
 }
 #studio-heading {

@@ -247,7 +247,7 @@ export function mountJourney(
     const inspectorTitle =
       grain === "studio"
         ? ""
-        : (root().querySelector(grain === "lineage" ? ".lineage-panel h2" : "aside h3")?.textContent ?? "");
+        : (root().querySelector(grain === "lineage" ? ".lineage-stack > h3" : "aside h3")?.textContent ?? "");
     const detail = inspectorTitle.startsWith("Inspecteur") || name === inspectorTitle ? "" : inspectorTitle;
     const title = [label, name, detail].filter(Boolean).join(" › ");
     const key = home.hidden
@@ -324,12 +324,9 @@ export function mountJourney(
       crumb.setAttribute("aria-label", "Revenir à " + name);
       trail.append(element("span", "›"), scope, element("span", "›"), crumb, element("span", "› " + detail));
     }
-    if (!studio && !detail && !controls.hidden) {
-      const currentLocation = element("span", [label, name].filter(Boolean).join(" › "));
-      currentLocation.setAttribute("aria-current", "page");
-      trail.append(currentLocation);
-    }
-    journey.hidden = studio || (controls.hidden && !trail.childElementCount);
+    // Keep an unselected overview compact. The browser still has the full
+    // history; in-app arrows only accompany a real breadcrumb or guide.
+    journey.hidden = studio || !trail.childElementCount;
     trail.scrollLeft = trail.scrollWidth;
   }
   function sync() {

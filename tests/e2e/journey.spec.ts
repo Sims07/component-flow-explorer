@@ -21,7 +21,8 @@ test("home search, inspector trail and browser back preserve the selected flow a
   await expect(input).toHaveValue("consultation");
   await page.goBack();
   await expect(page.locator("#zoom-level")).toHaveText(zoom!);
-  await page.locator("#journey-next").click();
+  await expect(page.locator("#journey")).toBeHidden();
+  await page.goForward();
   await expect(input).toBeVisible();
   await expect(page.locator("#recent")).toContainText("Cartographie");
   expect(page.url()).not.toContain("consultation");
@@ -138,6 +139,11 @@ test("keeps three stable workspaces and contextual views across navigation and h
   await nav.getByRole("button", { name: "Composer" }).click();
   await assertMenu("Composer");
   expect((await header.boundingBox())!.height).toBe(height);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await nav.evaluate((node) => node.scrollWidth)).toBeLessThanOrEqual(
+    await nav.evaluate((node) => node.clientWidth),
+  );
+  expect(await header.evaluate((node) => node.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test("home and the contextual guide preserve native browser navigation on mobile", async ({ page }) => {
