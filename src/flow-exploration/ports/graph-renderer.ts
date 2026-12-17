@@ -44,6 +44,7 @@ export interface GraphRenderer {
   onSelect(callback: (selection: Selection | null) => void): void;
   onZoom(callback: (level: number) => void): void;
   highlight(selection: Selection | null, traceArchitectureCallers?: boolean, showOverviewFocus?: boolean): void;
+  captureViewport?(): () => void;
   resize(): void;
   fit(): void;
   zoom(factor: number): void;

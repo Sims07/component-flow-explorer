@@ -436,6 +436,22 @@ export function createCytoscapeRenderer(
   });
   let edgeRouting: EdgeRouting = "direct";
   return {
+    captureViewport() {
+      const zoom = core.zoom(),
+        pan = { ...core.pan() };
+      const positions = new Map(core.nodes().map((node) => [node.id(), { ...node.position() }] as const));
+      return () => {
+        core.batch(() =>
+          core.nodes().forEach((node) => {
+            const point = positions.get(node.id());
+            if (point) node.position(point);
+          }),
+        );
+        core.viewport({ zoom, pan });
+        drawLanes();
+        refreshOverview();
+      };
+    },
     setEdgeRouting(routing) {
       if (macro || routing === edgeRouting) return;
       edgeRouting = routing;

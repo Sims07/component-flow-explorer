@@ -43,3 +43,5 @@ ADR pour stack, frontière métier, stockage, sécurité, contrats externes et d
 Le profil local de placement est un réglage de la seule vue Architecture : [ADR-0008](adr/0008-local-architecture-placement.md).
 
 L’atelier de schémas conserve le dessin local séparément des sources analysées : [ADR-0010](adr/0010-architecture-studio.md).
+
+Le shell coordonne les parcours et la recherche transversale. Chaque explorateur fournit sa propre fonction de restauration. Voir [ADR-0012](adr/0012-navigation.md).

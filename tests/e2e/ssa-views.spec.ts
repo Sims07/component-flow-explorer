@@ -23,6 +23,7 @@ test("explores one imported SSA graph at two resolutions without mixing the view
   await expect(macro.getByRole("img", { name: "Graphe des échanges SSA" }).locator("canvas").first()).toBeVisible();
 
   await macro.getByLabel("État de l’échange").selectOption("v:Actif");
+  await page.locator("#analyse-space").click();
   await macro.getByRole("button", { name: "Matrice DSM", exact: true }).click();
   await expect(macro.locator(".ds-scorecard")).toContainText("lignes = émetteurs");
   await expect(macro.getByLabel("Type de flux")).toHaveCount(0);
@@ -42,6 +43,7 @@ test("explores one imported SSA graph at two resolutions without mixing the view
     "1 transverse",
     "1 indéterminé",
   ]);
+  await page.locator("#analyse-space").click();
   await macro.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
   await scope.selectOption("ssa");
   await expect(macro.getByLabel("État de l’échange")).toHaveValue("v:Actif");
@@ -164,7 +166,9 @@ test("the DSM explains local patterns and reveals their cells across pages witho
     buffer: Buffer.from([SSA_HEADERS.join(";"), ...rows].join("\n")),
   });
   const macro = page.locator("#ssa-app");
+  await expect(page.locator("#exploration-scope")).toHaveValue("ssa");
   const dsm = macro.getByRole("button", { name: "Matrice DSM", exact: true });
+  await page.locator("#analyse-space").click();
   await dsm.click();
   const panel = macro.locator(".dsm-patterns");
   await expect(panel).toContainText("Cycle structurel");
@@ -186,6 +190,7 @@ test("the DSM explains local patterns and reveals their cells across pages witho
   await expect(evidence).toHaveCount(0);
 
   await page.getByRole("combobox", { name: "Périmètre" }).selectOption("patrimoine");
+  await page.locator("#analyse-space").click();
   await dsm.click();
   await expect(panel).toContainText("Cases en miroir");
   await expect(panel).toContainText("ne prouve pas un cycle");

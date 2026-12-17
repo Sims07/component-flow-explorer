@@ -897,3 +897,84 @@ main {
     grid-row-end: 3;
   }
 }
+#journey {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--ds-bg);
+  padding: 0.2rem clamp(0.75rem, 1.5vw, 2rem);
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--ds-border);
+}
+#journey button {
+  flex: none;
+  min-height: 32px;
+  padding: 0.2rem 0.55rem;
+}
+#trail,
+.studio-navigation {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+#trail {
+  overflow: auto;
+  white-space: nowrap;
+  color: var(--ds-muted);
+  font-size: 0.875rem;
+}
+#discovery {
+  max-width: 60rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+#discovery .ds-stats {
+  margin: 1.5rem 0;
+  flex-wrap: wrap;
+}
+#discovery-results {
+  max-height: 42vh;
+  overflow: auto;
+}
+#discovery-actions,
+#recent {
+  margin-top: 1.2rem;
+}
+#discovery button {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+#recent button {
+  display: block;
+  margin: 0.4rem 0;
+}
+body:has(#discovery:not([hidden]))
+  :is(#technical-app, #ssa-app, #lineage-app, #studio-app, #exploration-dataset-shell) {
+  display: none;
+}
+@media (max-width: 900px) {
+  .app-heading {
+    flex-wrap: wrap;
+  }
+  .studio-navigation {
+    order: 3;
+    flex-basis: 100%;
+    overflow: auto;
+  }
+  .studio-navigation button {
+    flex: none;
+  }
+  .app-identity {
+    flex: 1;
+  }
+}
+@media (max-width: 900px) {
+  body > header {
+    padding-block: 0;
+  }
+  .app-heading {
+    row-gap: 0;
+  }
+}

@@ -1,0 +1,7 @@
+# ADR-0012 — Navigation locale entre explorateurs
+
+Décision retenue pour GitHub Pages. Le shell conserve en mémoire au plus 40 étapes. Chaque explorateur capture ses propres filtres, sélections et paramètres. Le port graphique peut restituer le cadrage et les positions. Le navigateur conserve seulement un identifiant aléatoire de session et un indice. L’adresse de la page reste inchangée. Une route par composant aurait exposé des noms métier et imposé une gestion des liens directs sans les fichiers.
+
+Le catalogue de recherche est construit à la demande à partir des sources en mémoire. Chaque entrée garde sa provenance et son identifiant local. Les correspondances ambiguës restent soumises aux règles du référentiel. Le remplacement des sources invalide le catalogue et les étapes précédentes. Les dessins, réglages de placement et classifications de session ne sont pas annulés par un retour. Aucune migration de stockage.
+
+Les scénarios de test couvrent les trois imports, les allers-retours entre inspecteurs et référentiel, le tri, la recherche, la sélection et le zoom.

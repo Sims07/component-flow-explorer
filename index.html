@@ -27,10 +27,12 @@
           <h1>Component Flow Explorer</h1>
         </div>
         <nav class="studio-navigation" aria-label="Espaces de travail">
+          <button type="button" class="ds-quiet" id="explore-space">Explorer</button>
+          <button type="button" class="ds-quiet" id="analyse-space">Analyser</button>
           <button type="button" class="ds-quiet" data-studio-return="global" hidden>Cartographie</button>
           <button type="button" class="ds-quiet" data-studio-return="architecture" hidden>Architecture</button>
           <button type="button" class="ds-quiet" id="open-studio" aria-pressed="false" aria-controls="studio-app">
-            Schémas
+            Composer
           </button>
         </nav>
         <div class="app-utilities">
@@ -149,6 +151,28 @@
         </div>
       </div>
     </header>
+    <nav id="journey" class="ds-toolbar" aria-label="Parcours">
+      <button id="journey-back" class="ds-quiet" aria-label="Retour" title="Retour (Alt + ←)" disabled>←</button>
+      <button id="journey-next" class="ds-quiet" aria-label="Suivant" title="Suivant (Alt + →)" disabled>→</button>
+      <button id="journey-home" class="ds-quiet">Accueil</button>
+      <div id="trail" aria-live="polite"></div>
+    </nav>
+    <main id="discovery" hidden aria-label="Accueil">
+      <h2 id="discovery-title">Découvrir le système d’information</h2>
+      <div id="discovery-stats" class="ds-stats"></div>
+      <label class="ds-field"
+        >Recherche dans les sources
+        <input
+          id="discovery-query"
+          type="search"
+          placeholder="Patrimoine, SSA, CO, CL, module, composant, flux ou middleware"
+        />
+      </label>
+      <p role="status" id="result-count"></p>
+      <div id="discovery-results" class="ds-action-stack"></div>
+      <div class="ds-toolbar" id="discovery-actions"></div>
+      <section id="recent"></section>
+    </main>
     <div class="dataset-shell" id="exploration-dataset-shell">
       <div id="source-work" aria-label="Imports en cours">
         <div class="source-work-row">

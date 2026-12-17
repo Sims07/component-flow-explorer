@@ -106,6 +106,7 @@ test("large synthetic import opens grouped view and keeps DSM bounded", async ({
   await expect(page.getByLabel("Niveau de cartographie")).toBeVisible();
   console.info("Synthetic import + grouped rendering (ms):", Date.now() - start);
   const matrixStart = Date.now();
+  await page.locator("#analyse-space").click();
   await page.getByRole("button", { name: "Matrice DSM" }).click();
   await page.getByLabel("Niveau DSM").selectOption("components");
   await expect(page.locator("#table tbody tr")).toHaveCount(20);
@@ -127,6 +128,7 @@ test("large synthetic import opens grouped view and keeps DSM bounded", async ({
   await expect(page.locator("#table .ds-matrix-anchor")).toHaveCount(2);
   await expect(page.locator("#table tbody tr").first().locator("td.ds-score")).toHaveCount(20);
   console.info("Synthetic paged DSM (ms):", Date.now() - matrixStart);
+  await page.locator("#analyse-space").click();
   await page.getByRole("button", { name: "Cycles et métriques" }).click();
   await expect(page.locator("#table")).toContainText("2000 composant(s)");
 });
@@ -144,6 +146,7 @@ test("navigates the workspace on a narrow screen", async ({ page }) => {
 
 test("sorts metrics using the keyboard and keeps component navigation available", async ({ page }) => {
   await page.goto("/");
+  await page.locator("#analyse-space").click();
   await page.getByRole("button", { name: "Cycles et métriques" }).click();
   const metrics = page.getByRole("table", { name: "Composants · 5/5" });
   const heading = metrics.getByRole("columnheader", { name: "Sortants" });
@@ -218,6 +221,7 @@ test("zooms quickly with the wheel, supports precision and navigates the overvie
 
 test("explores a DSM cell with keyboard, totals and exchange selection", async ({ page }) => {
   await page.goto("/");
+  await page.locator("#analyse-space").click();
   await page.getByRole("button", { name: "Matrice DSM" }).click();
   await page.getByLabel("Niveau DSM").selectOption("components");
   await page.getByLabel("Ordre des axes").selectOption("name");
@@ -273,6 +277,7 @@ test("architecture mode recognizes component kinds and keeps imported topic dire
   await expect(page.locator("#legend")).toContainText("EIP : hexagone");
   await expect(page.locator("#legend")).toContainText("fronts → BFF → AM Gateway → API/services");
   await page.getByLabel("Disposition").selectOption("architecture");
+  await page.locator("#analyse-space").click();
   await page.getByRole("button", { name: "Cycles et métriques" }).click();
   const inspector = page.getByRole("complementary", { name: "Inspecteur" });
   await page.getByRole("button", { name: "CommandesBFF - Module", exact: true }).click();
@@ -280,6 +285,7 @@ test("architecture mode recognizes component kinds and keeps imported topic dire
   await expect(inspector.locator("dt", { hasText: "Type de composant" }).locator("+ dd")).toHaveText(
     "Backend for Frontend (BFF)",
   );
+  await page.locator("#analyse-space").click();
   await page.getByRole("button", { name: "Cycles et métriques" }).click();
   await page.getByRole("button", { name: "EIP_Routeur - Module", exact: true }).click();
   await expect(inspector.getByRole("heading", { name: "EIP_Routeur - Module" })).toBeVisible();

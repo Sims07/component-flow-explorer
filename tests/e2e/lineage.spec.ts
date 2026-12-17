@@ -46,15 +46,22 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
 
   await scope.selectOption("ssa");
   const macro = page.locator("#ssa-app");
+  await page.locator("#analyse-space").click();
   await macro.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
   await macro.getByRole("button", { name: "Atlas (ANCIEN-CODE)", exact: true }).click();
   const inspector = macro.getByRole("complementary", { name: "Inspecteur SSA" });
   await inspector.getByRole("button", { name: "Voir sa composition" }).click();
   await expect(scope).toHaveValue("lineage");
   await expect(app.getByRole("heading", { name: "SSA--Atlas · Dossiers" })).toBeVisible();
+  await page.locator("#journey-back").click();
+  await expect(scope).toHaveValue("ssa");
+  await expect(inspector.getByRole("heading", { name: "Atlas (ANCIEN-CODE)" })).toBeVisible();
+  await page.goForward();
+  await expect(app.getByRole("heading", { name: "SSA--Atlas · Dossiers" })).toBeVisible();
   await app.getByLabel("Masquer les CL dépréciés").check();
   await expect(app.getByText("CO non renseigné", { exact: false })).toHaveCount(0);
   await scope.selectOption("ssa");
+  await page.locator("#analyse-space").click();
   await macro.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
   await macro.getByRole("button", { name: "Boréal", exact: true }).click();
   await inspector.getByRole("button", { name: "Voir sa composition" }).click();
@@ -62,12 +69,14 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
 
   await scope.selectOption("technical");
   const tech = page.locator("#technical-app");
+  await page.locator("#analyse-space").click();
   await tech.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
   await tech.getByRole("button", { name: "CL Partagé", exact: true }).click();
   await tech.getByRole("button", { name: "Voir les usages du CL" }).click();
   await expect(app.getByText("2 rattachements")).toBeVisible();
 
   await scope.selectOption("technical");
+  await page.locator("#analyse-space").click();
   await tech.getByRole("button", { name: "Cycles et métriques", exact: true }).click();
   await tech.getByRole("button", { name: "CO--Socle", exact: true }).click();
   await tech.getByRole("button", { name: "Voir la composition du CO" }).click();

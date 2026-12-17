@@ -22,6 +22,15 @@ envoient à la cellule correspondante, même sur une autre page. La lecture se
 recalcule sur le périmètre et les filtres courants, intégralement dans le
 navigateur, sans LLM. Voir les [règles de détection](docs/adr/0003-large-scale-exploration.md#lecture-locale-des-motifs-de-matrice).
 
+## Parcours de découverte
+
+**Accueil** ouvre la recherche locale et les indicateurs des seules sources présentes. Sans fichier, les exemples sont signalés. La recherche ignore les accents et propose les 40 premiers résultats. Un résultat ouvre directement le périmètre correspondant et remplace les filtres locaux qui le masqueraient. Le retour restitue le contexte précédent. Les cinq dernières visites distinctes restent accessibles pendant la session.
+
+- **Explorer** propose les cartes, l’architecture, les groupes et les tableaux selon le périmètre. Dans un flux, inspecter un acteur ouvre sa fiche sur place.
+- **Analyser** ouvre les dépendances ou l’impact, puis donne accès aux matrices et métriques. Les middlewares, la sécurité et la volumétrie sont propres aux échanges techniques.
+- **Composer** ouvre l’atelier de schémas. Ses commandes Annuler et Rétablir restent indépendantes de la navigation.
+- Les flèches du parcours et celles du navigateur parcourent les 40 derniers écrans de la session. Le fil indique le périmètre, la vue et la sélection. Un rechargement ou un nouvel import invalide ces étapes. Les imports mémorisés restent indépendants.
+
 ## Ergonomie de l’espace de travail
 
 Les panneaux Filtres et Inspecteur se replient séparément ; leurs largeurs sont réglables sur grand écran. La barre de navigation du graphe affiche le niveau de zoom réel et le mode plein écran est disponible si le navigateur le permet. Les préférences sont limitées à la session de la page.
@@ -92,6 +101,6 @@ Charge les **échanges techniques** et le **référentiel SSA / CO / CL** depuis
 
 ### Composer un schéma d’architecture
 
-Ouvre **Schémas** dans l’en-tête. Glisse un SSA de la **Bibliothèque** vers le plan de travail (ou clique dessus). Déplie les SSA utiles pour afficher leurs groupes CO et leurs composants CL. Coche les **Échanges** à droite : seules les liaisons importées entre SSA présents sont proposées, et leurs flèches restent rattachées aux cadres SSA. Le bouton **×** retire du schéma un SSA, un composant libre ou une note, ainsi que ses éventuelles liaisons, sans toucher à la bibliothèque ni aux imports. **Annuler** restaure l’élément et ses liaisons. Tu peux aussi ajouter un composant, une note et tracer un flux manuel, affiché en pointillé. Les schémas sont mémorisés dans ce navigateur séparément des sources. **Exporter en draw.io** télécharge un fichier modifiable, sans envoyer les données à un serveur.
+Ouvre **Composer** dans l’en-tête. Glisse un SSA de la **Bibliothèque** vers le plan de travail (ou clique dessus). Déplie les SSA utiles pour afficher leurs groupes CO et leurs composants CL. Coche les **Échanges** à droite : seules les liaisons importées entre SSA présents sont proposées, et leurs flèches restent rattachées aux cadres SSA. Le bouton **×** retire du schéma un SSA, un composant libre ou une note, ainsi que ses éventuelles liaisons, sans toucher à la bibliothèque ni aux imports. **Annuler** restaure l’élément et ses liaisons. Tu peux aussi ajouter un composant, une note et tracer un flux manuel, affiché en pointillé. Les schémas sont mémorisés dans ce navigateur séparément des sources. **Exporter en draw.io** télécharge un fichier modifiable, sans envoyer les données à un serveur.
 
-Dans l’atelier **Schémas**, glisse le libellé d’un flux à gauche ou à droite pour déplacer son tracé sans changer ses deux extrémités. Au clavier, sélectionne le libellé et utilise **← / →** (avec **Maj** pour un pas plus grand). Le volet **Échanges** propose les mêmes réglages et **Automatique** rétablit le tracé initial. Le décalage est annulable, reste mémorisé et est transmis à l’export draw.io.
+Dans l’atelier **Composer**, glisse le libellé d’un flux à gauche ou à droite pour déplacer son tracé sans changer ses deux extrémités. Au clavier, sélectionne le libellé et utilise **← / →** (avec **Maj** pour un pas plus grand). Le volet **Échanges** propose les mêmes réglages et **Automatique** rétablit le tracé initial. Le décalage est annulable, reste mémorisé et est transmis à l’export draw.io.

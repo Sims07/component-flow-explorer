@@ -52,11 +52,20 @@ export function mountGrains(
     if (match.status === "ambiguous")
       return element("p", "Plusieurs correspondances dans le référentiel : aucun lien automatique.");
     if (match.status === "unmatched") return element("p", "Aucune correspondance dans le référentiel.");
-    if (match.status === "matched")
-      return action("Voir sa composition", () => {
-        choose("lineage");
-        lineageView.showSsa(match.id);
-      });
+    if (match.status === "matched") {
+      const rows = lineageDataset.rows.filter((row) => row.ssaId === match.id);
+      const summary = element("section");
+      const components = new Set(rows.map((row) => row.clId).filter(Boolean));
+      const groups = new Set(rows.map((row) => row.coName).filter(Boolean));
+      summary.append(
+        element("p", groups.size + " CO · " + components.size + " CL"),
+        action("Voir sa composition", () => {
+          choose("lineage");
+          lineageView.showSsa(match.id);
+        }),
+      );
+      return summary;
+    }
     return null;
   }
 
@@ -112,6 +121,35 @@ export function mountGrains(
     if (selected !== "technical" && selected !== "studio") choose("technical");
   });
   return {
+    current: () => selected,
+    analyzeSelection: () => (selected === "ssa" || selected === "patrimoine") && explorer?.analyzeSelection(),
+    choose,
+    route: () => (selected === "lineage" ? lineageView.route() : selected === "studio" ? previous : explorer?.route()),
+    capture() {
+      const grain = selected,
+        prior = previous;
+      const restore =
+        grain === "lineage"
+          ? lineageView.capture()
+          : grain === "ssa" || grain === "patrimoine"
+            ? explorer?.capture()
+            : undefined;
+      return () => {
+        previous = prior;
+        choose(grain);
+        restore?.();
+      };
+    },
+    openMacro(id: string, flow = false, patrimoine = false) {
+      choose(patrimoine ? "patrimoine" : "ssa");
+      explorer?.open(id, flow);
+    },
+    openReference(kind: "cl" | "module" | "ssa", id: string, co = "") {
+      choose("lineage");
+      if (kind === "cl") lineageView.showCl(id);
+      else if (kind === "module") lineageView.showModule(id);
+      else lineageView.showSsa(id, co);
+    },
     openBusinessComposition(id: string) {
       if (!lineageDataset?.rows.some((row) => row.ssaId === id)) return;
       choose("lineage");
@@ -124,6 +162,12 @@ export function mountGrains(
       const section = element("div");
       section.append(element("h3", "Référentiel"));
       if (clId) {
+        const rows = lineageDataset.rows.filter((row) => row.clId === clId);
+        const systems = new Set(rows.map((row) => row.ssaName + (row.patrimoine ? " · " + row.patrimoine : "")));
+        const modules = new Set(rows.map((row) => row.moduleId).filter(Boolean));
+        section.append(element("p", systems.size + " SSA · " + modules.size + " module(s) de diffusion"));
+        for (const label of [...systems].slice(0, 4)) section.append(element("p", label));
+
         section.append(
           action("Voir les usages du CL", () => {
             choose("lineage");

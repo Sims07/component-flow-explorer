@@ -289,6 +289,25 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
   render();
 
   return {
+    route: () => [mode, selected, focusedCo],
+    capture() {
+      const saved = { mode, selected, focusedCo, query: search.value, hide: hideDeprecated.checked };
+      const expanded = Array.from(content.querySelectorAll("details"), (item) => item.open);
+      return () => {
+        ({ mode, selected, focusedCo } = saved);
+        search.value = saved.query;
+        hideDeprecated.checked = saved.hide;
+        render();
+        content.querySelectorAll("details").forEach((item, i) => {
+          item.open = expanded[i] ?? false;
+        });
+      };
+    },
+    showModule(id: string) {
+      hideDeprecated.checked = false;
+      switchView("modules", id);
+      heading.focus();
+    },
     setDataset(dataset: LineageDataset) {
       rows = dataset.rows;
       skipped = dataset.skipped;

@@ -283,6 +283,15 @@ export function mountExplorer(
         inspector.append(action("Retour au regroupement", () => showSelection(null)));
       inspector.append(element("h3", getValue(row, COLUMN.name) || "Flux sans nom"));
       HEADERS.forEach((header, i) => add(header, getValue(row, i)));
+      const flow = dataset.graph.flows.find((item) => item.id === next.id);
+      if (flow)
+        for (const id of new Set([flow.source, flow.target])) {
+          const node = dataset.graph.components.find((item) => item.id === id);
+          if (node)
+            inspector.append(
+              action("Inspecter " + (node.name || node.technicalName), () => showSelection({ kind: "node", id })),
+            );
+        }
       inspector.append(detail);
       return;
     }
@@ -325,8 +334,7 @@ export function mountExplorer(
     inspector.append(field("Type de composant (session)", classification));
     inspector.append(
       action("Explorer les dépendances", () => {
-        focus.value = node.id;
-        switchView("impact");
+        focusOn(node.id);
       }),
     );
     for (const [name, flows] of [
@@ -365,6 +373,7 @@ export function mountExplorer(
   }
 
   function focusOn(id: string) {
+    selection = null;
     focus.value = id;
     switchView("impact");
     showSelection({ kind: "node", id });
@@ -690,7 +699,17 @@ export function mountExplorer(
     else renderer.highlight(null, false, focusMode.checked);
   }
 
-  function switchView(next: View) {
+  function switchView(next: View, restoring = false) {
+    const keep =
+      !restoring &&
+      next !== "groups" &&
+      view !== "groups" &&
+      selection &&
+      (selection.kind === "node" ? dataset.graph.components : dataset.graph.flows).some(
+        (item) => item.id === selection?.id,
+      )
+        ? selection
+        : null;
     view = next;
     workspace.dataset.explorerView = next;
     setPanel(
@@ -699,15 +718,15 @@ export function mountExplorer(
       next === "architecture" ? architectureFiltersVisible : standardFiltersVisible,
     );
     matrixPair = null;
-    selection = null;
-    showSelection(null);
+    if (next === "impact" && keep?.kind === "node" && !restoring) focus.value = keep.id;
+    showSelection(keep, false);
     for (const button of doc.querySelectorAll<HTMLButtonElement>("[data-view]")) {
       button.setAttribute("aria-pressed", String(button.dataset.view === next));
       if (button.dataset.view === next)
         get("view-title").textContent = next === "architecture" ? "Carte des flux" : button.textContent;
     }
-    color.value = next === "middleware" ? "middleware" : next === "security" ? "security" : "exchange";
-    if (next === "architecture") void renderWithLayoutFeedback(renderView);
+    if (!restoring) color.value = next === "middleware" ? "middleware" : next === "security" ? "security" : "exchange";
+    if (!restoring && next === "architecture") void renderWithLayoutFeedback(renderView);
     else render();
   }
 
@@ -874,7 +893,10 @@ export function mountExplorer(
     field.append(input, symbol, countLabel);
     get("architecture-types").append(field);
   }
-  renderer.onSelect(showSelection);
+  renderer.onSelect((next) => {
+    showSelection(next);
+    workspace.dispatchEvent(new Event("explorationchange", { bubbles: true }));
+  });
   focusMode.onchange = () => highlightFocus(selection);
   renderer.onZoom((level) => {
     get("zoom-level").textContent = Math.round(level * 100) + " %";
@@ -978,6 +1000,78 @@ export function mountExplorer(
   onSource?.(null);
   if (lastImport) void restoreImport(lastImport);
   return {
+    clearSelection() {
+      matrixPair = null;
+      showSelection(null);
+    },
+    dataset: () => dataset,
+    route: () => [view, selection, groupId, matrixPair?.label, view === "architecture" ? business.route() : null],
+    capture() {
+      const saved = {
+        view,
+        selection,
+        metric,
+        groupId,
+        matrix,
+        matrixPair: matrixPair ? { ...matrixPair } : null,
+        standardFiltersVisible,
+        architectureFiltersVisible,
+        hidden: inspector.hidden,
+      };
+      const values = [
+        search,
+        architectureSearch,
+        focus,
+        direction,
+        depth,
+        layout,
+        edgeRouting,
+        color,
+        ...filterBox.querySelectorAll("select"),
+      ].map((control) => [control, control.value] as const);
+      const checks = [
+        labels,
+        hideArchived,
+        focusMode,
+        ...get("architecture-types").querySelectorAll<HTMLInputElement>("input[type=checkbox]"),
+      ].map((control) => [control, control.checked] as const);
+      const previousFilters = new Map(filters),
+        kinds = new Set(hiddenKinds),
+        restoreBusiness = business.capture(),
+        viewport = renderer.captureViewport?.();
+      return () => {
+        ({ metric, groupId, matrix, standardFiltersVisible, architectureFiltersVisible } = saved);
+        for (const [control, value] of values) control.value = value;
+        for (const [control, value] of checks) control.checked = value;
+        filters.clear();
+        previousFilters.forEach((value, key) => filters.set(key, value));
+        hiddenKinds.clear();
+        kinds.forEach((kind) => hiddenKinds.add(kind));
+        renderer.setEdgeRouting(edgeRouting.value === "orthogonal" ? "orthogonal" : "direct");
+        restoreBusiness();
+        switchView(saved.view, true);
+
+        matrixPair = saved.matrixPair;
+        if (matrixPair && !saved.selection) showMatrixPair();
+        else showSelection(saved.selection, false);
+        setPanel(inspector, "toggle-inspector", !saved.hidden);
+        viewport?.();
+      };
+    },
+    open(kind: "node" | "flow" | "middleware", id: string) {
+      selection = null;
+      search.value = "";
+      filters.clear();
+      if (kind === "middleware") filters.set(COLUMN.middleware, id);
+      filterBox.querySelectorAll("select").forEach((control, i) => {
+        control.value = kind === "middleware" && FILTERS[i] === COLUMN.middleware ? "v:" + id : "*";
+      });
+      if (kind === "node") focusOn(id);
+      else if (kind === "flow") {
+        switchView("table");
+        showSelection({ kind, id });
+      } else switchView("middleware");
+    },
     refreshInspector: () => showSelection(selection, false),
     setBusinessLineage(lineage: LineageDataset) {
       business.setLineage(lineage);
