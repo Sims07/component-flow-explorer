@@ -1,3 +1,4 @@
+import { mountGuide } from "./guide-panel";
 import type { mountGrains } from "./mount-grains";
 import type { mountExplorer } from "../flow-exploration/ui/explorer";
 import { action, element, renderStats, type Stat } from "../shared/ui/design-system/controls";
@@ -54,7 +55,8 @@ export function mountJourney(
   const inputs = Array.from(document.querySelectorAll<HTMLInputElement>("#file, #ssa-file, #lineage-file"));
   const guard = () => {
     const busy = inputs.some((input) => input.disabled);
-    for (const button of [explore, analyse, get("journey-home")]) button.toggleAttribute("disabled", busy);
+    for (const button of [explore, analyse, get("guided"), get("journey-home")])
+      button.toggleAttribute("disabled", busy);
   };
   const observer = new MutationObserver(guard);
   for (const input of inputs) observer.observe(input, { attributeFilter: ["disabled"] });
@@ -74,7 +76,29 @@ export function mountJourney(
         studio: "studio-app",
       }[grains.current()],
     );
-  function open(hit: Hit) {
+  const guide = mountGuide(get("guide-panel"), sources, (hit) => {
+    open(hit);
+    const target =
+      hit.kind === "middleware" ? get("view-title") : root().querySelector<HTMLElement>("aside, .lineage-panel h2");
+    if (target) {
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView?.({ block: "nearest" });
+    }
+  });
+  function revealGuide() {
+    home.hidden = false;
+    get("discovery-main").hidden = true;
+  }
+  get("guided").onclick = () => {
+    revealGuide();
+    guide.start();
+  };
+  grains.onSoftware((row) => {
+    revealGuide();
+    guide.fromCl(row);
+  });
+  function open(hit: Pick<Hit, "kind" | "id" | "co">) {
     home.hidden = true;
     const { kind, id } = hit;
     if (kind === "flow" || kind === "node" || kind === "middleware") {
@@ -95,6 +119,8 @@ export function mountJourney(
   }
   query.oninput = results;
   function showHome(value = "") {
+    guide.hide();
+    get("discovery-main").hidden = false;
     const data = sources();
     catalog ??= catalogue(data);
     const stats: Stat[] = [];
@@ -129,6 +155,12 @@ export function mountJourney(
         }),
       );
     }
+    actions.append(
+      action(data.reference ? "Du patrimoine aux flux" : "Découvrir les analyses", () => {
+        revealGuide();
+        guide.start(Boolean(data.reference));
+      }),
+    );
     if (data.macro)
       shortcut("Découvrir les patrimoines", () => {
         grains.choose("patrimoine");
@@ -224,7 +256,7 @@ export function mountJourney(
       .join(" › ");
     const key = home.hidden
       ? JSON.stringify([grain, grain === "technical" ? technical.route() : grains.route()])
-      : "home";
+      : JSON.stringify(["home", ...guide.route()]);
     return { key, title, label, name };
   }
   // Only an opaque session identifier and a cursor enter browser history.
@@ -234,6 +266,8 @@ export function mountJourney(
     const isHome = !home.hidden,
       value = query.value;
     const panel = capturePanel(isHome ? home : root());
+    const restoreGuide = guide.capture(),
+      guided = isHome && guide.route().length > 0;
     const restoreGrain = grains.capture();
     const restoreTech = grains.current() === "technical" ? technical.capture() : undefined;
     return {
@@ -246,7 +280,10 @@ export function mountJourney(
           home.hidden = true;
           restoreGrain();
           restoreTech?.();
-          if (isHome) showHome(value);
+          if (guided) {
+            revealGuide();
+            restoreGuide();
+          } else if (isHome) showHome(value);
           paint();
           panel();
         } finally {
@@ -264,7 +301,9 @@ export function mountJourney(
     analyse.setAttribute("aria-pressed", String(home.hidden && !studio && mode));
     for (const button of views()) button.hidden = analytic(button) !== mode;
     trail.replaceChildren();
-    get("journey-home").setAttribute("aria-pressed", String(!home.hidden));
+    const guided = !home.hidden && guide.route().length > 0;
+    get("guided").setAttribute("aria-pressed", String(guided));
+    get("journey-home").setAttribute("aria-pressed", String(!home.hidden && !guided));
     if (!home.hidden) return;
     const { label, title } = describe();
     const current = active();
@@ -317,6 +356,7 @@ export function mountJourney(
     paint();
   }
   function reset() {
+    guide.reset();
     catalog = undefined;
     query.value = "";
     get("discovery-results").replaceChildren();

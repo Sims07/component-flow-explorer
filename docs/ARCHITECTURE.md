@@ -45,3 +45,5 @@ Le profil local de placement est un réglage de la seule vue Architecture : [ADR
 L’atelier de schémas conserve le dessin local séparément des sources analysées : [ADR-0010](adr/0010-architecture-studio.md).
 
 Le shell coordonne les parcours et la recherche transversale. Chaque explorateur fournit sa propre fonction de restauration. Voir [ADR-0012](adr/0012-navigation.md).
+
+Le module `shell/guides` produit les parcours à partir des modèles importés et des clés de rapprochement du domaine. Le panneau ne connaît que des choix et des destinations. Le contrôleur de navigation conserve les étapes, filtres et pages en mémoire selon [ADR-0012](adr/0012-navigation.md).

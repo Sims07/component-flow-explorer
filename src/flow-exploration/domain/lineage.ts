@@ -81,7 +81,7 @@ export function lineageNameKey(name: string): string {
 const ssaPrefix = /^\s*ssa\s*[-–—]{2}\s*/iu;
 const coPrefix = /^\s*co\s*[-–—]{2}\s*/iu;
 
-function ssaNameKey(name: string): string {
+export function ssaNameKey(name: string): string {
   return lineageNameKey(name.replace(ssaPrefix, ""));
 }
 
