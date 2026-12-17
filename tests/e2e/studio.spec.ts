@@ -117,6 +117,8 @@ test("builds an architecture diagram from both existing sources and exports an e
   await expect(remove).toBeVisible();
   await expect(studio.getByRole("checkbox")).toHaveCount(3);
   await entry.click();
+  await expect(studio).toBeVisible();
+  await page.locator("#explore-space").click();
   await expect(studio).toBeHidden();
   await expect(page.getByLabel("Périmètre")).toBeVisible();
 });

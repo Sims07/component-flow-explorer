@@ -51,7 +51,8 @@ export function mountJourney(
   const back = document.querySelector<HTMLButtonElement>("#journey-back")!,
     next = document.querySelector<HTMLButtonElement>("#journey-next")!;
   const explore = get("explore-space"),
-    analyse = get("analyse-space");
+    analyse = get("analyse-space"),
+    composer = get("open-studio");
   // An import can replace both the active scope and its views asynchronously.
   const inputs = Array.from(document.querySelectorAll<HTMLInputElement>("#file, #ssa-file, #lineage-file"));
   renderWorkspaces(get("discovery-workspaces"), (id) => get(id).click());
@@ -211,7 +212,7 @@ export function mountJourney(
     analysis.has(button?.dataset.view ?? button?.dataset.macroView ?? "");
   function space(analyzing: boolean) {
     home.hidden = true;
-    if (grains.current() === "studio") get("open-studio").click();
+    grains.leaveStudio();
     if (analyzing && grains.current() === "lineage") {
       const data = sources();
       if (!data.macro && !data.technical) {
@@ -233,7 +234,7 @@ export function mountJourney(
   }
   explore.onclick = () => space(false);
   analyse.onclick = () => space(true);
-  get("open-studio").addEventListener("click", () => {
+  composer.addEventListener("click", () => {
     home.hidden = true;
   });
   get("journey-home").onclick = () => showHome();
@@ -246,17 +247,16 @@ export function mountJourney(
         ? "Composer"
         : (document.querySelector("#exploration-scope option:checked")?.textContent?.trim() ?? "");
     const name = active()?.textContent ?? "";
-    const detail =
+    const inspectorTitle =
       grain === "studio"
         ? ""
         : (root().querySelector(grain === "lineage" ? ".lineage-panel h2" : "aside h3")?.textContent ?? "");
-    const title = [label, name, detail.startsWith("Inspecteur") || name === detail ? "" : detail]
-      .filter(Boolean)
-      .join(" › ");
+    const detail = inspectorTitle.startsWith("Inspecteur") || name === inspectorTitle ? "" : inspectorTitle;
+    const title = [label, name, detail].filter(Boolean).join(" › ");
     const key = home.hidden
       ? JSON.stringify([grain, grain === "technical" ? technical.route() : grains.route()])
       : JSON.stringify(["home", ...guide.route()]);
-    return { key, title, label, name };
+    return { key, title, label, name, detail };
   }
   // Only an opaque session identifier and a cursor enter browser history.
   // Restorers hold local view state, never serialized imports or editable studio drawings.
@@ -298,33 +298,30 @@ export function mountJourney(
       mode = analytic(active());
     explore.setAttribute("aria-pressed", String(home.hidden && !studio && !mode));
     analyse.setAttribute("aria-pressed", String(home.hidden && !studio && mode));
+    composer.setAttribute("aria-pressed", String(home.hidden && studio));
+    get("studio-heading").hidden = !home.hidden || !studio;
     for (const button of views()) button.hidden = analytic(button) !== mode;
     trail.replaceChildren();
     const guided = !home.hidden && guide.route().length > 0;
     get("guided").setAttribute("aria-pressed", String(guided));
     get("journey-home").setAttribute("aria-pressed", String(!home.hidden && !guided));
     if (!home.hidden) return;
-    const { label, title } = describe();
+    const { label, name, detail } = describe();
     const current = active();
-    const parts = title.slice(label.length + (current?.textContent?.length ?? 0) + 3);
-    const scope = action(label, () => {
-      if (grains.current() === "lineage") views()[0]?.click();
-      else {
+    get("workspace-title").textContent = name || label;
+    if (!studio && detail && current) {
+      const scope = action(label, () => {
         views()[0]?.click();
         if (grains.current() === "technical") technical.clearSelection();
-      }
-    });
-    scope.className = "ds-quiet";
-    trail.append(element("span", "›"), studio ? element("span", label) : scope);
-    if (current) {
-      const viewName = current.textContent ?? "";
-      const crumb = action(viewName, () => {
+      });
+      scope.className = "ds-quiet";
+      const crumb = action(name, () => {
         if (grains.current() === "technical") technical.clearSelection();
         else current.click();
       });
       crumb.className = "ds-quiet";
-      crumb.setAttribute("aria-label", "Revenir à " + viewName);
-      trail.append(element("span", "›"), parts ? crumb : element("span", viewName), element("span", parts));
+      crumb.setAttribute("aria-label", "Revenir à " + name);
+      trail.append(element("span", "›"), scope, element("span", "›"), crumb, element("span", "› " + detail));
     }
     trail.scrollLeft = trail.scrollWidth;
     const aside = root().querySelector("aside");

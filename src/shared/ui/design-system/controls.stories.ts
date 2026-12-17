@@ -218,3 +218,20 @@ export const Espaces = {
     return nav;
   },
 };
+
+export const WorkspaceNavigation = {
+  render: () => {
+    const nav = element("nav");
+    nav.className = "ds-toolbar ds-workspace-nav";
+    nav.setAttribute("aria-label", "Espaces de travail");
+    for (const label of ["Explorer", "Analyser", "Composer"]) {
+      const button = action(label, () => {
+        for (const item of nav.children) item.setAttribute("aria-pressed", String(item === button));
+      });
+      button.className = "ds-quiet";
+      button.setAttribute("aria-pressed", String(label === "Explorer"));
+      nav.append(button);
+    }
+    return nav;
+  },
+};
