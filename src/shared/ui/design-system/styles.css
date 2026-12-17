@@ -643,9 +643,16 @@
     text-align: start;
     color: var(--ds-ink);
   }
-  @media (max-width: 820px), (pointer: coarse) {
+  @media (pointer: coarse) {
     .ds-workspace-nav button {
       min-height: 44px;
+    }
+  }
+  /* The two-row mobile header has a 79px height budget. Keep utilities
+     comfortable (44px) and the wide navigation targets compact. */
+  @media (max-width: 900px) {
+    .ds-workspace-nav button {
+      min-height: 34px;
     }
   }
 }
