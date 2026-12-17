@@ -227,7 +227,7 @@ export function mountStudio(
   flowCount.className = "studio-flow-count";
   const routeTip = element(
     "small",
-    "Sélectionne un flux, puis glisse les poignées sur les bords des blocs. Glisse le libellé pour décaler le tracé.",
+    "Sélectionne un flux, puis glisse les poignées sur les bords des blocs. Glisse le libellé pour décaler le tracé. Clique dans le vide ou appuie sur Échap pour désélectionner.",
   );
   const flowList = element("div");
   flowList.className = "studio-flow-list";
@@ -613,6 +613,13 @@ export function mountStudio(
     findWire(id)?.focus({ preventScroll: true });
   }
 
+  function deselectWire() {
+    if (!selectedWire) return;
+    selectedWire = "";
+    renderWires(board().nodes);
+    renderInspector();
+  }
+
   function findWire(id: string) {
     return [...labels.querySelectorAll("button")].find((button) => button.dataset.wireId === id);
   }
@@ -943,6 +950,11 @@ export function mountStudio(
     }
   };
   search.oninput = renderLibrary;
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || !(event.target instanceof Element)) return;
+    if (event.target.closest("button, .studio-edge")) return;
+    deselectWire();
+  });
   canvas.ondragover = (event) => {
     if (event.dataTransfer?.types.includes(DRAG_SSA)) {
       event.preventDefault();
@@ -960,9 +972,15 @@ export function mountStudio(
     if (system) addSystem(system, point(event.clientX, event.clientY));
   };
   root.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && connecting !== null) {
+    if (event.key !== "Escape") return;
+    if (connecting !== null) {
       connecting = null;
       renderTools();
+    }
+    if (selectedWire) {
+      const id = selectedWire;
+      deselectWire();
+      findWire(id)?.focus({ preventScroll: true });
     }
   });
   new ResizeObserver(resizeWorld).observe(canvas);
