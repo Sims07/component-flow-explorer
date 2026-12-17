@@ -1,3 +1,4 @@
+import { lifecycle } from "../domain/exploration";
 export interface DrawioNode {
   id: string;
   label: string;
@@ -16,6 +17,8 @@ export interface DrawioEdge {
   label: string;
   kind: "imported" | "manual";
   points?: readonly { x: number; y: number }[];
+  state?: string;
+  labelOffset?: { x: number; y: number };
 }
 
 const escapeXml = (text: string): string =>
@@ -73,7 +76,15 @@ export function exportDrawio(title: string, nodes: readonly DrawioNode[], edges:
     const source = identities.get(edge.source);
     const target = identities.get(edge.target);
     if (!source || !target) return [];
-    const dash = edge.kind === "manual" ? "dashed=1;strokeColor=#796b49;" : "dashed=0;strokeColor=#276348;";
+    const state = lifecycle(edge.state);
+    const dash =
+      state === "future"
+        ? "dashed=1;strokeColor=#416fa1;"
+        : state === "retiring"
+          ? "dashed=1;dashPattern=2 5;strokeColor=#a84632;"
+          : edge.kind === "manual"
+            ? "dashed=1;strokeColor=#796b49;"
+            : "dashed=0;strokeColor=#276348;";
     const waypoints = edge.points?.slice(1, -1) ?? [];
     const start = edge.points?.[0];
     const end = edge.points?.at(-1);
@@ -84,11 +95,14 @@ export function exportDrawio(title: string, nodes: readonly DrawioNode[], edges:
       "rounded=0;html=0;endArrow=block;endFill=1;" +
       dash +
       (start && end ? anchor("exit", source.node, start) + anchor("entry", target.node, end) : "");
-    const geometry = waypoints.length
-      ? '<mxGeometry relative="1" as="geometry"><Array as="points">' +
-        waypoints.map(({ x, y }) => `<mxPoint x="${x}" y="${y}"/>`).join("") +
-        "</Array></mxGeometry>"
-      : '<mxGeometry relative="1" as="geometry"/>';
+    const points = waypoints.length
+      ? '<Array as="points">' + waypoints.map(({ x, y }) => `<mxPoint x="${x}" y="${y}"/>`).join("") + "</Array>"
+      : "";
+    const offset = edge.labelOffset ? `<mxPoint x="${edge.labelOffset.x}" y="${edge.labelOffset.y}" as="offset"/>` : "";
+    const geometry =
+      points || offset
+        ? '<mxGeometry relative="1" as="geometry">' + points + offset + "</mxGeometry>"
+        : '<mxGeometry relative="1" as="geometry"/>';
     return [
       `<mxCell id="e${index + 2}" value="${escapeXml(edge.label)}" style="${style}" edge="1" parent="1" source="${source.xmlId}" target="${target.xmlId}">${geometry}</mxCell>`,
     ];

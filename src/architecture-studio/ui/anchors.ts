@@ -1,3 +1,4 @@
+import { orthogonalPoints } from "./route-edit";
 import type { Anchor, StudioEdge } from "../domain/studio";
 import type { DiagramShape, StudioPoint } from "../ports/studio-workspace";
 
@@ -27,7 +28,13 @@ export function absolute(box: DiagramShape, p: Anchor) {
   return { x: box.x + p.x * box.width, y: box.y + p.y * box.height };
 }
 
-export function anchoredRoute(source: DiagramShape, target: DiagramShape, lane: number, edge: StudioEdge) {
+export function anchoredRoute(
+  source: DiagramShape,
+  target: DiagramShape,
+  lane: number,
+  edge: StudioEdge,
+  obstacles: readonly DiagramShape[] = [],
+) {
   const { start, end } = ends(source, target, lane, edge);
   const a = absolute(source, start),
     b = absolute(target, end);
@@ -41,7 +48,7 @@ export function anchoredRoute(source: DiagramShape, target: DiagramShape, lane: 
   const mid = Math.max(6, (u.x + v.x) / 2 + offset);
   const viaX = (x: number) => [u, { x, y: u.y }, { x, y: v.y }, v];
   const viaY = (y: number) => [u, { x: u.x, y }, { x: v.x, y }, v];
-  const boxes = [source, target];
+  const boxes = [source, target, ...obstacles.filter((b) => b.id !== source.id && b.id !== target.id)];
   // Prefer short orthogonal paths that avoid both endpoint interiors.
   function cost(path: StudioPoint[]) {
     let total = 0;
@@ -69,10 +76,26 @@ export function anchoredRoute(source: DiagramShape, target: DiagramShape, lane: 
     viaY(Math.max(3, Math.min(source.y, target.y) - 18)),
     viaY(Math.max(source.y + source.height, target.y + target.height) + 18),
   ];
-  const inner = candidates.sort((p, q) => cost(p) - cost(q))[0]!;
+  if (obstacles.length) {
+    const others = boxes
+      .filter((b) => b.id !== source.id && b.id !== target.id)
+      .sort((a, b) => Math.hypot(a.x - mid, a.y - (u.y + v.y) / 2) - Math.hypot(b.x - mid, b.y - (u.y + v.y) / 2))
+      .slice(0, 16);
+    for (const box of others) {
+      candidates.push(
+        viaX(Math.max(3, box.x - 20)),
+        viaX(box.x + box.width + 20),
+        viaY(Math.max(3, box.y - 20)),
+        viaY(box.y + box.height + 20),
+      );
+    }
+  }
+  const inner = edge.waypoints?.length
+    ? orthogonalPoints([u, ...edge.waypoints, v])
+    : candidates.map((path) => ({ path, score: cost(path) })).sort((p, q) => p.score - q.score)[0]!.path;
   const points = [a, ...inner, b].filter((p, i, list) => !i || p.x !== list[i - 1]!.x || p.y !== list[i - 1]!.y);
-  const l = inner[1]!,
-    r = inner[2]!;
+  const l = inner[Math.floor((inner.length - 1) / 2)]!,
+    r = inner[Math.ceil((inner.length - 1) / 2)]!;
   return {
     points,
     path: points.map(({ x, y }, i) => (i ? "L" : "M") + x + " " + y).join(""),

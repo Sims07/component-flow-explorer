@@ -1,4 +1,6 @@
-import { absolute, anchoredRoute, ends, project } from "./anchors";
+import { lifecycle, neighboringFlows, shortestStudioPath } from "../domain/exploration";
+import { moveSegment, pathPoints } from "./route-edit";
+import { absolute, ends, project } from "./anchors";
 import { action, element, field, option, status } from "../../shared/ui/design-system/controls";
 import {
   addSsa,
@@ -15,10 +17,13 @@ import {
   suggestStudioEdges,
   toggleStudioSsa,
   type StudioBoard,
+  type StudioFlow,
+  type StudioEdge,
+  type StudioCoordinate,
   type StudioNode,
 } from "../domain/studio";
 import type { DiagramShape, StudioDocument, StudioExport, StudioWorkspaceStore } from "../ports/studio-workspace";
-import { studioRoute, studioRoutes, studioShapes } from "./studio-layout";
+import { routeFor, studioRoutes, studioShapes } from "./studio-layout";
 
 export interface StudioSystem {
   readonly describe?: (co?: string, cl?: string) => string[];
@@ -29,7 +34,7 @@ export interface StudioSystem {
 
 export interface StudioCatalog {
   readonly systems: readonly StudioSystem[];
-  readonly flows: readonly { id: string; source: string; target: string; label: string }[];
+  readonly flows: readonly StudioFlow[];
 }
 
 const svgNS = "http://www.w3.org/2000/svg";
@@ -75,6 +80,7 @@ export function mountStudio(
   store: StudioWorkspaceStore,
   exportDiagram: StudioExport,
   openSources: () => void,
+  placement: (name: string) => { row: number; column: number } = () => ({ row: 0, column: 0 }),
 ) {
   const first = { id: unique(), board: createStudioBoard("Nouveau schéma") };
   let documents: readonly StudioDocument[] = [first];
@@ -92,6 +98,11 @@ export function mountStudio(
   let marginY = 0;
   let selected = "";
   let selectedWire = "";
+  const selection = new Set<string>();
+  let redoHistory: StudioBoard[] = [];
+  let grouped = false;
+  let labelOnly = false;
+  let snapping = true;
   let connecting: string | null = null;
   let history: StudioBoard[] = [];
   let moving: { id: string; clientX: number; clientY: number; x: number; y: number; active: boolean } | null = null;
@@ -164,17 +175,66 @@ export function mountStudio(
     else connecting = "";
     renderTools();
   });
-  const undo = action("Annuler", () => {
+  const undo = action("Annuler", undoEdit);
+  const redo = action("Rétablir", redoEdit);
+  function undoEdit() {
     const previous = history.pop();
     if (!previous) return;
+    redoHistory.push(board());
     apply(previous);
+  }
+  function redoEdit() {
+    const next = redoHistory.pop();
+    if (!next) return;
+    history.push(board());
+    apply(next);
+  }
+  const snapToggle = action("Magnétisme", () => {
+    snapping = !snapping;
+    renderTools();
+  });
+  const groupToggle = action("Regrouper les flux", () => {
+    grouped = !grouped;
+    selectedWire = "";
+    renderScene();
+    renderInspector();
+    renderTools();
+  });
+  const focusMode = action("Plein écran", () => {
+    const active = layout.classList.toggle("studio-focus");
+    focusMode.setAttribute("aria-pressed", String(active));
+    focusMode.textContent = active ? "Quitter le plein écran" : "Plein écran";
+    resizeWorld();
   });
   const zoomLabel = element("span");
   zoomLabel.setAttribute("aria-live", "polite");
+  const toggleLibrary = action("Bibliothèque", () => {
+    const hidden = layout.classList.toggle("studio-hide-library");
+    library.hidden = hidden;
+    toggleLibrary.setAttribute("aria-pressed", String(!hidden));
+    resizeWorld();
+  });
+  toggleLibrary.setAttribute("aria-label", "Masquer / afficher la bibliothèque");
+  toggleLibrary.setAttribute("aria-pressed", "true");
+  const toggleInspector = action("Inspecteur", () => {
+    const hidden = layout.classList.toggle("studio-hide-inspector");
+    inspector.hidden = hidden;
+    toggleInspector.setAttribute("aria-pressed", String(!hidden));
+    resizeWorld();
+  });
+  toggleInspector.setAttribute("aria-label", "Masquer / afficher l’inspecteur");
+  toggleInspector.setAttribute("aria-pressed", "true");
   toolbar.append(
     connect,
     undo,
+    redo,
     action("Aligner", align),
+    snapToggle,
+    action("Disposition architecture", arrangeArchitecture),
+    groupToggle,
+    focusMode,
+    toggleLibrary,
+    toggleInspector,
     action("Ajuster", adjust),
     action("−", () => setZoom(zoom - 0.1)),
     zoomLabel,
@@ -182,7 +242,11 @@ export function mountStudio(
   );
   const canvas = element("div");
   canvas.className = "studio-scroll";
-  canvas.setAttribute("aria-description", "Glisse le fond pour déplacer la vue. Ajuster recentre le schéma.");
+  canvas.tabIndex = 0;
+  canvas.setAttribute(
+    "aria-description",
+    "Glisse le fond pour déplacer la vue. Maj+glisser pour sélectionner plusieurs blocs. La molette zoome. Ajuster recentre le schéma.",
+  );
   canvas.setAttribute("aria-label", "Zone de dépôt des SSA");
   const spacer = element("div");
   spacer.className = "studio-spacer";
@@ -206,11 +270,16 @@ export function mountStudio(
   const lines = svg("g");
   wires.append(defs, lines);
   const cards = element("div");
+  const guides = element("div");
+  guides.className = "studio-guides";
+  const marquee = element("div");
+  marquee.className = "studio-marquee";
+  marquee.hidden = true;
   const labels = element("div");
   labels.className = "studio-wire-labels";
   const blank = element("p", "Glisse ici ton premier SSA depuis la bibliothèque.");
   blank.className = "studio-blank";
-  world.append(wires, cards, labels, blank);
+  world.append(wires, cards, guides, labels, marquee, blank);
   spacer.append(world);
   canvas.append(spacer);
   const legend = element("div");
@@ -316,6 +385,7 @@ export function mountStudio(
   function edit(next: StudioBoard) {
     if (next === board()) return;
     history = [...history.slice(-39), board()];
+    redoHistory = [];
     apply(next);
   }
 
@@ -325,6 +395,8 @@ export function mountStudio(
     selected = "";
     connecting = null;
     history = [];
+    redoHistory = [];
+    selection.clear();
     zoom = 1;
     marginX = marginY = 0;
     render();
@@ -339,8 +411,8 @@ export function mountStudio(
     };
   }
 
-  function nextPosition() {
-    const shapes = board().nodes.map((node) => studioShapes(node)[0]!);
+  function nextPosition(current = board()) {
+    const shapes = current.nodes.map((node) => studioShapes(node)[0]!);
     const available = canvas.clientWidth / zoom;
     const columns = available > 710 ? [38, Math.min(550, available - 247)] : [38];
     for (let row = 0; row < 100; row++) {
@@ -369,6 +441,7 @@ export function mountStudio(
       groups: system.groups.map((group) => ({ ...group, components: [...group.components] })),
     });
     if (next === board()) return status(savedNotice, "Ce SSA est trop volumineux pour être ajouté au schéma.", true);
+    selection.clear();
     selected = id;
     edit(next);
   }
@@ -380,6 +453,7 @@ export function mountStudio(
       "",
       (label) => {
         const id = unique();
+        selection.clear();
         selected = id;
         edit(addStudioItem(board(), { id, label, kind, ...nextPosition() }));
       },
@@ -437,17 +511,26 @@ export function mountStudio(
 
   function removeFromDiagram(node: StudioNode) {
     selected = "";
+    selection.clear();
     connecting = null;
     edit(removeStudioNode(board(), node.id));
     undo.focus({ preventScroll: true });
   }
 
-  function chooseNode(node: StudioNode) {
+  function chooseNode(node: StudioNode, additive = false) {
+    if (additive && connecting === null) {
+      if (selected && board().nodes.some((n) => n.id === selected)) selection.add(selected);
+      if (selection.has(node.id)) selection.delete(node.id);
+      else selection.add(node.id);
+      selected = [...selection].at(-1) ?? "";
+    } else {
+      selection.clear();
+      selected = node.id;
+    }
     if (selectedWire) {
       selectedWire = "";
       renderWires(board().nodes);
     }
-    selected = node.id;
     if (connecting !== null && node.kind !== "note") {
       if (!connecting) connecting = node.id;
       else if (connecting !== node.id) {
@@ -470,6 +553,117 @@ export function mountStudio(
     ArrowDown: [0, 1],
   };
 
+  function translated(node: StudioNode, dx: number, dy: number, magnet: boolean) {
+    const current = board();
+    const movingNodes = current.nodes.filter(
+      (n) => n.id === node.id || (selection.has(node.id) && selection.has(n.id)),
+    );
+    const ids = new Set(movingNodes.map((n) => n.id));
+    let deltaX = Math.round(dx),
+      deltaY = Math.round(dy);
+    guides.replaceChildren();
+    if (magnet && snapping) {
+      const shape = studioShapes(node)[0]!;
+      const others = current.nodes.filter((n) => !ids.has(n.id)).map((n) => studioShapes(n)[0]!);
+      const snap = (axis: "x" | "y", size: "width" | "height", delta: number) => {
+        const positions = [shape[axis], shape[axis] + shape[size] / 2, shape[axis] + shape[size]];
+        let best = 8 / zoom,
+          shift = 0,
+          guide: number | undefined;
+        for (const other of others)
+          for (const p of positions)
+            for (const q of [other[axis], other[axis] + other[size] / 2, other[axis] + other[size]]) {
+              const correction = q - p - delta;
+              if (Math.abs(correction) < best) {
+                best = Math.abs(correction);
+                shift = correction;
+                guide = q;
+              }
+            }
+        if (guide !== undefined) {
+          const line = element("div");
+          line.className = "studio-guide " + axis;
+          if (axis === "x") line.style.left = guide + "px";
+          else line.style.top = guide + "px";
+          guides.append(line);
+        }
+        return delta + shift;
+      };
+      deltaX = snap("x", "width", deltaX);
+      deltaY = snap("y", "height", deltaY);
+    }
+    deltaX = Math.max(deltaX, 12 - Math.min(...movingNodes.map((n) => n.x)));
+    deltaY = Math.max(deltaY, 12 - Math.min(...movingNodes.map((n) => n.y)));
+    let next = current;
+    for (const n of movingNodes) next = moveStudioNode(next, n.id, n.x + deltaX, n.y + deltaY);
+    return next;
+  }
+
+  function arrangeArchitecture() {
+    const current = board();
+    const cells = new Map<string, { row: number; column: number; nodes: StudioNode[] }>();
+    for (const node of current.nodes) {
+      const { row, column } = placement(node.label);
+      const key = JSON.stringify([row, column]);
+      const cell = cells.get(key) ?? { row, column, nodes: [] };
+      cell.nodes.push(node);
+      cells.set(key, cell);
+    }
+    const rows = [...new Set([...cells.values()].map((c) => c.row))].sort((a, b) => a - b);
+    const columns = [...new Set([...cells.values()].map((c) => c.column))].sort((a, b) => a - b);
+    const widths = new Map(
+      columns.map((column) => [
+        column,
+        Math.max(
+          230,
+          ...[...cells.values()]
+            .filter((c) => c.column === column)
+            .flatMap((c) => c.nodes.map((n) => studioShapes(n)[0]!.width)),
+        ),
+      ]),
+    );
+    let y = 40,
+      next = current;
+    for (const row of rows) {
+      let x = 40,
+        maxHeight = 0;
+      for (const column of columns) {
+        const nodes = cells.get(JSON.stringify([row, column]))?.nodes ?? [];
+        let top = y;
+        for (const n of nodes) {
+          next = moveStudioNode(next, n.id, x, top);
+          top += studioShapes(n)[0]!.height + 65;
+        }
+        maxHeight = Math.max(maxHeight, top - y);
+        x += (widths.get(column) ?? 230) + 100;
+      }
+      y += maxHeight + 65;
+    }
+    edit(next);
+    adjust();
+  }
+
+  function includeFlows(flows: readonly StudioFlow[]) {
+    let next = board();
+    const ids = new Set(flows.flatMap((f) => [f.source, f.target]));
+    for (const system of catalog.systems) {
+      if (!ids.has(system.id) || next.nodes.some((n) => n.kind === "ssa" && n.sourceId === system.id)) continue;
+      next = addSsa(next, {
+        id: unique(),
+        sourceId: system.id,
+        label: system.label,
+        groups: system.groups,
+        ...nextPosition(next),
+      });
+    }
+    const flowIds = new Set(flows.map((f) => f.id));
+    for (const edge of suggestStudioEdges(next, catalog.flows)) {
+      if (flowIds.has(edge.id.slice("imported:".length)) && !next.edges.some((e) => e.id === edge.id))
+        next = putStudioEdge(next, edge);
+    }
+    edit(next);
+  }
+
   function card(node: StudioNode, geometry: readonly DiagramShape[]) {
     const parent = geometry[0]!;
     const container = element("article");
@@ -482,10 +676,18 @@ export function mountStudio(
 
     const heading = element("div");
     heading.className = "studio-card-heading";
-    const handle = action("", () => chooseNode(node));
+    const handle = action("", () => {});
+    handle.onclick = (event) => chooseNode(node, event.ctrlKey || event.metaKey);
     handle.className = "studio-handle";
     handle.setAttribute("aria-label", "Sélectionner : " + node.label);
-    handle.title = "Glisser pour déplacer. Au clavier : touches fléchées.";
+    handle.title = "Glisser pour déplacer. Ctrl+clic pour sélectionner plusieurs blocs.";
+    if (node.kind === "ssa")
+      handle.oncontextmenu = (event) => {
+        event.preventDefault();
+        chooseNode(node);
+        if (inspector.hidden) toggleInspector.click();
+        selectionPanel.querySelector<HTMLButtonElement>(".studio-neighbors")?.focus({ preventScroll: false });
+      };
     const name = element("span", node.label);
     name.className = "studio-node-name";
     if (node.kind === "ssa") handle.append(badge("SSA"));
@@ -500,7 +702,7 @@ export function mountStudio(
       );
     handle.append(words);
     handle.onpointerdown = (event) => {
-      if (event.button !== 0 || connecting !== null) return;
+      if (event.button !== 0 || connecting !== null || event.ctrlKey || event.metaKey) return;
       handle.setPointerCapture(event.pointerId);
       moving = { id: node.id, clientX: event.clientX, clientY: event.clientY, x: node.x, y: node.y, active: false };
     };
@@ -510,24 +712,36 @@ export function mountStudio(
       const dy = (event.clientY - moving.clientY) / zoom;
       if (!moving.active && Math.hypot(dx, dy) < 4) return;
       moving.active = true;
-      const x = Math.max(12, Math.round(moving.x + dx));
-      const y = Math.max(12, Math.round(moving.y + dy));
-      container.style.left = x + "px";
-      container.style.top = y + "px";
-      renderWires(board().nodes.map((item) => (item.id === node.id ? { ...item, x, y } : item)));
+      const next = translated(node, dx, dy, true);
+      for (const item of next.nodes) {
+        const el = findCard(item.id);
+        if (el) {
+          el.style.left = item.x + "px";
+          el.style.top = item.y + "px";
+        }
+      }
+      renderWires(next.nodes);
     };
     handle.onpointercancel = () => {
       moving = null;
+      guides.replaceChildren();
       renderScene();
     };
     handle.onpointerup = (event) => {
       const start = moving;
       moving = null;
       if (!start?.active || start.id !== node.id) return;
-      const x = Math.max(12, Math.round(start.x + (event.clientX - start.clientX) / zoom));
-      const y = Math.max(12, Math.round(start.y + (event.clientY - start.clientY) / zoom));
+      const next = translated(
+        node,
+        (event.clientX - start.clientX) / zoom,
+        (event.clientY - start.clientY) / zoom,
+        true,
+      );
+      if (!selection.has(node.id)) selection.clear();
       selected = node.id;
-      const next = moveStudioNode(board(), node.id, x, y);
+      selectedWire = "";
+      handle.onclick = null;
+      guides.replaceChildren();
       if (next === board()) renderScene();
       else edit(next);
       focusCard(node.id);
@@ -537,15 +751,10 @@ export function mountStudio(
       if (!direction) return;
       event.preventDefault();
       const distance = event.shiftKey ? 40 : 10;
+      const next = translated(node, direction[0] * distance, direction[1] * distance, false);
+      if (!selection.has(node.id)) selection.clear();
       selected = node.id;
-      edit(
-        moveStudioNode(
-          board(),
-          node.id,
-          Math.max(12, node.x + direction[0] * distance),
-          Math.max(12, node.y + direction[1] * distance),
-        ),
-      );
+      edit(next);
       focusCard(node.id);
     };
     heading.append(handle);
@@ -578,6 +787,7 @@ export function mountStudio(
       block.setAttribute("aria-label", shape.kind.toUpperCase() + " · " + shape.label);
       block.onclick = () => {
         selectedWire = "";
+        selection.clear();
         selected = shape.id;
         renderWires(board().nodes);
         highlight();
@@ -610,6 +820,7 @@ export function mountStudio(
 
   function selectWire(id: string) {
     selectedWire = id;
+    selection.clear();
     selected = "";
     highlight();
     renderWires(board().nodes);
@@ -631,20 +842,40 @@ export function mountStudio(
   function renderWires(nodes: readonly StudioNode[]) {
     lines.replaceChildren();
     labels.replaceChildren();
-    for (const { edge, route, source, target, lane } of studioRoutes(
-      nodes.map((node) => studioShapes(node)[0]!),
-      board().edges,
-    )) {
+    const shapes = nodes.map((node) => studioShapes(node)[0]!);
+    const all = board().edges;
+    const groups = new Map<string, StudioEdge[]>();
+    for (const edge of all) {
+      const key = JSON.stringify([edge.source, edge.target, edge.kind, edge.state ?? ""]);
+      const batch = groups.get(key) ?? [];
+      batch.push(edge);
+      groups.set(key, batch);
+    }
+    const visible = grouped ? [...groups.values()].map((batch) => batch[0]!) : all;
+    for (const { edge, route, source, target, lane } of studioRoutes(shapes, visible)) {
+      const batch = groups.get(JSON.stringify([edge.source, edge.target, edge.kind, edge.state ?? ""])) ?? [edge];
+      const isGroup = grouped && batch.length > 1;
+      const routeOf = (next: StudioEdge) => routeFor(source, target, lane, next, shapes);
+      const select = () => {
+        if (isGroup) {
+          grouped = false;
+          renderTools();
+        }
+        selectWire(edge.id);
+      };
       const currentOffset = edge.offsetX ?? 0;
       const isSelected = edge.id === selectedWire;
-      const label = action(edge.label || "Flux sans libellé", () => selectWire(edge.id));
+      const label = action(isGroup ? batch.length + " échanges" : edge.label || "Flux sans libellé", select);
       label.dataset.wireId = edge.id;
-      label.className = "studio-wire-label " + edge.kind;
+      label.className = "studio-wire-label " + edge.kind + " " + lifecycle(edge.state);
       label.setAttribute("aria-label", "Déplacer le flux : " + (edge.label || "sans libellé"));
       label.setAttribute("aria-pressed", String(isSelected));
-      label.title = "Glisser vers la gauche ou la droite";
+      label.title = isGroup
+        ? batch.map((e) => e.label).join("\n")
+        : (edge.state ? edge.state + " · " : "") +
+          "Glisser vers la gauche ou la droite. Alt pour déplacer le libellé seul.";
       const connector = svg("path", {
-        class: "studio-edge " + edge.kind + (isSelected ? " studio-edge-selected" : ""),
+        class: "studio-edge " + edge.kind + " " + lifecycle(edge.state) + (isSelected ? " studio-edge-selected" : ""),
         "marker-end": `url(#studio-arrow-${edge.kind})`,
       });
       const paint = (value: typeof route) => {
@@ -655,38 +886,62 @@ export function mountStudio(
       paint(route);
       label.onkeydown = (event) => {
         if (!["ArrowLeft", "ArrowRight", "Home"].includes(event.key)) return;
+        if (isGroup) {
+          event.preventDefault();
+          select();
+          return;
+        }
         event.preventDefault();
         event.stopPropagation();
         const step = event.shiftKey ? 40 : 10;
+        if (event.altKey || labelOnly) {
+          const x = event.key === "Home" ? 0 : (edge.labelOffset?.x ?? 0) + (event.key === "ArrowLeft" ? -step : step);
+          selectedWire = edge.id;
+          edit(putStudioEdge(board(), { ...edge, labelOffset: { x, y: edge.labelOffset?.y ?? 0 } }));
+          findWire(edge.id)?.focus({ preventScroll: true });
+          return;
+        }
         setWireOffset(edge.id, event.key === "Home" ? 0 : currentOffset + (event.key === "ArrowLeft" ? -step : step));
         findWire(edge.id)?.focus({ preventScroll: true });
       };
       label.onpointerdown = (event) => {
         if (!event.isPrimary || event.button !== 0) return;
         const id = event.pointerId;
+        if (isGroup) return;
         const initialX = event.clientX;
+        const initialY = event.clientY;
+        const alone = labelOnly || event.altKey || !!edge.waypoints?.length;
         let delta = 0;
+        let dy = 0;
+        let offset = { x: edge.labelOffset?.x ?? 0, y: edge.labelOffset?.y ?? 0 };
         label.setPointerCapture(id);
         label.onpointermove = (next) => {
           if (next.pointerId !== id) return;
           delta = (next.clientX - initialX) / zoom;
-          if (Math.abs(delta * zoom) < 4) return;
-          const offsetX = boundedOffset(currentOffset + delta);
+          dy = alone ? (next.clientY - initialY) / zoom : 0;
+          if (Math.hypot(delta, dy) * zoom < 4) return;
+          offset = { x: (edge.labelOffset?.x ?? 0) + delta, y: (edge.labelOffset?.y ?? 0) + dy };
           paint(
-            edge.start || edge.end
-              ? anchoredRoute(source, target, lane, { ...edge, offsetX })
-              : studioRoute(source, target, lane, offsetX),
+            routeOf(
+              alone ? { ...edge, labelOffset: offset } : { ...edge, offsetX: boundedOffset(currentOffset + delta) },
+            ),
           );
         };
         const finish = (next: PointerEvent) => {
           if (next.pointerId !== id) return;
           label.onpointermove = label.onpointerup = label.onpointercancel = null;
-          if (next.type === "pointercancel" || Math.abs(delta * zoom) < 4) {
+          if (next.type === "pointercancel" || Math.hypot(delta, dy) * zoom < 4) {
             paint(route);
             return;
           }
           label.onclick = null;
           selected = "";
+          if (alone) {
+            selectedWire = edge.id;
+            edit(putStudioEdge(board(), { ...edge, labelOffset: offset }));
+            findWire(edge.id)?.focus({ preventScroll: true });
+            return;
+          }
           const value = boundedOffset(currentOffset + delta);
           setWireOffset(edge.id, value);
           if (value === currentOffset) selectWire(edge.id);
@@ -694,9 +949,59 @@ export function mountStudio(
         };
         label.onpointerup = label.onpointercancel = finish;
       };
-      connector.onclick = () => selectWire(edge.id);
+      connector.onclick = () => {
+        if (!isSelected) select();
+      };
+      connector.ondblclick = (event) => {
+        if (!isSelected) return;
+        event.preventDefault();
+        const p = point(event.clientX, event.clientY);
+        const points = route.points ?? pathPoints(route.path);
+        let index = 0,
+          dist = Infinity;
+        for (let i = 0; i < points.length - 1; i++) {
+          const a = points[i]!,
+            b = points[i + 1]!;
+          const d = Math.hypot(
+            p.x - Math.max(Math.min(a.x, b.x), Math.min(Math.max(a.x, b.x), p.x)),
+            p.y - Math.max(Math.min(a.y, b.y), Math.min(Math.max(a.y, b.y), p.y)),
+          );
+          if (d < dist) {
+            index = i;
+            dist = d;
+          }
+        }
+        pointsWithBend(points, index, p);
+      };
+      function pointsWithBend(points: readonly StudioCoordinate[], index: number, p: StudioCoordinate) {
+        const next = [...points.slice(0, index + 1), p, ...points.slice(index + 1)];
+        saveWaypoints(next);
+      }
+      function anchorAt(box: DiagramShape, p: StudioCoordinate) {
+        const normalize = (v: number) => Math.max(0, Math.min(1, v));
+        return { x: normalize((p.x - box.x) / box.width), y: normalize((p.y - box.y) / box.height) };
+      }
+      function saveWaypoints(points: readonly StudioCoordinate[]) {
+        const first = points[0],
+          last = points.at(-1);
+        if (!first || !last || points.length > 102) return;
+        edit(
+          putStudioEdge(board(), {
+            ...edge,
+            start: anchorAt(source, first),
+            end: anchorAt(target, last),
+            waypoints: points.slice(1, -1),
+          }),
+        );
+      }
       if (isSelected) {
-        const anchors = ends(source, target, lane, edge);
+        const routePoints = route.points ?? pathPoints(route.path);
+        const first = routePoints[0],
+          last = routePoints.at(-1);
+        const anchors =
+          first && last
+            ? { start: anchorAt(source, first), end: anchorAt(target, last) }
+            : ends(source, target, lane, edge);
         for (const key of ["start", "end"] as const) {
           const box = key === "start" ? source : target;
           const grip = element("button");
@@ -740,7 +1045,7 @@ export function mountStudio(
               const rect = world.getBoundingClientRect();
               point = project(box, { x: (next.clientX - rect.left) / zoom, y: (next.clientY - rect.top) / zoom });
               place(point);
-              paint(anchoredRoute(source, target, lane, { ...edge, [key]: point }));
+              paint(routeOf({ ...edge, [key]: point }));
             };
             grip.onpointerup = grip.onpointercancel = (next) => {
               if (next.pointerId !== e.pointerId) return;
@@ -753,6 +1058,110 @@ export function mountStudio(
           };
           labels.append(grip);
         }
+        const points = route.points ?? pathPoints(route.path);
+        for (let i = 0; i < points.length - 1; i++) {
+          const a = points[i]!,
+            b = points[i + 1]!;
+          if (Math.hypot(b.x - a.x, b.y - a.y) < 22) continue;
+          const horizontal = a.y === b.y;
+          const fraction = Math.hypot(b.x - a.x, b.y - a.y) < 70 ? 0.5 : 0.32;
+          const p = { x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction };
+          const grip = action("", () => {});
+          grip.className = "studio-segment " + (horizontal ? "horizontal" : "vertical");
+          grip.setAttribute("aria-label", "Déplacer le segment " + (i + 1));
+          grip.style.left = p.x + "px";
+          grip.style.top = p.y + "px";
+          grip.onpointerdown = (event) => {
+            if (event.button !== 0) return;
+            grip.setPointerCapture(event.pointerId);
+            let changed: StudioCoordinate[] | undefined;
+            grip.onpointermove = (next) => {
+              if (next.pointerId !== event.pointerId) return;
+              const delta = (horizontal ? next.clientY - event.clientY : next.clientX - event.clientX) / zoom;
+              if (Math.abs(delta) < 4 && !changed) return;
+              const position = horizontal
+                ? { x: p.x, y: Math.max(3, p.y + delta) }
+                : { x: Math.max(3, p.x + delta), y: p.y };
+              changed = moveSegment(points, i, position);
+              grip.style.left = position.x + "px";
+              grip.style.top = position.y + "px";
+              paint(
+                routeOf({
+                  ...edge,
+                  start: anchorAt(source, points[0]!),
+                  end: anchorAt(target, points.at(-1)!),
+                  waypoints: changed.slice(1, -1),
+                }),
+              );
+            };
+            grip.onpointerup = grip.onpointercancel = (next) => {
+              if (next.pointerId !== event.pointerId) return;
+              grip.onpointermove = grip.onpointerup = grip.onpointercancel = null;
+              if (next.type === "pointerup" && changed) saveWaypoints(changed);
+              else {
+                paint(route);
+                grip.style.left = p.x + "px";
+                grip.style.top = p.y + "px";
+              }
+            };
+          };
+          grip.onkeydown = (event) => {
+            const d = arrows[event.key];
+            if (!d) return;
+            event.preventDefault();
+            saveWaypoints(moveSegment(points, i, { x: Math.max(3, p.x + d[0] * 10), y: Math.max(3, p.y + d[1] * 10) }));
+            findWire(edge.id)?.focus({ preventScroll: true });
+          };
+          labels.append(grip);
+        }
+        for (const [i, p] of (edge.waypoints ?? []).entries()) {
+          const grip = action("", () => {});
+          grip.className = "studio-waypoint";
+          grip.setAttribute("aria-label", "Point de passage " + (i + 1));
+          grip.style.left = p.x + "px";
+          grip.style.top = p.y + "px";
+          const replace = (position: StudioCoordinate) => ({
+            ...edge,
+            waypoints: (edge.waypoints ?? []).map((w, j) => (i === j ? position : w)),
+          });
+          grip.onpointerdown = (event) => {
+            if (event.button !== 0) return;
+            grip.setPointerCapture(event.pointerId);
+            let position = p;
+            grip.onpointermove = (next) => {
+              if (next.pointerId !== event.pointerId) return;
+              position = point(next.clientX, next.clientY);
+              grip.style.left = position.x + "px";
+              grip.style.top = position.y + "px";
+              paint(routeOf(replace(position)));
+            };
+            grip.onpointerup = grip.onpointercancel = (next) => {
+              if (next.pointerId !== event.pointerId) return;
+              grip.onpointermove = grip.onpointerup = grip.onpointercancel = null;
+              if (next.type === "pointerup" && position !== p) edit(putStudioEdge(board(), replace(position)));
+              else {
+                paint(route);
+                grip.style.left = p.x + "px";
+                grip.style.top = p.y + "px";
+              }
+            };
+          };
+          grip.onkeydown = (event) => {
+            const d = arrows[event.key];
+            if (event.key === "Delete" || event.key === "Backspace") {
+              event.stopPropagation();
+              event.preventDefault();
+              edit(putStudioEdge(board(), { ...edge, waypoints: edge.waypoints?.filter((_, j) => j !== i) ?? [] }));
+            } else if (d) {
+              event.preventDefault();
+              edit(
+                putStudioEdge(board(), replace({ x: Math.max(3, p.x + d[0] * 10), y: Math.max(3, p.y + d[1] * 10) })),
+              );
+            } else return;
+            findWire(edge.id)?.focus({ preventScroll: true });
+          };
+          labels.append(grip);
+        }
       }
       lines.append(connector);
       labels.append(label);
@@ -761,14 +1170,20 @@ export function mountStudio(
 
   function resizeWorld() {
     const shapes = board().nodes.map((node) => studioShapes(node)[0]!);
-    const routeX = studioRoutes(shapes, board().edges).map(({ route }) => route.labelX + 95);
+    const routes = studioRoutes(shapes, board().edges);
+    const routeX = routes.flatMap(({ route }) => [route.labelX + 95, ...(route.points ?? []).map((p) => p.x + 95)]);
     const width = Math.max(
       850,
       canvas.clientWidth / zoom,
       ...routeX,
       ...shapes.map((item) => item.x + item.width + 180),
     );
-    const height = Math.max(526, canvas.clientHeight / zoom, ...shapes.map((item) => item.y + item.height + 140));
+    const height = Math.max(
+      526,
+      canvas.clientHeight / zoom,
+      ...routes.flatMap(({ route }) => [route.labelY + 80, ...(route.points ?? []).map((p) => p.y + 80)]),
+      ...shapes.map((item) => item.y + item.height + 140),
+    );
     world.style.width = width + "px";
     world.style.height = height + "px";
     world.style.transform = "scale(" + zoom + ")";
@@ -783,7 +1198,13 @@ export function mountStudio(
   function highlight() {
     for (const item of cards.children)
       if (item instanceof HTMLElement) {
-        item.classList.toggle("studio-selected", item.dataset.nodeId === selected);
+        item.classList.toggle(
+          "studio-selected",
+          item.dataset.nodeId === selected || (!!item.dataset.nodeId && selection.has(item.dataset.nodeId)),
+        );
+        item
+          .querySelector(".studio-handle")
+          ?.setAttribute("aria-pressed", String(item.classList.contains("studio-selected")));
         for (const child of item.querySelectorAll<HTMLElement>(".studio-child"))
           child.setAttribute("aria-pressed", String(child.dataset.shapeId === selected));
       }
@@ -804,12 +1225,37 @@ export function mountStudio(
     renderTools();
   }
 
+  canvas.addEventListener(
+    "wheel",
+    (event) => {
+      if (event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      const rect = world.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / zoom,
+        y = (event.clientY - rect.top) / zoom;
+      const bounds = canvas.getBoundingClientRect();
+      marginX = Math.max(marginX, Math.ceil(canvas.clientWidth / 2));
+      marginY = Math.max(marginY, Math.ceil(canvas.clientHeight / 2));
+      setZoom(zoom * Math.exp(-Math.max(-120, Math.min(120, event.deltaY)) * 0.003));
+      canvas.scrollTo(
+        marginX + x * zoom - (event.clientX - bounds.left),
+        marginY + y * zoom - (event.clientY - bounds.top),
+      );
+    },
+    { passive: false },
+  );
+
   function adjust() {
     marginX = marginY = 0;
     const shapes = board().nodes.map((node) => studioShapes(node)[0]!);
-    const routeX = studioRoutes(shapes, board().edges).map(({ route }) => route.labelX + 95);
+    const routes = studioRoutes(shapes, board().edges);
+    const routeX = routes.flatMap(({ route }) => [route.labelX + 95, ...(route.points ?? []).map((p) => p.x + 95)]);
     const w = Math.max(1, ...routeX, ...shapes.map((shape) => shape.x + shape.width + 30));
-    const h = Math.max(1, ...shapes.map((shape) => shape.y + shape.height + 30));
+    const h = Math.max(
+      1,
+      ...routes.flatMap(({ route }) => [route.labelY + 30, ...(route.points ?? []).map((p) => p.y + 30)]),
+      ...shapes.map((shape) => shape.y + shape.height + 30),
+    );
     setZoom(Math.min(1, canvas.clientWidth / w, canvas.clientHeight / h));
     canvas.scrollTo(0, 0);
   }
@@ -848,6 +1294,7 @@ export function mountStudio(
       const from = current.nodes.find((node) => node.id === edge.source);
       const to = current.nodes.find((node) => node.id === edge.target);
       text.append(element("strong", edge.label), element("small", (from?.label ?? "?") + " → " + (to?.label ?? "?")));
+      if (edge.state) text.append(element("small", edge.state));
       check.onchange = () => {
         edit(check.checked ? putStudioEdge(board(), edge) : removeStudioEdge(board(), edge.id));
         [...flowList.querySelectorAll("input")]
@@ -884,15 +1331,59 @@ export function mountStudio(
       const right = action("→", () => nudge(currentOffset + 10, 1));
       right.setAttribute("aria-label", "Décaler le flux vers la droite");
       const reset = action("Automatique", () => {
-        const { id, source, target, kind, label } = wire;
-        edit(putStudioEdge(board(), { id, source, target, kind, label }));
+        const { id, source, target, kind, label, state } = wire;
+        edit(putStudioEdge(board(), { id, source, target, kind, label, ...(state ? { state } : {}) }));
         findWire(id)?.focus({ preventScroll: true });
       });
       reset.setAttribute("aria-label", "Rétablir le tracé automatique");
-      reset.disabled = !currentOffset && !wire.start && !wire.end;
+      reset.disabled = !currentOffset && !wire.start && !wire.end && !wire.waypoints?.length && !wire.labelOffset;
       const controls = element("div");
       controls.className = "ds-toolbar";
-      controls.append(left, right, reset);
+      const labelMode = action("Libellé seul", () => {
+        labelOnly = !labelOnly;
+        labelMode.setAttribute("aria-pressed", String(labelOnly));
+      });
+      labelMode.setAttribute("aria-pressed", String(labelOnly));
+      const addPoint = action("Ajouter un point", () => {
+        const shapes = board().nodes.map((n) => studioShapes(n)[0]!);
+        const result = studioRoutes(shapes, board().edges).find((item) => item.edge.id === wire.id);
+        if (!result) return;
+        const points = result.route.points ?? pathPoints(result.route.path);
+        const index = Math.max(0, Math.floor((points.length - 1) / 2));
+        const a = points[index],
+          b = points[index + 1];
+        if (!a || !b || points.length >= 102) return;
+        const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const first = points[0]!,
+          last = points.at(-1)!;
+        const relative = (shape: DiagramShape, p: StudioCoordinate) => ({
+          x: Math.max(0, Math.min(1, (p.x - shape.x) / shape.width)),
+          y: Math.max(0, Math.min(1, (p.y - shape.y) / shape.height)),
+        });
+        edit(
+          putStudioEdge(board(), {
+            ...wire,
+            start: relative(result.source, first),
+            end: relative(result.target, last),
+            waypoints: [...points.slice(1, index + 1), midpoint, ...points.slice(index + 1, -1)],
+          }),
+        );
+      });
+      controls.append(left, right, reset, labelMode, addPoint);
+      if (wire.state) routePanel.append(element("small", "État · " + wire.state));
+      const state = element("select");
+      state.setAttribute("aria-label", "État du flux dessiné");
+      if (wire.kind === "manual") {
+        for (const value of ["", "Existant", "Futur", "À supprimer"])
+          state.append(option(value, value || "Non renseigné"));
+        state.value = wire.state ?? "";
+        state.onchange = () => edit(putStudioEdge(board(), { ...wire, state: state.value }));
+        routePanel.append(field("État", state));
+      }
+
+      routePanel.append(
+        element("small", "Glisse les segments ou double-clique le tracé sélectionné pour ajouter un point."),
+      );
       routePanel.append(element("strong", wire.label || "Flux sans libellé"), controls);
     }
     selectionPanel.replaceChildren();
@@ -925,6 +1416,62 @@ export function mountStudio(
       const remove = action("Retirer du schéma", () => removeFromDiagram(active));
       if (active.kind !== "ssa") selectionPanel.append(element("strong", active.label));
       selectionPanel.append(remove);
+      if (active.kind === "ssa") {
+        const present = new Set(current.nodes.flatMap((n) => (n.kind === "ssa" ? [n.sourceId] : [])));
+        for (const direction of ["out", "in"] as const) {
+          const flows = neighboringFlows(catalog.flows, active.sourceId, direction);
+          const missing = new Set(
+            flows.map((f) => (direction === "out" ? f.target : f.source)).filter((id) => !present.has(id)),
+          );
+          const button = action(
+            (direction === "out" ? "Ajouter les destinataires" : "Ajouter les émetteurs") +
+              " (" +
+              missing.size +
+              " hors schéma)",
+            () => includeFlows(flows),
+          );
+          button.classList.add("studio-neighbors");
+          button.disabled = !flows.length;
+          selectionPanel.append(button);
+          if (missing.size) {
+            const names = catalog.systems.filter((s) => missing.has(s.id)).map((s) => s.label);
+            selectionPanel.append(element("small", names.join(", ")));
+          }
+        }
+      }
+    }
+    const selectedSystems = [...selection].flatMap((id) =>
+      current.nodes.filter((n) => n.id === id && n.kind === "ssa"),
+    );
+    if (selection.size > 1) {
+      selectionPanel.hidden = false;
+      selectionPanel.prepend(
+        element("strong", selection.size + " blocs sélectionnés"),
+        action("Retirer la sélection du schéma", () => {
+          let next = board();
+          for (const id of selection) next = removeStudioNode(next, id);
+          selection.clear();
+          selected = "";
+          edit(next);
+        }),
+      );
+      if (selectedSystems.length === 2 && selection.size === 2) {
+        const a = selectedSystems[0],
+          b = selectedSystems[1];
+        if (a?.kind === "ssa" && b?.kind === "ssa") {
+          const path = shortestStudioPath(catalog.flows, a.sourceId, b.sourceId);
+          const reverse = shortestStudioPath(catalog.flows, b.sourceId, a.sourceId);
+          for (const [from, to, flows] of [
+            [a, b, path],
+            [b, a, reverse],
+          ] as const) {
+            const button = action("Compléter le chemin " + from.label + " → " + to.label, () => includeFlows(flows));
+            button.disabled = !flows.length;
+            selectionPanel.append(button);
+            if (!flows.length) selectionPanel.append(element("small", "Aucun chemin orienté dans ce sens."));
+          }
+        }
+      }
     }
   }
 
@@ -934,6 +1481,9 @@ export function mountStudio(
     connect.disabled = !canConnect;
     connect.setAttribute("aria-pressed", String(connecting !== null));
     undo.disabled = !history.length;
+    redo.disabled = !redoHistory.length;
+    snapToggle.setAttribute("aria-pressed", String(snapping));
+    groupToggle.setAttribute("aria-pressed", String(grouped));
     zoomLabel.textContent = Math.round(zoom * 100) + " %";
     hint.textContent =
       connecting === null ? "" : connecting ? "Sélectionne la destination." : "Sélectionne le point de départ.";
@@ -966,6 +1516,50 @@ export function mountStudio(
       deselectWire();
       return;
     }
+    canvas.focus({ preventScroll: true });
+    if (event.shiftKey) {
+      const origin = point(event.clientX, event.clientY);
+      canvas.setPointerCapture(event.pointerId);
+      const update = (next: PointerEvent) => {
+        if (next.pointerId !== event.pointerId) return;
+        const p = point(next.clientX, next.clientY);
+        const x = Math.min(p.x, origin.x),
+          y = Math.min(p.y, origin.y);
+        marquee.hidden = false;
+        marquee.style.left = x + "px";
+        marquee.style.top = y + "px";
+        marquee.style.width = Math.abs(p.x - origin.x) + "px";
+        marquee.style.height = Math.abs(p.y - origin.y) + "px";
+      };
+      const finish = (next: PointerEvent) => {
+        if (next.pointerId !== event.pointerId) return;
+        canvas.removeEventListener("pointermove", update);
+        canvas.removeEventListener("pointerup", finish);
+        canvas.removeEventListener("pointercancel", finish);
+        marquee.hidden = true;
+        if (next.type !== "pointerup") return;
+        const p = point(next.clientX, next.clientY);
+        selection.clear();
+        for (const node of board().nodes) {
+          const box = studioShapes(node)[0]!;
+          if (
+            box.x >= Math.min(p.x, origin.x) &&
+            box.y >= Math.min(p.y, origin.y) &&
+            box.x + box.width <= Math.max(p.x, origin.x) &&
+            box.y + box.height <= Math.max(p.y, origin.y)
+          )
+            selection.add(node.id);
+        }
+        selected = [...selection].at(-1) ?? "";
+        selectedWire = "";
+        renderScene();
+        renderInspector();
+      };
+      canvas.addEventListener("pointermove", update);
+      canvas.addEventListener("pointerup", finish);
+      canvas.addEventListener("pointercancel", finish);
+      return;
+    }
     const left = canvas.scrollLeft - marginX;
     const top = canvas.scrollTop - marginY;
     let dragging = false;
@@ -992,7 +1586,13 @@ export function mountStudio(
       canvas.removeEventListener("pointercancel", finish);
       canvas.removeEventListener("lostpointercapture", finish);
       delete canvas.dataset.panning;
-      if (!dragging && next.type === "pointerup") deselectWire();
+      if (!dragging && next.type === "pointerup") {
+        selection.clear();
+        selected = "";
+        deselectWire();
+        highlight();
+        renderInspector();
+      }
     };
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerup", finish);
@@ -1016,7 +1616,41 @@ export function mountStudio(
     if (system) addSystem(system, point(event.clientX, event.clientY));
   };
   root.addEventListener("keydown", (event) => {
+    const target = event.target;
+    if (target instanceof Element && target.closest("input,textarea,select,dialog")) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      if (event.shiftKey) redoEdit();
+      else undoEdit();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") {
+      event.preventDefault();
+      redoEdit();
+      return;
+    }
+    if (event.key === "Delete" || event.key === "Backspace") {
+      if (selectedWire) {
+        event.preventDefault();
+        const id = selectedWire;
+        selectedWire = "";
+        edit(removeStudioEdge(board(), id));
+      } else if (selection.size || board().nodes.some((n) => n.id === selected)) {
+        event.preventDefault();
+        let next = board();
+        for (const id of selection.size ? selection : [selected]) next = removeStudioNode(next, id);
+        selected = "";
+        selection.clear();
+        edit(next);
+      }
+      return;
+    }
     if (event.key !== "Escape") return;
+    if (layout.classList.contains("studio-focus")) focusMode.click();
+    selection.clear();
+    selected = "";
+    highlight();
+    renderInspector();
     if (connecting !== null) {
       connecting = null;
       renderTools();
@@ -1041,6 +1675,11 @@ export function mountStudio(
         if (node.kind !== "ssa" || node.groups.length) continue;
         const groups = systems.get(node.sourceId)?.groups;
         if (groups?.length) enriched = replaceStudioGroups(enriched, node.id, groups);
+      }
+      const byId = new Map(suggestStudioEdges(enriched, next.flows).map((edge) => [edge.id, edge]));
+      for (const edge of enriched.edges) {
+        const state = byId.get(edge.id)?.state;
+        if (!edge.state && state) enriched = putStudioEdge(enriched, { ...edge, state });
       }
       if (enriched !== current) {
         apply(enriched);
