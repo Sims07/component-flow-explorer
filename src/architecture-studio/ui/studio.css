@@ -526,3 +526,105 @@
 .studio-anchor:active {
   cursor: grabbing;
 }
+
+.studio-layout.studio-focus {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--ds-surface);
+  padding: 0.6rem;
+  overflow: auto;
+}
+.studio-focus .studio-stage {
+  height: calc(100dvh - 1.2rem);
+}
+.studio-layout.studio-hide-library {
+  grid-template-columns: minmax(0, 1fr) minmax(13rem, 19%);
+}
+.studio-layout.studio-hide-inspector {
+  grid-template-columns: minmax(12rem, 18%) minmax(0, 1fr);
+}
+.studio-layout.studio-hide-library.studio-hide-inspector {
+  grid-template-columns: minmax(0, 1fr);
+}
+.studio-layout [hidden] {
+  display: none;
+}
+.studio-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.studio-guide {
+  position: absolute;
+  border-color: var(--ds-focus);
+  border-style: dashed;
+  border-width: 0;
+}
+.studio-guide.x {
+  height: 100%;
+  border-left-width: 1px;
+}
+.studio-guide.y {
+  width: 100%;
+  border-top-width: 1px;
+}
+.studio-marquee {
+  position: absolute;
+  pointer-events: none;
+  border: 1px dashed var(--ds-primary);
+  background: color-mix(in srgb, var(--ds-primary) 12%, transparent);
+}
+.studio-segment,
+.studio-waypoint {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  pointer-events: auto;
+  touch-action: none;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  background: var(--ds-surface);
+  border: 2px solid var(--ds-primary);
+}
+.studio-segment.horizontal {
+  width: 24px;
+  height: 9px;
+  cursor: ns-resize;
+}
+.studio-segment.vertical {
+  width: 9px;
+  height: 24px;
+  cursor: ew-resize;
+}
+.studio-waypoint {
+  width: 13px;
+  height: 13px;
+  cursor: move;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.studio-edge.future {
+  stroke: #416fa1;
+  stroke-dasharray: 8 4;
+}
+.studio-edge.retiring {
+  stroke: #a84632;
+  stroke-dasharray: 2 5;
+}
+.studio-wire-label.future {
+  border-color: #416fa1;
+  color: #416fa1;
+}
+.studio-wire-label.retiring {
+  border-color: #a84632;
+  color: #a84632;
+  text-decoration: line-through;
+}
+
+.studio-wire-label {
+  z-index: 2;
+}
+.studio-anchor {
+  z-index: 3;
+}

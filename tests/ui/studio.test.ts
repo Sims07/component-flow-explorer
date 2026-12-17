@@ -183,3 +183,188 @@ it("reads only valid, uniquely identified, versioned workspace documents", () =>
     expect(() => store.load()).toThrow();
   }
 });
+
+it("adds directed connections and intermediates, moves a selection and supports undo/redo", () => {
+  const studio = mount();
+  studio.setCatalog({
+    systems: [
+      ...fixture.systems,
+      { id: "relay", label: "Relais", groups: [] },
+      { id: "other", label: "Externe", groups: [] },
+    ],
+    flows: [
+      { id: "ar", label: "Vers relais", source: "atlas", target: "relay", state: "Futur" },
+      { id: "rb", label: "Vers cible", source: "relay", target: "boreal" },
+      { id: "ra", label: "Retour", source: "relay", target: "atlas" },
+    ],
+  });
+  get("Ajouter : Atlas").click();
+  get("Ajouter : Boréal").click();
+  get("Sélectionner : Atlas").click();
+  get("Sélectionner : Boréal").dispatchEvent(new MouseEvent("click", { ctrlKey: true, bubbles: true }));
+  expect(studio.panel.querySelectorAll(".studio-selected")).toHaveLength(2);
+  get("Compléter le chemin Atlas → Boréal").click();
+  expect(studio.panel.querySelectorAll(".studio-card")).toHaveLength(3);
+  expect(studio.panel.querySelectorAll(".studio-edge")).toHaveLength(2);
+  expect(studio.panel.querySelector(".studio-edge.future")).not.toBeNull();
+  const before = [...studio.panel.querySelectorAll<HTMLElement>(".studio-card")].map((c) => parseFloat(c.style.left));
+  get("Sélectionner : Atlas").dispatchEvent(
+    new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+  );
+  const after = [...studio.panel.querySelectorAll<HTMLElement>(".studio-card")].map((c) => parseFloat(c.style.left));
+  expect(after).toEqual([before[0]! + 10, before[1]! + 10, before[2]]);
+  get("Rétablir").click();
+  get("Annuler").click();
+  expect([...studio.panel.querySelectorAll<HTMLElement>(".studio-card")].map((c) => parseFloat(c.style.left))).toEqual(
+    before,
+  );
+  get("Rétablir").click();
+  expect([...studio.panel.querySelectorAll<HTMLElement>(".studio-card")].map((c) => parseFloat(c.style.left))).toEqual(
+    after,
+  );
+  get("Sélectionner : Atlas").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  expect(get("Ajouter les émetteurs (0 hors schéma)")).toBeTruthy();
+  get("Ajouter les émetteurs (0 hors schéma)").click();
+  expect(studio.panel.querySelectorAll(".studio-edge")).toHaveLength(3);
+  get("Disposition architecture").click();
+  expect(studio.panel.querySelectorAll(".studio-card")).toHaveLength(3);
+  get("Plein écran").click();
+  expect(studio.panel.querySelector(".studio-focus")).not.toBeNull();
+  get("Masquer / afficher la bibliothèque").click();
+  expect(studio.panel.querySelector<HTMLElement>(".studio-library")!.hidden).toBe(true);
+  get("Masquer / afficher l’inspecteur").click();
+  expect(studio.panel.querySelector<HTMLElement>(".studio-inspector")!.hidden).toBe(true);
+  get("Quitter le plein écran").click();
+  get("Magnétisme").click();
+  expect(get("Magnétisme").getAttribute("aria-pressed")).toBe("false");
+});
+
+it("groups only like-directed flows, edits segment points and exports separate links", () => {
+  const studio = mount();
+  studio.setCatalog({
+    ...fixture,
+    flows: [
+      ...fixture.flows,
+      { ...fixture.flows[0]!, id: "second", label: "Second" },
+      { id: "retour", label: "Retour", source: "boreal", target: "atlas" },
+    ],
+  });
+  get("Ajouter : Atlas").click();
+  get("Ajouter : Boréal").click();
+  for (let i = 0; i < 3; i++) studio.panel.querySelector<HTMLInputElement>(".studio-flow input:not(:checked)")!.click();
+  expect(studio.panel.querySelectorAll(".studio-edge")).toHaveLength(3);
+  get("Regrouper les flux").click();
+  expect(studio.panel.querySelectorAll(".studio-edge")).toHaveLength(2);
+  get("Exporter en draw.io").click();
+  expect(studio.download.mock.calls.at(-1)![2]).toHaveLength(3);
+  get("Déplacer le flux : Consulter").click();
+  expect(studio.panel.querySelectorAll(".studio-edge")).toHaveLength(3);
+  const edge = studio.panel.querySelector(".studio-edge-selected")!;
+  const route = edge.getAttribute("d");
+  const state = studio.panel.querySelector<HTMLSelectElement>('select[aria-label="État dans ce schéma"]')!;
+  state.value = "À supprimer";
+  state.dispatchEvent(new Event("change"));
+  expect(studio.panel.querySelector(".studio-edge-selected.retiring")).not.toBeNull();
+  const resetState = studio.panel.querySelector<HTMLSelectElement>('select[aria-label="État dans ce schéma"]')!;
+  resetState.value = "";
+  resetState.dispatchEvent(new Event("change"));
+  expect(studio.panel.querySelector(".studio-edge-selected.retiring")).toBeNull();
+  get("Libellé seul").click();
+  get("Déplacer le flux : Consulter").dispatchEvent(
+    new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+  );
+  expect(studio.panel.querySelector(".studio-edge-selected")!.getAttribute("d")).toBe(route);
+  get("Ajouter un point").click();
+  expect(studio.panel.querySelectorAll(".studio-waypoint").length).toBeGreaterThan(0);
+  const waypoint = studio.panel.querySelector<HTMLButtonElement>(".studio-waypoint")!;
+  waypoint.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+  const next = studio.panel.querySelector<HTMLButtonElement>(".studio-waypoint")!;
+  next.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+  get("Rétablir le tracé automatique").click();
+  expect(studio.panel.querySelectorAll(".studio-waypoint")).toHaveLength(0);
+  get("Déplacer le flux : Consulter").dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }),
+  );
+  expect(studio.panel.querySelectorAll(".studio-edge")).toHaveLength(2);
+  studio.panel.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }),
+  );
+  expect(studio.panel.querySelectorAll(".studio-edge")).toHaveLength(3);
+  studio.panel.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "y", ctrlKey: true, bubbles: true, cancelable: true }),
+  );
+  expect(studio.panel.querySelectorAll(".studio-edge")).toHaveLength(2);
+});
+
+it("moves segment and waypoint handles with the pointer and keeps a separate label offset", () => {
+  const studio = mount();
+  studio.setCatalog(fixture);
+  get("Ajouter : Atlas").click();
+  get("Ajouter : Boréal").click();
+  studio.panel.querySelector<HTMLInputElement>(".studio-flow input")!.click();
+  get("Déplacer le flux : Consulter").click();
+  const pointer = (target: Element, type: string, x: number, y: number, altKey = false, shiftKey = false) => {
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: x,
+      clientY: y,
+      button: 0,
+      altKey,
+      shiftKey,
+    });
+    Object.defineProperties(event, {
+      pointerId: { value: 1 },
+      pointerType: { value: "mouse" },
+      isPrimary: { value: true },
+    });
+    target.dispatchEvent(event);
+  };
+  Object.defineProperty(HTMLElement.prototype, "setPointerCapture", { value: vi.fn(), configurable: true });
+  const segment = studio.panel.querySelector<HTMLButtonElement>(".studio-segment")!;
+  expect(segment).toBeTruthy();
+  const path = () => studio.panel.querySelector(".studio-edge")!.getAttribute("d");
+  const before = path();
+  pointer(segment, "pointerdown", 30, 30);
+  pointer(segment, "pointermove", 110, 90);
+  expect(path()).not.toBe(before);
+  pointer(segment, "pointerup", 110, 90);
+  const after = path();
+  const handle = studio.panel.querySelector<HTMLButtonElement>(".studio-waypoint")!;
+  expect(handle).toBeTruthy();
+  pointer(handle, "pointerdown", 100, 100);
+  pointer(handle, "pointermove", 130, 140);
+  pointer(handle, "pointercancel", 130, 140);
+  expect(path()).toBe(after);
+  const point = studio.panel.querySelector<HTMLButtonElement>(".studio-waypoint")!;
+  pointer(point, "pointerdown", 100, 100);
+  pointer(point, "pointermove", 150, 160);
+  pointer(point, "pointerup", 150, 160);
+  const final = path();
+  const label = get("Déplacer le flux : Consulter");
+  pointer(label, "pointerdown", 40, 40, true);
+  pointer(label, "pointermove", 55, 65, true);
+  pointer(label, "pointerup", 55, 65, true);
+  expect(path()).toBe(final);
+  const canvas = studio.panel.querySelector<HTMLElement>(".studio-scroll")!;
+  const world = studio.panel.querySelector<HTMLElement>(".studio-world")!;
+  Object.defineProperty(canvas, "clientWidth", { value: 600 });
+  Object.defineProperty(canvas, "clientHeight", { value: 500 });
+  pointer(world, "pointerdown", 20, 20);
+  pointer(canvas, "pointermove", 80, 80);
+  expect(canvas.dataset.panning).toBe("true");
+  pointer(canvas, "pointerup", 80, 80);
+  expect(canvas.dataset.panning).toBeUndefined();
+  canvas.dispatchEvent(
+    new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true, clientX: 200, clientY: 100 }),
+  );
+  expect(studio.panel.querySelector(".studio-tools")?.textContent).toContain("74 %");
+  get("Ajuster").click();
+  // Explicit rubber-band selection (whole blocks).
+  pointer(world, "pointerdown", 1, 1, false, true);
+  pointer(canvas, "pointermove", 1200, 1200);
+  pointer(canvas, "pointerup", 1200, 1200);
+  expect(studio.panel.querySelectorAll(".studio-selected")).toHaveLength(2);
+  studio.panel.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+  expect(studio.panel.querySelectorAll(".studio-card")).toHaveLength(0);
+});
