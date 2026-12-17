@@ -1068,15 +1068,17 @@ body:has(#discovery:not([hidden]))
   .app-heading {
     column-gap: 0.25rem;
   }
-  .workspace-home button,
-  .studio-navigation button {
-    font-size: var(--ds-type-dense);
-  }
   .studio-navigation button {
     padding-inline: 0;
   }
-  .workspace-home svg {
-    width: 16px;
+  /* At phone minimum width, the house remains a labelled icon button.
+     Its text remains the accessible name without occupying header space. */
+  .workspace-home button {
+    inline-size: 44px;
+    justify-content: center;
+    gap: 0;
+    padding-inline: 0;
+    font-size: 0;
   }
 }
 #studio-heading {
