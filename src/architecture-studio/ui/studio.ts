@@ -88,6 +88,8 @@ export function mountStudio(
   }
   let catalog: StudioCatalog = { systems: [], flows: [] };
   let zoom = 1;
+  let marginX = 0;
+  let marginY = 0;
   let selected = "";
   let selectedWire = "";
   let connecting: string | null = null;
@@ -180,6 +182,7 @@ export function mountStudio(
   );
   const canvas = element("div");
   canvas.className = "studio-scroll";
+  canvas.setAttribute("aria-description", "Glisse le fond pour déplacer la vue. Ajuster recentre le schéma.");
   canvas.setAttribute("aria-label", "Zone de dépôt des SSA");
   const spacer = element("div");
   spacer.className = "studio-spacer";
@@ -323,6 +326,7 @@ export function mountStudio(
     connecting = null;
     history = [];
     zoom = 1;
+    marginX = marginY = 0;
     render();
     canvas.scrollTo(0, 0);
   }
@@ -768,8 +772,12 @@ export function mountStudio(
     world.style.width = width + "px";
     world.style.height = height + "px";
     world.style.transform = "scale(" + zoom + ")";
-    spacer.style.width = Math.ceil(width * zoom) + "px";
-    spacer.style.height = Math.ceil(height * zoom) + "px";
+    spacer.style.backgroundPosition = marginX + "px " + marginY + "px";
+    spacer.style.backgroundSize = 22 * zoom + "px " + 22 * zoom + "px";
+    world.style.left = marginX + "px";
+    world.style.top = marginY + "px";
+    spacer.style.width = Math.ceil(width * zoom + 2 * marginX) + "px";
+    spacer.style.height = Math.ceil(height * zoom + 2 * marginY) + "px";
   }
 
   function highlight() {
@@ -797,6 +805,7 @@ export function mountStudio(
   }
 
   function adjust() {
+    marginX = marginY = 0;
     const shapes = board().nodes.map((node) => studioShapes(node)[0]!);
     const routeX = studioRoutes(shapes, board().edges).map(({ route }) => route.labelX + 95);
     const w = Math.max(1, ...routeX, ...shapes.map((shape) => shape.x + shape.width + 30));
@@ -951,9 +960,44 @@ export function mountStudio(
   };
   search.oninput = renderLibrary;
   canvas.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || !(event.target instanceof Element)) return;
+    if (event.button !== 0 || !event.isPrimary || !(event.target instanceof Element)) return;
     if (event.target.closest("button, .studio-edge")) return;
-    deselectWire();
+    if (event.pointerType !== "mouse" || event.target.closest(".studio-card") || event.target === canvas) {
+      deselectWire();
+      return;
+    }
+    const left = canvas.scrollLeft - marginX;
+    const top = canvas.scrollTop - marginY;
+    let dragging = false;
+    canvas.setPointerCapture(event.pointerId);
+    const move = (next: PointerEvent) => {
+      if (next.pointerId !== event.pointerId) return;
+      const dx = next.clientX - event.clientX;
+      const dy = next.clientY - event.clientY;
+      if (!dragging) {
+        if (Math.hypot(dx, dy) < 4) return;
+        dragging = true;
+        canvas.dataset.panning = "true";
+        // Keep room to pan in both directions even when the drawing initially fits.
+        marginX = Math.ceil(canvas.clientWidth / 2);
+        marginY = Math.ceil(canvas.clientHeight / 2);
+        resizeWorld();
+      }
+      canvas.scrollTo(left + marginX - dx, top + marginY - dy);
+    };
+    const finish = (next: PointerEvent) => {
+      if (next.pointerId !== event.pointerId) return;
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerup", finish);
+      canvas.removeEventListener("pointercancel", finish);
+      canvas.removeEventListener("lostpointercapture", finish);
+      delete canvas.dataset.panning;
+      if (!dragging && next.type === "pointerup") deselectWire();
+    };
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerup", finish);
+    canvas.addEventListener("pointercancel", finish);
+    canvas.addEventListener("lostpointercapture", finish);
   });
   canvas.ondragover = (event) => {
     if (event.dataTransfer?.types.includes(DRAG_SSA)) {

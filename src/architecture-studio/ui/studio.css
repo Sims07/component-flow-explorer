@@ -153,7 +153,14 @@
   outline-offset: -2px;
 }
 
+.studio-scroll[data-panning] * {
+  cursor: grabbing;
+  user-select: none;
+}
 .studio-spacer {
+  cursor: grab;
+  background-image: radial-gradient(var(--ds-border) 1px, transparent 1px);
+  background-size: 22px 22px;
   position: relative;
   overflow: hidden;
 }
@@ -161,8 +168,6 @@
 .studio-world {
   position: absolute;
   transform-origin: top left;
-  background-image: radial-gradient(var(--ds-border) 1px, transparent 1px);
-  background-size: 22px 22px;
 }
 
 .studio-blank {
