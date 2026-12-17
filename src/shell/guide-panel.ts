@@ -122,7 +122,7 @@ export function mountGuide(
       !data.technical || data.demo ? "les échanges techniques pour analyser les flux" : "",
     ].filter(Boolean);
     enter({
-      label: "Parcours guidés",
+      label: "Explorer pas à pas",
       detail:
         (data.demo ? "Démonstration. " : "") +
         (tips.length

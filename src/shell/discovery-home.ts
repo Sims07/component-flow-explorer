@@ -21,6 +21,12 @@ const spaces = [
     "open-studio",
     "M4 5h6v5H4z M14 14h6v5h-6z M10 7.5h7v6.5 M7 10v7h7",
   ],
+  [
+    "Explorer pas à pas",
+    "Suivre un parcours guidé : d’un patrimoine aux flux d’un SSA.",
+    "guided",
+    "M5 6h3v3H5z M16 15h3v3h-3z M8 7.5h8v9h-5m1-3-3 3 3 3",
+  ],
 ] as const;
 
 export function renderWorkspaces(target: HTMLElement, open: (id: string) => void) {
@@ -40,6 +46,10 @@ export function renderWorkspaces(target: HTMLElement, open: (id: string) => void
     svg.append(path);
     const button = actionCard(title, description, () => open(id), svg);
     button.dataset.workspaceTarget = id;
+    if (id === "guided") {
+      button.id = id;
+      button.dataset.featured = "";
+    }
     target.append(button);
   }
 }

@@ -15,13 +15,14 @@ test("home search, inspector trail and browser back preserve the selected flow a
     .getByRole("button", { name: /Inspecter Portail/ })
     .click();
   await expect(page.locator("#trail")).toContainText("Portail");
-  await page.locator("[data-inspector-back]").click();
+  await page.locator("#journey-back").click();
   await expect(page.locator("#inspector h3").first()).toHaveText("Consultation");
   await page.goBack();
   await expect(input).toHaveValue("consultation");
   await page.goBack();
   await expect(page.locator("#zoom-level")).toHaveText(zoom!);
-  await page.locator("#journey-next").click();
+  await expect(page.locator("#journey")).toBeHidden();
+  await page.goForward();
   await expect(input).toBeVisible();
   await expect(page.locator("#recent")).toContainText("Cartographie");
   expect(page.url()).not.toContain("consultation");
@@ -49,7 +50,7 @@ test("home gives primary tasks a distinct hierarchy and keeps dense workspace co
   await page.locator("#journey-home").click();
   const home = page.locator("#discovery");
   const search = page.locator("#discovery-query");
-  const card = home.getByRole("button", { name: "Ouvrir Explorer" });
+  const card = home.getByRole("button", { name: "Ouvrir Explorer", exact: true });
   const title = page.locator("#discovery-title");
   const titleSize = await title.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
   const cardSize = await card.locator("strong").evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
@@ -110,6 +111,9 @@ test("keeps three stable workspaces and contextual views across navigation and h
   await nav.getByRole("button", { name: "Composer" }).click();
   await assertMenu("Composer");
   await expect(page.locator("#studio-heading")).toBeVisible();
+  await expect(page.locator("#journey")).toBeHidden();
+  await expect(page.locator("#guided")).toBeHidden();
+  await expect(page.locator("body > header").getByRole("button", { name: "Accueil", exact: true })).toBeVisible();
   await expect(title).toBeHidden();
   await nav.getByRole("button", { name: "Composer" }).click();
   await expect(page.locator("#studio-app")).toBeVisible();
@@ -135,4 +139,41 @@ test("keeps three stable workspaces and contextual views across navigation and h
   await nav.getByRole("button", { name: "Composer" }).click();
   await assertMenu("Composer");
   expect((await header.boundingBox())!.height).toBe(height);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await nav.evaluate((node) => node.scrollWidth)).toBeLessThanOrEqual(
+    await nav.evaluate((node) => node.clientWidth),
+  );
+  expect(await header.evaluate((node) => node.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("home and the contextual guide preserve native browser navigation on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const header = page.locator("body > header");
+  const home = header.getByRole("button", { name: "Accueil", exact: true });
+  const guideCard = page.locator("#guided");
+  await expect(home.locator("svg")).toBeVisible();
+  await expect(guideCard).toBeHidden();
+  await home.click();
+  await expect(home).toHaveAttribute("aria-pressed", "true");
+  await expect(guideCard).toBeVisible();
+  await expect(page.locator("#journey-controls")).toBeHidden();
+  await guideCard.click();
+  const panel = page.locator("#guide-panel");
+  const controls = panel.getByRole("group", { name: "Historique de navigation" });
+  await expect(controls).toBeVisible();
+  await expect(header.getByRole("button", { name: "Explorer", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(home).toHaveAttribute("aria-pressed", "false");
+  await panel.getByRole("button", { name: /Couplages synchrones/ }).click();
+  await expect(panel.getByRole("heading", { name: "Couplages synchrones", exact: true })).toBeVisible();
+  await controls.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(panel.getByRole("heading", { name: "Explorer pas à pas", exact: true })).toBeVisible();
+  await page.goForward();
+  await expect(panel.getByRole("heading", { name: "Couplages synchrones", exact: true })).toBeVisible();
+  await header.getByRole("button", { name: "Composer", exact: true }).click();
+  await expect(page.locator("#journey-controls")).toBeHidden();
+  await expect(page.locator("#studio-app")).toBeVisible();
+  await page.goBack();
+  await expect(panel.getByRole("heading", { name: "Couplages synchrones", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

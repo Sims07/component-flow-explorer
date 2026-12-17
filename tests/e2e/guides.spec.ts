@@ -16,6 +16,7 @@ test("follow a shared CL from a patrimoine to a real flow, then return to the sa
     buffer: Buffer.from(lineageMatrix.map((row) => row.join(";")).join("\n")),
   });
   await expect(page.locator("#lineage-app")).toBeVisible();
+  await page.locator("#journey-home").click();
   await page.locator("#guided").click();
   const panel = page.locator("#guide-panel");
   const pick = async (label: string) => panel.locator(".guide-items button").filter({ hasText: label }).first().click();
@@ -30,6 +31,7 @@ test("follow a shared CL from a patrimoine to a real flow, then return to the sa
   await page.locator("#lineage-app").getByRole("button", { name: "CL · CL Partagé", exact: true }).click();
   await page.locator("#lineage-app").getByRole("button", { name: "Voir les flux" }).click();
   await expect(panel).toContainText("Consulter");
+  await page.locator("#journey-home").click();
   await page.locator("#guided").click();
   await pick("Qualité des rapprochements");
   await panel.getByRole("button", { name: /Sans correspondance/ }).click();
@@ -38,6 +40,7 @@ test("follow a shared CL from a patrimoine to a real flow, then return to the sa
 test("partial imports keep independent paths usable on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await page.locator("#journey-home").click();
   await page.locator("#guided").click();
   const panel = page.locator("#guide-panel");
   await expect(panel).toContainText("Démonstration");
@@ -56,6 +59,7 @@ test("deprecated CL dashboard uses the available width and opens details in plac
     buffer: Buffer.from(lineageMatrix.map((row) => row.join(";")).join("\n")),
   });
   await expect(page.locator("#lineage-app")).toBeVisible();
+  await page.locator("#journey-home").click();
   await page.locator("#guided").click();
   const panel = page.locator("#guide-panel");
   await panel.getByRole("button", { name: /CL dépréciés/ }).click();

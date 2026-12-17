@@ -50,3 +50,10 @@ Les rôles typographiques utilisent des tokens partagés : titre principal 28–
 
 Dans Explorer > Composition SSA, la représentation graphique par défaut utilise les symboles du Composer, des CO en grille et des CL sélectionnables. Un inspecteur affiche les métadonnées et les liens d'usages/flux du CL. L'arborescence demeure disponible comme alternative textuelle. Ajuster restaure l'échelle naturelle ; Maj+molette ou les boutons changent le zoom, le fond se déplace à la souris. Sur petit écran, l'inspecteur passe sous le canevas. La composition n'infère pas d'échanges à partir des rattachements.
 L'option « Afficher les échanges SSA » présente les contrats importés et leurs directions, uniquement si le rapprochement du SSA est unique. Ils restent au niveau SSA : aucun lien entre CL n'est déduit.
+
+Le bouton **Accueil** (icône maison et libellé) reste dans le bandeau, séparé des
+trois espaces de travail. **Explorer pas à pas** est une carte de l’accueil ; le
+parcours actif appartient à Explorer et conserve ses étapes. Les commandes de
+retour et d’avance apparaissent en contexte, uniquement si un historique est
+disponible, et utilisent le même historique que le navigateur. Composer
+n’affiche pas ces flèches : Annuler et Rétablir y concernent seulement le schéma.
