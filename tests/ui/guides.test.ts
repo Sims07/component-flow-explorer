@@ -97,6 +97,9 @@ it("restores paging and filters after opening a guide result and releases old so
   click("Page précédente");
   restore();
   click("Échange 31");
+  expect(open).not.toHaveBeenCalled();
+  expect(panel.querySelector("aside")?.textContent).toContain("Échange 31");
+  click("Ouvrir dans l’explorateur");
   expect(open).toHaveBeenCalledWith(expect.objectContaining({ kind: "flow" }));
   const input = panel.querySelector("input")!;
   input.value = "echange 12";
@@ -109,4 +112,65 @@ it("restores paging and filters after opening a guide result and releases old so
   expect(panel.textContent).toContain("Échange 0");
   guide.reset();
   expect(panel.hidden).toBe(true);
+});
+
+it("displays deprecated components immediately and inspects usages without entering a level", () => {
+  const panel = document.createElement("section");
+  const open = vi.fn();
+  const guide = mountGuide(panel, () => data, open);
+  guide.start();
+  const click = (label: string) => {
+    const button = [...panel.querySelectorAll("button")].find((item) => item.textContent.startsWith(label));
+    expect(button, label).toBeDefined();
+    button!.click();
+  };
+  click("CL dépréciés");
+  expect(panel.querySelector("table")?.textContent).toContain("CL Hérité");
+  click("CL Hérité");
+  expect(panel.querySelector("aside")?.textContent).toContain("SSA--Atlas");
+  expect(guide.route()).toEqual(["Parcours guidés", "CL dépréciés"]);
+  expect(open).not.toHaveBeenCalled();
+  click("Fermer le détail");
+  expect(panel.querySelector("table")?.textContent).toContain("CL Hérité");
+  click("Parcours guidés");
+  click("Sécurité");
+  expect(panel.querySelectorAll("tbody tr")).toHaveLength(2);
+  click("Au moins une protection déclarée absente");
+  expect(panel.querySelectorAll("tbody tr")).toHaveLength(1);
+  expect(panel.querySelector("tbody")?.textContent).toContain("Publier");
+});
+
+it("renders an appropriate visual for every analysis from the same filtered rows", () => {
+  const panel = document.createElement("section");
+  const guide = mountGuide(panel, () => data, vi.fn());
+  for (const [label, title] of [
+    ["CL dépréciés", "Rattachements dépréciés par CL"],
+    ["CL mutualisés", "Classement des CL par nombre de SSA"],
+    ["Impact", "Portée potentielle des livraisons"],
+    ["Échanges inter", "Matrice des échanges entre patrimoines"],
+    ["Dépendances", "Répartition des flux par middleware"],
+    ["Sécurité", "Protections et niveaux déclarés"],
+    ["Couplages", "Appels synchrones"],
+    ["Qualité", "Correspondances par statut"],
+  ]) {
+    guide.start();
+    [...panel.querySelectorAll("button")].find((button) => button.textContent.startsWith(label!))!.click();
+    const visual = panel.querySelector(".guide-visual")!;
+    expect(visual.textContent, label).toContain(title);
+    expect(panel.querySelectorAll(".guide-table tbody tr").length).toBeGreaterThan(0);
+    if (label === "Échanges inter") {
+      expect(visual.querySelector("td")?.textContent).toBe("1");
+      expect(visual.textContent).toContain("Archives");
+    } else if (label === "Couplages") {
+      expect(visual.textContent).toContain("API-A");
+      expect(visual.textContent).not.toContain("API-B");
+    } else {
+      expect(visual.querySelector("meter")?.value).toBeGreaterThan(0);
+    }
+    const input = panel.querySelector("input")!;
+    input.value = "aucun-résultat-XYZ";
+    input.dispatchEvent(new Event("input"));
+    expect(panel.querySelector(".guide-visual")).toBeNull();
+    expect(panel.querySelector(".guide-table tbody")?.children).toHaveLength(0);
+  }
 });

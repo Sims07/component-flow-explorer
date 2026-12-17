@@ -7,3 +7,5 @@ Le catalogue de recherche est construit à la demande à partir des sources en m
 Les scénarios de test couvrent les trois imports, les allers-retours entre inspecteurs et référentiel, le tri, la recherche, la sélection et le zoom.
 
 Les parcours guidés réutilisent les mêmes destinations et les règles de [l’ADR-0009](0009-ssa-lineage.md). Les niveaux conservent leurs filtres dans la session. Les index sont invalidés au remplacement de source. En cas de plusieurs correspondances techniques, la sélection est explicite. Aucun flux supplémentaire n’est déduit de la composition ou de la livraison.
+
+Les analyses du lot 6 distinguent le tableau de bord (résultats immédiats, filtre, inspecteur, visualisations) du parcours hiérarchique patrimoine–flux. Les catégories de sécurité peuvent se recouper : leur union déduplique les flux par identifiant, les compteurs par catégorie ne sont pas additifs. La matrice inter-patrimoines et les couples synchrones représentent les directions importées ; les graphiques de classement sont bornés visuellement et le tableau complet reste paginé. Aucune nouvelle navigation imbriquée n’est créée par la sélection d’un résultat.

@@ -1,15 +1,13 @@
 import { action, element, field } from "../shared/ui/design-system/controls";
 import type { LineageRow } from "../flow-exploration/domain/lineage";
 import { buildGuides, type Choice } from "./guides";
+import { renderDashboard, normalize, type DashboardState } from "./guide-dashboard";
 import type { Hit, Sources } from "./discovery";
 
-interface Level {
+interface Level extends DashboardState {
   choice: Choice;
-  filter: string;
-  page: number;
 }
 const limit = 30;
-const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 export function mountGuide(
   panel: HTMLElement,
   sources: () => Sources,
@@ -41,6 +39,12 @@ export function mountGuide(
     const title = element("h2", level.choice.label);
     title.tabIndex = -1;
     const description = element("p", level.choice.detail);
+    if (level.choice.analysis) {
+      panel.append(crumbs, title, description);
+      renderDashboard(panel, level.choice, level, open);
+      title.focus();
+      return;
+    }
     const items = level.choice.next?.() ?? [];
     const filter = element("input");
     filter.type = "search";
@@ -120,7 +124,7 @@ export function mountGuide(
         (data.demo ? "Démonstration. " : "") +
         (tips.length
           ? "Importez " + tips.join(", ") + "."
-          : "Choisissez un parcours. Chaque étape conserve le chemin parcouru."),
+          : "Choisissez une analyse ou explorez la hiérarchie du patrimoine aux flux."),
       next: () => catalog().guides,
     });
     const first = catalog().guides[0];

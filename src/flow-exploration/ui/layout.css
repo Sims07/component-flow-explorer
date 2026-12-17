@@ -1009,3 +1009,129 @@ body:has(#discovery:not([hidden]))
     flex-basis: 100%;
   }
 }
+
+#discovery:has(#guide-panel:not([hidden])) {
+  max-width: none;
+  margin: 1.5rem auto;
+  padding-inline: clamp(0.75rem, 2vw, 2rem);
+}
+#guide-panel {
+  font-size: 1.05rem;
+}
+#guide-panel h2 {
+  font-size: clamp(1.35rem, 2vw, 1.85rem);
+}
+.guide-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr);
+  gap: var(--ds-space);
+  align-items: start;
+  margin-top: var(--ds-space);
+}
+.guide-results,
+.guide-inspector {
+  padding: clamp(0.75rem, 1.5vw, 1.5rem);
+  overflow-wrap: anywhere;
+}
+.guide-inspector h3 {
+  font-size: 1.2rem;
+  margin-top: var(--ds-space);
+}
+.guide-detail-list {
+  display: grid;
+  gap: var(--ds-gap);
+  margin-block: var(--ds-space);
+}
+.guide-detail-list details {
+  margin-top: var(--ds-gap);
+}
+@media (max-width: 760px) {
+  .guide-dashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.guide-table {
+  display: table;
+  font-size: 1rem;
+}
+.guide-table-scroll {
+  overflow-x: auto;
+}
+.guide-table td:first-child {
+  width: 43%;
+}
+.guide-table button {
+  width: 100%;
+  font-weight: 600;
+}
+.guide-side {
+  min-width: 0;
+  position: sticky;
+  top: 4rem;
+  max-height: calc(100vh - 5rem);
+  overflow: auto;
+}
+.guide-inspector {
+  scroll-margin-top: 4rem;
+}
+@media (max-width: 760px) {
+  .guide-side {
+    position: static;
+    max-height: none;
+  }
+}
+.guide-visual {
+  margin-top: var(--ds-space);
+  min-width: 0;
+}
+.guide-visual h3 {
+  font-size: 1.15rem;
+}
+.guide-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(3rem, 1fr) 3rem;
+  gap: var(--ds-gap);
+  align-items: center;
+  margin-block: var(--ds-gap);
+}
+.guide-bar meter {
+  width: 100%;
+  accent-color: var(--ds-primary);
+}
+.guide-bar strong {
+  text-align: right;
+}
+.guide-connection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ds-gap);
+  margin-block: var(--ds-gap);
+}
+.guide-connection span {
+  border: 1px solid var(--ds-border);
+  background: var(--ds-bg);
+  padding: var(--ds-gap);
+  border-radius: var(--ds-radius);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.guide-connection strong {
+  color: var(--ds-primary);
+}
+.guide-relations {
+  border-inline-start: 2px solid var(--ds-primary);
+  padding-inline-start: var(--ds-space);
+}
+.guide-stats {
+  flex-wrap: wrap;
+}
+.guide-stats > div {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.guide-table td,
+.guide-table th {
+  overflow-wrap: anywhere;
+}
