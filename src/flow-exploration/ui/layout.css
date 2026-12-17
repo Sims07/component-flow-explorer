@@ -1059,8 +1059,8 @@ body:has(#discovery:not([hidden]))
     padding-inline: calc(var(--ds-gap) / 2);
   }
   .studio-navigation button {
-    flex: 1 1 0;
-    min-inline-size: 0;
+    flex: 1 1 auto;
+    min-inline-size: max-content;
     padding-inline: 0.16rem;
   }
 }
@@ -1073,7 +1073,6 @@ body:has(#discovery:not([hidden]))
     font-size: var(--ds-type-dense);
   }
   .studio-navigation button {
-    flex-basis: auto;
     padding-inline: 0;
   }
   .workspace-home svg {
