@@ -62,9 +62,14 @@ export function wheelFactor(delta: number, mode: number, precision: boolean, vie
   return Math.exp(-Math.max(-240, Math.min(240, pixels)) * (precision ? 0.0023 : 0.0069));
 }
 
-export function highlightSelection(core: Core, selection: Selection | null, upstream = false): void {
+export function highlightSelection(
+  core: Core,
+  selection: Selection | null,
+  upstream = false,
+  openedFlowIds: readonly string[] = [],
+): void {
   core.batch(() => {
-    core.elements().removeClass("dimmed illuminated focal");
+    core.elements().removeClass("dimmed illuminated focal followed-flow");
     if (!selection) return;
     const target = core.getElementById((selection.kind === "node" ? "n:" : "e:") + selection.id);
     if (!target.length) return;
@@ -75,9 +80,14 @@ export function highlightSelection(core: Core, selection: Selection | null, upst
           ? // Predecessors follows only incoming edges on this projected graph and visits each element once.
             target.union(target.predecessors())
           : target.closedNeighborhood();
+    const followed = core.collection();
+    for (const id of openedFlowIds) followed.merge(core.getElementById("e:" + id));
+    const trail = followed.edges();
+    const highlighted = related.union(trail).union(trail.connectedNodes());
     target.addClass("focal");
     related.edges().addClass("illuminated");
-    core.elements().difference(related).addClass("dimmed");
+    trail.addClass("illuminated followed-flow");
+    core.elements().difference(highlighted).addClass("dimmed");
   });
 }
 
@@ -313,6 +323,10 @@ export function createCytoscapeRenderer(
         style: { width: 2.7, "z-index": 10 },
       },
       {
+        selector: "edge.followed-flow",
+        style: { "underlay-opacity": 0.42, "underlay-padding": 6, "z-index": 14 },
+      },
+      {
         selector: "node.focal",
         style: {
           "underlay-color": "#00ad85",
@@ -438,8 +452,10 @@ export function createCytoscapeRenderer(
     },
     { capture: true, passive: false },
   );
+  let activateNode: (id: string) => boolean = () => false;
   core.on("dbltap", "node", (event) => {
     const node = event.target;
+    if (activateNode(String(node.data("key")))) return;
     core.zoom({ level: Math.max(core.zoom(), 1), position: node.position() });
     core.center(node);
   });
@@ -624,11 +640,14 @@ export function createCytoscapeRenderer(
     onSelect(callback) {
       select = callback;
     },
+    onActivateNode(callback) {
+      activateNode = callback;
+    },
     onZoom(callback) {
       core.on("zoom", () => callback(core.zoom()));
       callback(core.zoom());
     },
-    highlight(selection, traceArchitectureCallers, showOverviewFocus) {
+    highlight(selection, traceArchitectureCallers, showOverviewFocus, openedFlowIds) {
       core
         .edges()
         .toggleClass(
@@ -639,6 +658,7 @@ export function createCytoscapeRenderer(
         core,
         selection,
         traceArchitectureCallers === true && !horizontal && lastLayout === "architecture",
+        openedFlowIds,
       );
     },
     resize() {

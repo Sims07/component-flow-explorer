@@ -163,3 +163,47 @@ test("the horizontal map keeps adjacent exchanges and the inspector visible in F
   expect(journey.x + journey.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
   expect((await graph.boundingBox())!.height).toBeGreaterThanOrEqual(720);
 });
+
+test("double-click follows the outgoing chain in focus without removing the security filter", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const file = page.locator("#file");
+  await file.setInputFiles({
+    name: "chemin-fictif.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      [
+        "Nom;Appelant;Appelé;Niveau de Sécurité",
+        "Premier flux;Portail - Front;Relais - API;C3",
+        "Deuxième flux;Relais - API;Dossiers - API;C3",
+        "Flux non visible;Relais - API;Archives - API;C2",
+        "Fin masquée;Dossiers - API;Stockage - BDD;C2",
+      ].join("\n"),
+    ),
+  });
+  const filter = page.getByRole("combobox", { name: "Niveau de Sécurité", exact: true });
+  await page.locator("#details summary").click();
+  await filter.selectOption("v:C3");
+  const columns = page.locator("#graph .flow-column");
+  await expect(columns).toHaveCount(3);
+  const middle = (await columns.nth(1).boundingBox())!;
+  const zoom = await page.locator("#zoom-level").innerText();
+  await page.mouse.dblclick(middle.x + middle.width / 2, middle.y + middle.height / 2);
+  const inspector = page.getByRole("complementary", { name: "Inspecteur" });
+  await expect(inspector.getByRole("heading", { name: "Relais - API" })).toBeVisible();
+  await expect(inspector).toContainText("1 flux sortant déplié");
+  await expect(inspector).toContainText("masqués par les filtres");
+  await expect(page.locator("#zoom-level")).toHaveText(zoom);
+  await expect(filter).toHaveValue("v:C3");
+  await expect(inspector.getByRole("button", { name: /Deuxième flux/ })).toBeVisible();
+  await inspector.getByRole("button", { name: /Deuxième flux/ }).click();
+  await inspector.getByRole("button", { name: "Inspecter Dossiers - API" }).click();
+  await inspector.getByRole("button", { name: "Voir les flux suivants" }).press("Enter");
+  await expect(inspector).toContainText("Flux sortants masqués par les filtres ou le périmètre");
+  await expect(inspector.getByRole("button", { name: "Effacer le chemin" })).toBeVisible();
+  await inspector.getByRole("button", { name: "Effacer le chemin" }).click();
+  await expect(inspector.getByRole("button", { name: "Effacer le chemin" })).toBeHidden();
+  await page.getByLabel("Mode focus").uncheck();
+  await expect(inspector.getByRole("button", { name: "Voir les flux suivants" })).toBeHidden();
+  await expect(filter).toHaveValue("v:C3");
+});
