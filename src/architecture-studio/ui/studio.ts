@@ -6,7 +6,7 @@ import {
 } from "../domain/component-state";
 import { componentStatePalette } from "../../shared/ui/design-system/component-state-palette";
 import { diagramBadge as badge, diagramChild, umlComponent } from "../../shared/ui/design-system/diagram-symbols";
-import { lifecycle, neighboringFlows, shortestStudioPath } from "../domain/exploration";
+import { flowStates, lifecycle, neighboringFlows, shortestStudioPath, type FlowState } from "../domain/exploration";
 import { moveSegment, pathPoints } from "./route-edit";
 import { absolute, ends, project } from "./anchors";
 import { action, element, field, option, status } from "../../shared/ui/design-system/controls";
@@ -14,6 +14,8 @@ import {
   addSsa,
   addStudioItem,
   createStudioBoard,
+  isPlannedFlowState,
+  plannedFlowStates,
   moveStudioNode,
   moveStudioEdge,
   MAX_STUDIO_OFFSET,
@@ -63,6 +65,10 @@ const componentStateLabels: Record<ComponentState, string> = {
   retiring: "À supprimer / Archivé",
   modified: "Modifié",
 };
+
+function flowColor(state: FlowState): string | undefined {
+  return state === "unknown" ? undefined : componentStatePalette[state === "future" ? "existing" : state].border;
+}
 
 function shapeStateKey(shape: DiagramShape): string {
   return JSON.stringify(
@@ -169,9 +175,10 @@ export function mountStudio(
     exportDiagram(
       current.title,
       shapes,
-      studioRoutes(shapes, current.edges).map(({ edge, route }) =>
-        route.points ? { ...edge, points: route.points } : edge,
-      ),
+      studioRoutes(shapes, current.edges).map(({ edge, route }) => {
+        const strokeColor = flowColor(lifecycle(edge.plannedState ?? edge.state));
+        return { ...edge, ...(route.points ? { points: route.points } : {}), ...(strokeColor ? { strokeColor } : {}) };
+      }),
     );
   });
   exportButton.classList.add("ds-primary");
@@ -297,17 +304,22 @@ export function mountStudio(
   const wires = svg("svg", { class: "studio-wires", "aria-hidden": "true" });
   const defs = svg("defs");
   for (const kind of ["imported", "manual"]) {
-    const marker = svg("marker", {
-      id: "studio-arrow-" + kind,
-      markerWidth: "9",
-      markerHeight: "9",
-      refX: "8",
-      refY: "4.5",
-      orient: "auto",
-      markerUnits: "userSpaceOnUse",
-    });
-    marker.append(svg("path", { d: "M1 1L8 4.5L1 8", class: "studio-arrow " + kind }));
-    defs.append(marker);
+    for (const state of flowStates) {
+      const marker = svg("marker", {
+        id: "studio-arrow-" + kind + "-" + state,
+        markerWidth: "9",
+        markerHeight: "9",
+        refX: "8",
+        refY: "4.5",
+        orient: "auto",
+        markerUnits: "userSpaceOnUse",
+      });
+      const tip = svg("path", { d: "M1 1L8 4.5L1 8", class: "studio-arrow " + kind });
+      const color = flowColor(state);
+      if (color) tip.style.setProperty("--studio-flow-stroke", color);
+      marker.append(tip);
+      defs.append(marker);
+    }
   }
   const lines = svg("g");
   wires.append(defs, lines);
@@ -907,7 +919,12 @@ export function mountStudio(
       const isSelected = edge.id === selectedWire;
       const label = action(isGroup ? batch.length + " échanges" : edge.label || "Flux sans libellé", select);
       label.dataset.wireId = edge.id;
-      label.className = "studio-wire-label " + edge.kind + " " + lifecycle(edge.plannedState ?? edge.state);
+      const state = lifecycle(edge.plannedState ?? edge.state);
+      const color = flowColor(state);
+      label.className = "studio-wire-label " + edge.kind + " " + state;
+      if (color) label.style.setProperty("--studio-flow-stroke", color);
+      if (edge.plannedState ?? edge.state)
+        label.setAttribute("aria-description", "État : " + (edge.plannedState ?? edge.state));
       label.setAttribute("aria-label", "Déplacer le flux : " + (edge.label || "sans libellé"));
       label.setAttribute("aria-pressed", String(isSelected));
       label.title = isGroup
@@ -915,14 +932,10 @@ export function mountStudio(
         : ((edge.plannedState ?? edge.state) ? (edge.plannedState ?? edge.state) + " · " : "") +
           "Glisser vers la gauche ou la droite. Alt pour déplacer le libellé seul.";
       const connector = svg("path", {
-        class:
-          "studio-edge " +
-          edge.kind +
-          " " +
-          lifecycle(edge.plannedState ?? edge.state) +
-          (isSelected ? " studio-edge-selected" : ""),
-        "marker-end": `url(#studio-arrow-${edge.kind})`,
+        class: "studio-edge " + edge.kind + " " + state + (isSelected ? " studio-edge-selected" : ""),
+        "marker-end": `url(#studio-arrow-${edge.kind}-${state})`,
       });
+      if (color) connector.style.setProperty("--studio-flow-stroke", color);
       const paint = (value: typeof route) => {
         connector.setAttribute("d", value.path);
         label.style.left = value.labelX + "px";
@@ -1428,14 +1441,12 @@ export function mountStudio(
       if (wire.state) routePanel.append(element("small", "État · " + wire.state));
       const state = element("select");
       state.setAttribute("aria-label", "État dans ce schéma");
-      for (const value of ["", "Existant", "Futur", "À supprimer"])
-        state.append(option(value, value || "État d’origine"));
+      for (const value of ["", ...plannedFlowStates]) state.append(option(value, value || "État d’origine"));
       state.value = wire.plannedState ?? "";
       state.onchange = () => {
         const { plannedState: previous, ...base } = wire;
         const value = state.value;
-        if (value === "Existant" || value === "Futur" || value === "À supprimer")
-          edit(putStudioEdge(board(), { ...base, plannedState: value }));
+        if (isPlannedFlowState(value)) edit(putStudioEdge(board(), { ...base, plannedState: value }));
         else if (previous) edit(putStudioEdge(board(), base));
       };
       routePanel.append(field("État dans ce schéma", state));

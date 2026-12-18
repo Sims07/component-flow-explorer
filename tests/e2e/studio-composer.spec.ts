@@ -51,11 +51,37 @@ test("composes directed paths, edits and groups exchanges without changing sourc
   await studio.getByRole("button", { name: "Ajouter un point", exact: true }).click();
   await expect(studio.locator(".studio-waypoint").first()).toBeVisible();
   await studio.locator(".studio-waypoint").first().press("ArrowRight");
+
+  const stateField = studio.getByLabel("État dans ce schéma", { exact: true });
+  const second = studio.getByRole("button", { name: "Déplacer le flux : Second", exact: true });
+  await expect(studio.locator(".studio-edge.existing")).toHaveCSS("stroke", "rgb(65, 111, 161)");
+  await second.press("Enter");
+  await stateField.selectOption("Modifié");
+  const modified = studio.locator(".studio-edge.modified");
+  await expect(modified).toHaveCSS("stroke", "rgb(163, 83, 18)");
+  await expect(modified).toHaveAttribute("marker-end", "url(#studio-arrow-imported-modified)");
+  await expect(studio.locator("#studio-arrow-imported-modified path")).toHaveCSS("stroke", "rgb(163, 83, 18)");
+  await expect(second).toHaveCSS("color", "rgb(163, 83, 18)");
+  await studio.getByRole("button", { name: "Déplacer le flux : Autre", exact: true }).click();
+  await stateField.selectOption("À supprimer");
+  await expect(studio.locator(".studio-edge.retiring")).toHaveCSS("stroke", "rgb(168, 70, 50)");
+  await expect(studio.locator(".studio-edge.retiring")).toHaveAttribute(
+    "marker-end",
+    "url(#studio-arrow-imported-retiring)",
+  );
+  await studio.getByRole("button", { name: "Regrouper les flux" }).click();
+  await expect(studio.locator(".studio-edge")).toHaveCount(3);
+
   const download = page.waitForEvent("download");
   await studio.getByRole("button", { name: "Exporter en draw.io" }).click();
   const xml = await readFile((await (await download).path())!, "utf8");
   expect(xml).toContain('as="offset"');
   expect(xml).toContain('value="Premier"');
   expect(xml).toContain('value="Autre"');
-  expect(xml).toContain('value="Second"');
+  expect(xml).toMatch(/value="Second" style="[^"]*strokeColor=#a35312/);
+  expect(xml).toMatch(/value="Autre" style="[^"]*strokeColor=#a84632/);
+  await page.reload();
+  await page.getByRole("button", { name: "Composer", exact: true }).click();
+  await expect(studio.locator(".studio-edge.modified")).toHaveCount(1);
+  await expect(studio.locator(".studio-edge.retiring")).toHaveCount(1);
 });

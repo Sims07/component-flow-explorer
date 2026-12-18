@@ -55,11 +55,18 @@ function coordinate(value: unknown): value is StudioCoordinate {
   return record(value) && finitePosition(value.x) && finitePosition(value.y);
 }
 
+export const plannedFlowStates = ["Existant", "Futur", "À supprimer", "Modifié"] as const;
+export type PlannedFlowState = (typeof plannedFlowStates)[number];
+
+export function isPlannedFlowState(value: unknown): value is PlannedFlowState {
+  return plannedFlowStates.some((state) => state === value);
+}
+
 export interface StudioEdge {
   readonly waypoints?: readonly StudioCoordinate[];
   readonly labelOffset?: StudioCoordinate;
   readonly state?: string;
-  readonly plannedState?: "Existant" | "Futur" | "À supprimer";
+  readonly plannedState?: PlannedFlowState;
   readonly start?: Anchor;
   readonly end?: Anchor;
   readonly id: string;
@@ -145,10 +152,7 @@ function edge(value: unknown): value is StudioEdge {
       (Array.isArray(value.waypoints) && value.waypoints.length <= 100 && value.waypoints.every(coordinate))) &&
     (value.labelOffset === undefined || coordinate(value.labelOffset)) &&
     (value.state === undefined || label(value.state)) &&
-    (value.plannedState === undefined ||
-      value.plannedState === "Existant" ||
-      value.plannedState === "Futur" ||
-      value.plannedState === "À supprimer") &&
+    (value.plannedState === undefined || isPlannedFlowState(value.plannedState)) &&
     validAnchor(value.start) &&
     validAnchor(value.end) &&
     key(value.id) &&

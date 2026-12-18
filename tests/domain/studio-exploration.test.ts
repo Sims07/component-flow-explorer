@@ -21,6 +21,9 @@ it("finds minimal directed paths and direct neighbors even with cycles", () => {
 it("only classifies explicit lifecycle terms", () => {
   expect(lifecycle(" À supprimer ")).toBe("retiring");
   expect(lifecycle("Futur")).toBe("future");
+  expect(lifecycle("Archivé")).toBe("retiring");
+  expect(lifecycle("Modifié")).toBe("modified");
+  expect(lifecycle("Archives")).toBe("unknown");
   expect(lifecycle("En production")).toBe("existing");
   expect(lifecycle("En cours d’étude")).toBe("unknown");
   expect(lifecycle()).toBe("unknown");
