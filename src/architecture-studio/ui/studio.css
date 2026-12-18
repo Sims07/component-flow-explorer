@@ -123,9 +123,14 @@
 }
 
 .studio-scroll {
+  /* Keep the scroll container for panning and focus navigation, without native scrollbars. */
   overflow: auto;
+  scrollbar-width: none;
   position: relative;
   min-height: 0;
+}
+.studio-scroll::-webkit-scrollbar {
+  display: none;
 }
 .studio-scroll[data-drag="true"] {
   outline: 2px solid var(--ds-focus);
