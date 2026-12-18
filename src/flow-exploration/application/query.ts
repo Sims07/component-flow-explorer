@@ -1,3 +1,4 @@
+import { matchesSearchFields, searchTerms } from "../../shared/domain/text-search";
 import { classifyComponent } from "../domain/component-kind";
 import type { ComponentKind, ComponentOverride } from "../domain/component-kind";
 import { neighborhood } from "../domain/graph";
@@ -20,11 +21,12 @@ export interface Projection {
 }
 
 export function project(dataset: Dataset, query: Query): Projection {
-  const needle = query.search.trim().toLocaleLowerCase("fr");
+  const terms = searchTerms(query.search);
+  const exactFilters = [...query.filters];
   const rows = dataset.rows.filter(
     (row) =>
-      (!needle || row.values.some((value) => value.toLocaleLowerCase("fr").includes(needle))) &&
-      [...query.filters].every(([column, value]) => getValue(row, column).trim() === value),
+      exactFilters.every(([column, value]) => getValue(row, column).trim() === value) &&
+      matchesSearchFields(row.values, terms),
   );
   const ids = new Set(rows.map((row) => row.id));
   const flows = dataset.graph.flows.filter((flow) => ids.has(flow.id));
@@ -40,9 +42,6 @@ export function project(dataset: Dataset, query: Query): Projection {
   return { graph, rows: rows.filter((row) => visible.has(row.id)) };
 }
 
-const normalizedName = (value: string): string =>
-  value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
-
 function filterComponents(projection: Projection, matches: (component: Component) => boolean): Projection {
   const components = projection.graph.components.filter(matches);
   const ids = new Set(components.map((component) => component.id));
@@ -53,14 +52,14 @@ function filterComponents(projection: Projection, matches: (component: Component
 
 /** Match component names only; leave an isolated match visible and never invent a link. */
 export function filterComponentName(projection: Projection, name: string, hideArchived = false): Projection {
-  const needle = normalizedName(name);
-  if (!needle && !hideArchived) return projection;
+  const terms = searchTerms(name);
+  if (!terms.length && !hideArchived) return projection;
   return filterComponents(projection, ({ name: readableName, technicalName }) => {
     const names = [readableName, technicalName];
     // Keep the accent for this marker so an active component named « Archives » is not hidden.
     if (hideArchived && names.some((value) => value.normalize("NFC").toLocaleLowerCase("fr").includes("archivé")))
       return false;
-    return !needle || names.some((value) => normalizedName(value).includes(needle));
+    return matchesSearchFields(names, terms);
   });
 }
 

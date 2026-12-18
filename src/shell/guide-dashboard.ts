@@ -1,3 +1,4 @@
+import { matchesSearchFields, searchTerms } from "../shared/domain/text-search";
 import { action, element, field } from "../shared/ui/design-system/controls";
 import type { Hit } from "./discovery";
 import type { Choice } from "./guides";
@@ -10,7 +11,6 @@ export interface DashboardState {
   selected?: number | undefined;
 }
 type Open = (target: Pick<Hit, "id" | "kind" | "co">) => void;
-export const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 const limit = 30;
 
 interface Result {
@@ -188,13 +188,13 @@ export function renderDashboard(panel: HTMLElement, guide: Choice, state: Dashbo
     }
   }
   function refresh() {
-    const search = normalize(filter.value);
+    const terms = searchTerms(filter.value);
     const matches = rows
       .map((row, index) => ({ ...row, index }))
       .filter(
         ({ choice, categories }) =>
           (!state.category || categories.includes(state.category)) &&
-          normalize([choice.label, choice.detail, ...categories].join(" ")).includes(search),
+          matchesSearchFields([choice.label, choice.detail, ...categories], terms),
       );
     state.page = Math.min(state.page, Math.max(0, Math.ceil(matches.length / limit) - 1));
     if (state.selected !== undefined && !matches.some((row) => row.index === state.selected)) {

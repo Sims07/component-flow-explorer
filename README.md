@@ -142,3 +142,9 @@ Dans **Analyser**, l’inspecteur sans sélection classe les cinq premiers compo
 Dans Explorer et les graphes d’Analyser, **Automatique** propose une lecture de gauche à droite des dépendances sur les graphes compacts. **Disposition → Gauche → droite** force les colonnes. **Par couches** conserve le placement par type. Les colonnes indiquent une profondeur d’appel, pas une classification métier.
 
 En colonnes, sélectionner une carte éclaire ses échanges directs dans les deux sens. L’inspecteur présente les compteurs, les voisins et les noms de flux cliquables. La vue Architecture conserve le suivi des appelants en amont. Sur grand écran, la recherche se déplie au survol ou au clavier. Filtres et Inspecteur restent repliables indépendamment.
+
+### Recherche à plusieurs mots
+
+Les champs de recherche libre retiennent les résultats contenant **tous** les mots saisis, dans n’importe quel ordre. Par exemple, `portail api` retrouve « API du Portail ». La recherche ignore les accents, la casse et les espaces répétés. Sur une ligne de flux, les mots peuvent se trouver dans des colonnes différentes (par exemple `portail REST`). Les filtres à valeur exacte, les règles de classement et les rapprochements d’identifiants ne changent pas.
+
+La recherche générale est commune à Cartographie et Architecture. Dans Architecture, le bandeau indique le texte de la recherche commune active : cliquez dessus pour le modifier, ou sur × pour l’effacer sans retirer les autres filtres. La recherche d’un composant et le regroupement restent propres à la vue Architecture.

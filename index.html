@@ -278,6 +278,23 @@
           <section id="business-architecture" aria-label="Regrouper les composants"></section>
           <div id="architecture-component-search"></div>
           <div id="architecture-business-search"></div>
+          <div
+            id="architecture-shared-search"
+            class="ds-segment"
+            role="group"
+            aria-label="Recherche commune active"
+            hidden
+          >
+            <button type="button" id="architecture-edit-shared-search" aria-controls="search-panel"></button>
+            <button
+              type="button"
+              id="architecture-clear-shared-search"
+              title="Effacer la recherche commune"
+              aria-label="Effacer la recherche commune"
+            >
+              ×
+            </button>
+          </div>
           <div id="architecture-actions" class="ds-toolbar">
             <button
               type="button"
@@ -316,7 +333,7 @@
         <div id="group-controls" class="ds-toolbar" hidden></div>
         <section id="search-panel" class="ds-panel search-panel" aria-label="Recherche et filtres">
           <div class="ds-toolbar query-bar">
-            <label class="ds-field" title="Recherche">
+            <label class="ds-field" id="search-label" title="Recherche">
               <svg
                 aria-hidden="true"
                 width="21"
@@ -328,7 +345,8 @@
               >
                 <circle cx="10" cy="10" r="7" />
                 <path d="M15 15l6 6" /></svg
-              ><span>Recherche</span><input id="search" type="search" placeholder="Composant, protocole, flux…"
+              ><span id="search-caption">Recherche</span
+              ><input id="search" type="search" placeholder="Composant, protocole, flux…"
             /></label>
             <div class="ds-segment" role="group" aria-label="Actions de recherche">
               <button

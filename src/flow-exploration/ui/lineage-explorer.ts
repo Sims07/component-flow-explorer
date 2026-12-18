@@ -1,3 +1,4 @@
+import { matchesSearchFields, searchTerms } from "../../shared/domain/text-search";
 import { compositionDiagram, type CompositionNode } from "./lineage-diagram";
 import { lineageCoKey, type LineageDataset, type LineageRow } from "../domain/lineage";
 import { action, element, field, option, renderStats, status } from "../../shared/ui/design-system/controls";
@@ -381,11 +382,11 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
         : mode === "usages"
           ? (row: LineageRow) => row.clName || row.clId
           : (row: LineageRow) => row.moduleName || row.moduleId;
-    const query = key(search.value.trim());
+    const terms = searchTerms(search.value);
     const visible: { id: string; label: string }[] = [];
     for (const [id, records] of source) {
       const name = getLabel(records[0]!);
-      if (!key(name).includes(query)) continue;
+      if (!matchesSearchFields([name], terms)) continue;
       if (hideDeprecated.checked && records.every((row) => row.deprecated)) continue;
       visible.push({ id, label: name });
     }

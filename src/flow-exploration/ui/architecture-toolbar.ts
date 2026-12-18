@@ -1,7 +1,13 @@
 import { commandIcon } from "../../shared/ui/design-system/controls";
 
 /** Relocate the actual controls instead of duplicating filter or display state. */
-export function mountArchitectureToolbar(doc: Document) {
+export function mountArchitectureToolbar(
+  doc: Document,
+  sharedSearch: {
+    edit: () => void;
+    clear: () => void;
+  },
+) {
   function control<T extends HTMLElement>(id: string): T {
     const node = doc.getElementById(id);
     if (!node) throw new Error("Missing control: " + id);
@@ -24,7 +30,22 @@ export function mountArchitectureToolbar(doc: Document) {
   const nameField = control("architecture-name-field");
   const kindFilters = control("architecture-filters");
   const nameSlot = control("architecture-component-search");
+  const sharedSearchLabel = control("search-label");
+  const sharedSearchCaption = control("search-caption");
   const context = control("architecture-business-context");
+  const shared = control("architecture-shared-search");
+  const editShared = control<HTMLButtonElement>("architecture-edit-shared-search");
+  editShared.onclick = sharedSearch.edit;
+  control<HTMLButtonElement>("architecture-clear-shared-search").onclick = () => {
+    sharedSearch.clear();
+    filters.focus();
+  };
+  function showSharedSearch(query: string) {
+    const value = query.trim().replace(/\s+/gu, " ");
+    shared.hidden = !value;
+    editShared.textContent = value ? "Recherche commune : " + value : "";
+    editShared.title = value ? "Modifier la recherche commune : " + value : "";
+  }
 
   function setDisplay(open: boolean, returnFocus = false) {
     displayPanel.hidden = !open;
@@ -44,6 +65,8 @@ export function mountArchitectureToolbar(doc: Document) {
   function show(active: boolean) {
     if (active === !toolbar.hidden) return;
     toolbar.hidden = !active;
+    sharedSearchCaption.textContent = active ? "Recherche commune avec Cartographie" : "Recherche";
+    sharedSearchLabel.title = sharedSearchCaption.textContent;
     setDisplay(false);
     if (active) {
       panelOptions.open = false;
@@ -64,5 +87,5 @@ export function mountArchitectureToolbar(doc: Document) {
       if (nameField.parentElement !== kindFilters) kindFilters.querySelector("legend")?.after(nameField);
     } else if (nameField.parentElement !== nameSlot) nameSlot.append(nameField);
   }
-  return { show, showLocator };
+  return { show, showLocator, showSharedSearch };
 }

@@ -1,3 +1,4 @@
+import { matchesSearchFields, searchTerms } from "../../shared/domain/text-search";
 import {
   businessComponentLimit,
   businessDetail,
@@ -16,7 +17,6 @@ import type { GraphScene, RenderEdge, Selection } from "../ports/graph-renderer"
 import { action, element, field } from "../../shared/ui/design-system/controls";
 
 const displayName = (node: Component) => node.name || node.technicalName;
-const lookup = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 const plural = (n: number) => n + (n === 1 ? " composant" : " composants");
 const compare = (a: string, b: string) => a.localeCompare(b, "fr", { numeric: true });
 
@@ -208,12 +208,12 @@ export function mountBusinessArchitecture(
   }
 
   function renderMatches() {
-    const q = lookup(search.value);
+    const terms = searchTerms(search.value);
     matches.replaceChildren();
-    matches.hidden = !(q && searchExpanded);
+    matches.hidden = !(terms.length && searchExpanded);
     if (matches.hidden) return;
     const list = graph.components
-      .filter((node) => [node.name, node.technicalName].some((name) => lookup(name).includes(q)))
+      .filter((node) => matchesSearchFields([node.name, node.technicalName], terms))
       .sort((a, b) => compare(displayName(a), displayName(b)));
     if (!list.length) {
       matches.append(element("p", "Aucun composant ne correspond."));

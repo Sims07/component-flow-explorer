@@ -171,7 +171,17 @@ export function mountExplorer(
   const kindCountLabels = new Map<ComponentKind, HTMLElement>();
   let projection = project(dataset, { search: "", filters, focus: "", depth: 1, direction: "both" });
 
-  const architectureToolbar = mountArchitectureToolbar(doc);
+  const architectureToolbar = mountArchitectureToolbar(doc, {
+    edit: () => {
+      architectureFiltersVisible = true;
+      setPanel(searchPanel, "toggle-filters", true);
+      search.focus();
+    },
+    clear: () => {
+      search.value = "";
+      render();
+    },
+  });
   const businessRoot = get("business-architecture");
   const business = mountBusinessArchitecture(
     businessRoot,
@@ -724,6 +734,7 @@ export function mountExplorer(
     if (architecture) {
       business.update(projection.graph, types);
       architectureToolbar.showLocator(business.canLocate());
+      architectureToolbar.showSharedSearch(search.value);
     }
     get("architecture-filters").hidden = !architecture;
     get("layout-field").hidden = architecture;

@@ -888,6 +888,19 @@ main {
   margin-inline-start: auto;
   gap: var(--ds-gap);
 }
+#architecture-shared-search {
+  flex-wrap: nowrap;
+  min-inline-size: 0;
+  max-inline-size: min(100%, 15rem);
+}
+#architecture-edit-shared-search {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-inline-size: 0;
+}
+#architecture-clear-shared-search {
+  flex: none;
+}
 #architecture-actions .ds-check {
   gap: 0.3rem;
 }
@@ -939,6 +952,7 @@ main {
 }
 #architecture-toolbar[hidden],
 #architecture-business-search[hidden],
+#architecture-shared-search[hidden],
 #architecture-component-search[hidden],
 #architecture-display-panel[hidden],
 .business-context[hidden],

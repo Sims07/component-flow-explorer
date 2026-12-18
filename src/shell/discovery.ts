@@ -1,3 +1,4 @@
+import { matchesNormalizedSearch, normalizeSearchText, searchTerms } from "../shared/domain/text-search";
 import { COLUMN, getValue, type Dataset } from "../flow-exploration/domain/flow-import";
 import { lineageCoKey, type LineageDataset } from "../flow-exploration/domain/lineage";
 import type { SsaDataset } from "../flow-exploration/domain/ssa-import";
@@ -30,7 +31,6 @@ export interface Hit {
   context: string;
   co: string;
 }
-const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 export function catalogue({ technical, macro, reference }: Sources) {
   const entries = new Map<string, Hit>();
   function add(kind: Destination, id: string, name: string, context = "", co = "") {
@@ -66,16 +66,26 @@ export function catalogue({ technical, macro, reference }: Sources) {
   const list = Array.from(entries.values(), (hit) => ({
     hit,
     label: labels[hit.kind] + " · " + hit.name + (hit.context ? " — " + hit.context : ""),
-    key: normalize(hit.name + " " + hit.context),
+    key: normalizeSearchText(hit.name + " " + hit.context).trim(),
   }));
   const counts = new Map<Destination, number>();
   for (const { hit } of list) counts.set(hit.kind, (counts.get(hit.kind) ?? 0) + 1);
   return {
     counts,
     search(query: string) {
-      const key = normalize(query);
-      if (!key) return [];
-      return list.filter((item) => item.key.includes(key)).sort((a, b) => a.key.indexOf(key) - b.key.indexOf(key));
+      const terms = searchTerms(query);
+      if (!terms.length) return [];
+      const phrase = terms.join(" ");
+      return list
+        .filter((item) => matchesNormalizedSearch(item.key, terms))
+        .map((item) => {
+          const exact = item.key.indexOf(phrase);
+          const first =
+            exact >= 0 ? exact : terms.reduce((best, term) => Math.min(best, item.key.indexOf(term)), Infinity);
+          return { item, exact: exact >= 0, first };
+        })
+        .sort((a, b) => Number(b.exact) - Number(a.exact) || a.first - b.first)
+        .map(({ item }) => item);
     },
   };
 }

@@ -25,6 +25,9 @@ it("finds independent source records, including accents, shared CLs and technica
   const catalog = catalogue(data);
   expect(catalog.search("partage").filter((item) => item.hit.kind === "cl")).toHaveLength(1);
   expect(catalog.search("DEMO_PORTAIL")[0]?.hit.kind).toBe("node");
+  expect(catalog.search("archives   BOREAL").map(({ hit }) => hit.kind)).toEqual(["system", "ssa"]);
+  expect(catalog.search("dossiers CONSULTATION")[0]?.hit.name).toBe("Consultation");
+  expect(catalog.search("archives consultation")).toEqual([]);
   expect(catalog.search("  ")).toEqual([]);
   expect(catalogue({ ...data, technical: null }).search("DEMO_PORTAIL")).toEqual([]);
   expect(catalog.counts.get("patrimoine")).toBe(2);
