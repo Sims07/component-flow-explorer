@@ -1,4 +1,4 @@
-import { cardArtwork, cardStyle } from "./component-card";
+import { cardArtwork, cardIcon, cardStyle } from "./component-card";
 import { incidentCounts } from "../domain/incidence";
 import { customArchitectureGrid } from "../domain/architecture-rules";
 import cytoscape from "cytoscape";
@@ -12,6 +12,7 @@ import type {
   Selection,
 } from "../ports/graph-renderer";
 import { attachOverview } from "./graph-overview";
+import { columnLayout } from "./column-layout";
 import { architectureLayout, zonedArchitectureLayout, type ArchitectureZone } from "./architecture-layout";
 import { componentShapeStyles, componentSymbol, esbRoutingIcon } from "./component-shapes";
 import type { ComponentKind } from "../domain/component-kind";
@@ -241,6 +242,14 @@ export function createCytoscapeRenderer(
         selector: "edge.curved",
         style: { "curve-style": "unbundled-bezier", "control-point-distances": [25], "control-point-weights": [0.5] },
       },
+      {
+        selector: "edge.curved.column-link",
+        style: {
+          "edge-distances": "node-position",
+          "control-point-weights": "data(weights)",
+          "control-point-distances": "data(offsets)",
+        },
+      },
       { selector: "edge.orthogonal", style: { "curve-style": "taxi" } },
       ...componentShapeStyles,
       {
@@ -294,22 +303,30 @@ export function createCytoscapeRenderer(
       { selector: 'edge[line = "dashed"]', style: { "line-style": "dashed" } },
       { selector: "edge.architecture-overview", style: { opacity: 0.38, "text-opacity": 0 } },
       cardStyle,
-      { selector: ".dimmed", style: { opacity: 0.22 } },
+      { selector: ".dimmed", style: { opacity: 0.4 } },
       {
         selector: "edge.illuminated",
-        style: { "underlay-color": "data(color)", "underlay-opacity": 0.16, "underlay-padding": 3 },
+        style: { "underlay-color": "data(color)", "underlay-opacity": 0.24, "underlay-padding": 4 },
+      },
+      {
+        selector: "edge.illuminated[width < 3]",
+        style: { width: 2.7, "z-index": 10 },
       },
       {
         selector: "node.focal",
         style: {
           "underlay-color": "#00ad85",
-          "underlay-opacity": 0.23,
+          "underlay-opacity": 0.32,
           "underlay-padding": 6,
           "border-color": "#00745e",
           "border-width": 2,
         },
       },
       { selector: ":selected", style: { "overlay-color": "#24476c", "overlay-opacity": 0.2, "overlay-padding": 5 } },
+      {
+        selector: "node.focal[card = 1]",
+        style: { "background-color": "#ddf8ef", "overlay-opacity": 0, "border-width": 2.5, "z-index": 20 },
+      },
     ],
   });
   const tooltip = doc.createElement("div");
@@ -371,6 +388,7 @@ export function createCytoscapeRenderer(
   let lanes: ReturnType<typeof architectureLayout>["lanes"] = [];
   let zones: ArchitectureZone[] = [];
   let extendedGrid = false;
+  let horizontal = false;
   function drawLanes() {
     if (laneOverlay.hidden) return;
     const { x, y } = core.pan();
@@ -382,6 +400,11 @@ export function createCytoscapeRenderer(
       if (!(row instanceof HTMLElement)) continue;
       const lane = lanes[index];
       if (!lane) continue;
+      if (horizontal) {
+        row.style.left = x + lane.top * zoom + "px";
+        row.style.width = (lane.bottom - lane.top) * zoom + "px";
+        continue;
+      }
       row.style.top = y + lane.top * zoom + "px";
       row.style.height = (lane.bottom - lane.top) * zoom + "px";
       row.style.width = laneRight === undefined ? "" : Math.max(0, x + laneRight * zoom) + "px";
@@ -427,7 +450,7 @@ export function createCytoscapeRenderer(
   const fitArchitecture = () => {
     const bounds = core.elements().boundingBox();
     if (!core.nodes().length || !core.width() || !core.height()) return;
-    const gutter = core.width() > 700 ? 135 : 0;
+    const gutter = !horizontal && core.width() > 700 ? 135 : 0;
     const availableWidth = core.width() - gutter;
     const mapBounds = overview.getBoundingClientRect();
     const visibleHeight =
@@ -435,7 +458,13 @@ export function createCytoscapeRenderer(
         ? Math.min(core.height(), mapBounds.top - container.getBoundingClientRect().top)
         : core.height();
     const availableHeight = visibleHeight > 72 ? visibleHeight : core.height();
-    const padding = 28;
+    const padding = horizontal ? 20 : 28;
+    const toolbar = container.closest(".map-panel")?.querySelector(".map-tools");
+    const toolbarBottom = toolbar
+      ? Math.max(0, toolbar.getBoundingClientRect().bottom - container.getBoundingClientRect().top)
+      : 0;
+    laneOverlay.style.setProperty("--tools-bottom", toolbarBottom + "px");
+    const inset = toolbarBottom + (horizontal ? 42 : 0);
     const left = Math.min(bounds.x1, ...zones.map(({ left }) => left));
     const right = Math.max(bounds.x2, ...zones.map(({ right }) => right));
     const top = Math.min(bounds.y1, ...zones.map(({ top }) => top));
@@ -443,16 +472,16 @@ export function createCytoscapeRenderer(
     const zoom = Math.max(
       core.minZoom(),
       Math.min(
-        core.maxZoom(),
+        horizontal ? 1.55 : core.maxZoom(),
         (availableWidth - padding * 2) / Math.max(1, right - left),
-        (availableHeight - padding * 2) / Math.max(1, bottom - top),
+        Math.max(1, availableHeight - inset - padding * 2) / Math.max(1, bottom - top),
       ),
     );
     core.viewport({
       zoom,
       pan: {
         x: gutter + availableWidth / 2 - ((left + right) / 2) * zoom,
-        y: availableHeight / 2 - ((top + bottom) / 2) * zoom,
+        y: (availableHeight + inset) / 2 - ((top + bottom) / 2) * zoom,
       },
     });
   };
@@ -489,27 +518,35 @@ export function createCytoscapeRenderer(
       edgeRouting = routing;
       applyEdgeRouting(core, routing);
     },
-    kindIcon: (kind) => componentSymbol(kind, architectureKindColor(kind)),
+    kindIcon: (kind, card = false) => (card ? cardIcon : componentSymbol)(kind, architectureKindColor(kind)),
     update(scene) {
       core.resize();
       hideLabel();
       const added = synchronize(core, scene, fitLabel);
       if (edgeRouting !== "direct") applyEdgeRouting(core, edgeRouting);
       zoned = !macro && scene.layout === "architecture" && scene.architectureZones === true;
+      const candidate = scene.columns ? columnLayout(scene.nodes, scene.edges) : undefined;
+      const columns =
+        scene.columns === "auto" && candidate && (candidate.lanes.length > 12 || candidate.height > 12)
+          ? undefined
+          : candidate;
+      if (horizontal && !columns) core.edges(".column-link").removeClass("column-link");
+      horizontal = !!columns;
       extendedGrid = zoned && !!scene.architectureGrid && customArchitectureGrid(scene.architectureGrid);
       laneOverlay.hidden = macro || scene.layout !== "architecture" || !scene.nodes.length;
       zoneOverlay.hidden = !zoned || !scene.nodes.length;
       if (scene.layout === "architecture") {
         const key = JSON.stringify([
           scene.cards === true,
+          horizontal,
           zoned,
           zoned ? scene.architectureGrid : undefined,
           scene.nodes.map(({ id, kind, architecturePlacement }) => [id, kind, architecturePlacement]),
-          zoned ? scene.edges.map(({ source, target }) => [source, target]) : [],
+          zoned || horizontal ? scene.edges.map(({ source, target }) => [source, target]) : [],
         ]);
         if (core.nodes().length && (lastLayout !== scene.layout || lastArchitecture !== key)) {
           const layout = zoned ? zonedArchitectureLayout(scene.nodes, scene.edges, scene.architectureGrid) : undefined;
-          const placed = layout ?? architectureLayout(scene.nodes);
+          const placed = columns ?? layout ?? architectureLayout(scene.nodes);
           lanes = placed.lanes;
           zones = layout?.zones ?? [];
           zoneOverlay.replaceChildren(
@@ -526,7 +563,7 @@ export function createCytoscapeRenderer(
           laneOverlay.replaceChildren(
             ...lanes.map(({ label }) => {
               const row = container.ownerDocument.createElement("div");
-              row.className = "architecture-lane";
+              row.className = horizontal ? "flow-column" : "architecture-lane";
               const caption = container.ownerDocument.createElement("span");
               caption.textContent = label;
               row.append(caption);
@@ -541,6 +578,27 @@ export function createCytoscapeRenderer(
               fit: false,
             })
             .run();
+          if (horizontal)
+            core.batch(() =>
+              core.edges("[routable = 1]").forEach((edge) => {
+                const a = edge.source().position(),
+                  b = edge.target().position();
+                const dx = b.x - a.x,
+                  dy = b.y - a.y;
+                if (dx === 0) {
+                  edge.data({ weights: [0.25, 0.75], offsets: Math.abs(dy) > 112 ? [115, 115] : [6, 6] });
+                  edge.addClass("column-link");
+                  return;
+                }
+                // Project horizontal tangents onto the line between node centres.
+                const length = Math.hypot(dx, dy),
+                  reach = dx * 0.47;
+                const weight = (reach * dx) / (length * length),
+                  distance = (reach * dy) / length;
+                edge.data({ weights: [weight, 1 - weight], offsets: [-distance, distance] });
+                edge.addClass("column-link");
+              }),
+            );
           fitArchitecture();
         }
         lastArchitecture = key;
@@ -577,7 +635,11 @@ export function createCytoscapeRenderer(
           "architecture-overview",
           zoned && showOverviewFocus === true && !selection && core.edges().length > 40,
         );
-      highlightSelection(core, selection, traceArchitectureCallers === true && lastLayout === "architecture");
+      highlightSelection(
+        core,
+        selection,
+        traceArchitectureCallers === true && !horizontal && lastLayout === "architecture",
+      );
     },
     resize() {
       hideLabel();

@@ -291,91 +291,153 @@
       <div id="workspace">
         <section id="search-panel" class="ds-panel search-panel" aria-label="Recherche et filtres">
           <div class="ds-toolbar query-bar">
-            <label class="ds-field"
-              >Recherche<input id="search" type="search" placeholder="Composant, protocole, flux…"
+            <label class="ds-field" title="Recherche">
+              <svg
+                aria-hidden="true"
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="M15 15l6 6" /></svg
+              ><span>Recherche</span><input id="search" type="search" placeholder="Composant, protocole, flux…"
             /></label>
             <div class="ds-toolbar">
-              <button id="reset" class="ds-quiet" type="button">Réinitialiser les filtres</button>
-              <button id="csv" class="ds-quiet" type="button">Exporter CSV filtré</button>
+              <button
+                id="reset"
+                class="ds-quiet"
+                type="button"
+                aria-label="Réinitialiser les filtres"
+                title="Réinitialiser les filtres"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  fill="none"
+                >
+                  <path d="M3 5v6h6M3 11a9 9 0 1 1 2 7" /></svg
+                ><span>Réinitialiser les filtres</span>
+              </button>
+              <button
+                id="csv"
+                class="ds-quiet"
+                type="button"
+                aria-label="Exporter CSV filtré"
+                title="Exporter CSV filtré"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  fill="none"
+                >
+                  <path d="M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5" /></svg
+                ><span>Exporter CSV filtré</span>
+              </button>
             </div>
           </div>
           <details class="ds-panel" id="details">
-            <summary>Filtres avancés</summary>
+            <summary title="Filtres avancés" aria-label="Filtres avancés">
+              <svg
+                aria-hidden="true"
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+                fill="none"
+              >
+                <path d="M3 6h18M3 18h18M8 3v6m8 6v6" /></svg
+              ><span>Filtres avancés</span>
+            </summary>
             <div id="filters"></div>
           </details>
         </section>
         <section class="ds-panel map-panel" aria-label="Cartographie et données">
-          <div class="workspace-heading ds-toolbar">
-            <h2 id="view-title">Cartographie</h2>
-            <div class="ds-toolbar" aria-label="Panneaux">
-              <button
-                id="toggle-filters"
-                class="ds-quiet"
-                type="button"
-                aria-expanded="true"
-                aria-controls="search-panel"
-              >
-                Filtres
-              </button>
-              <button
-                id="toggle-inspector"
-                class="ds-quiet"
-                type="button"
-                aria-expanded="true"
-                aria-controls="inspector"
-              >
-                Inspecteur
-              </button>
-              <button id="fullscreen" class="ds-quiet" type="button" aria-pressed="false" hidden>Plein écran</button>
+          <div class="map-tools">
+            <div class="workspace-heading ds-toolbar">
+              <h2 id="view-title">Cartographie</h2>
+              <div class="ds-toolbar" aria-label="Panneaux">
+                <button
+                  id="toggle-filters"
+                  class="ds-quiet"
+                  type="button"
+                  aria-expanded="true"
+                  aria-controls="search-panel"
+                >
+                  Filtres
+                </button>
+                <button
+                  id="toggle-inspector"
+                  class="ds-quiet"
+                  type="button"
+                  aria-expanded="true"
+                  aria-controls="inspector"
+                >
+                  Inspecteur
+                </button>
+                <button id="fullscreen" class="ds-quiet" type="button" aria-pressed="false" hidden>Plein écran</button>
+              </div>
             </div>
-          </div>
-          <details class="panel-options">
-            <summary>Largeur des panneaux</summary>
-            <div class="ds-toolbar">
-              <label class="ds-field"
-                >Filtres<select id="filter-width">
-                  <option value="compact">Compacte</option>
-                  <option value="wide">Large</option>
+            <details class="panel-options">
+              <summary>Largeur des panneaux</summary>
+              <div class="ds-toolbar">
+                <label class="ds-field"
+                  >Filtres<select id="filter-width">
+                    <option value="compact">Compacte</option>
+                    <option value="wide">Large</option>
+                  </select></label
+                >
+                <label class="ds-field"
+                  >Inspecteur<select id="inspector-width">
+                    <option value="compact">Compacte</option>
+                    <option value="wide">Large</option>
+                  </select></label
+                >
+              </div>
+            </details>
+            <section id="business-architecture" aria-label="Regrouper les composants" hidden></section>
+            <div class="ds-toolbar" id="graph-tools">
+              <label class="ds-field" id="layout-field"
+                >Disposition<select id="layout">
+                  <option value="auto">Automatique</option>
+                  <option value="columns">Gauche → droite</option>
+                  <option value="architecture">Par couches (architecture)</option>
+                  <option value="cose">Force dirigée</option>
+                  <option value="breadthfirst">Hiérarchique</option>
+                  <option value="circle">Cercle</option>
+                  <option value="grid">Grille</option>
+                </select></label
+              >
+              <label class="ds-field" title="Les boucles et flux parallèles restent courbes pour rester distincts."
+                >Tracé des flux<select id="edge-routing">
+                  <option value="curved">Courbe</option>
+                  <option value="direct">Direct</option>
+                  <option value="orthogonal">Orthogonal (90°)</option>
                 </select></label
               >
               <label class="ds-field"
-                >Inspecteur<select id="inspector-width">
-                  <option value="compact">Compacte</option>
-                  <option value="wide">Large</option>
+                >Couleur<select id="color">
+                  <option value="exchange">Échange</option>
+                  <option value="protocol">Protocole</option>
+                  <option value="middleware">Middleware</option>
+                  <option value="security">Chiffrement</option>
+                  <option value="state">État</option>
                 </select></label
               >
+              <label class="ds-check"><input id="labels" type="checkbox" /> Noms des flux</label>
+              <label class="ds-check"><input id="graph-focus" type="checkbox" checked /> Mode focus</label>
             </div>
-          </details>
-          <section id="business-architecture" aria-label="Regrouper les composants" hidden></section>
-          <div class="ds-toolbar" id="graph-tools">
-            <label class="ds-field" id="layout-field"
-              >Disposition<select id="layout">
-                <option value="auto">Automatique</option>
-                <option value="architecture">Par couches (architecture)</option>
-                <option value="cose">Force dirigée</option>
-                <option value="breadthfirst">Hiérarchique</option>
-                <option value="circle">Cercle</option>
-                <option value="grid">Grille</option>
-              </select></label
-            >
-            <label class="ds-field" title="Les boucles et flux parallèles restent courbes pour rester distincts."
-              >Tracé des flux<select id="edge-routing">
-                <option value="curved">Courbe</option>
-                <option value="direct">Direct</option>
-                <option value="orthogonal">Orthogonal (90°)</option>
-              </select></label
-            >
-            <label class="ds-field"
-              >Couleur<select id="color">
-                <option value="exchange">Échange</option>
-                <option value="protocol">Protocole</option>
-                <option value="middleware">Middleware</option>
-                <option value="security">Chiffrement</option>
-                <option value="state">État</option>
-              </select></label
-            >
-            <label class="ds-check"><input id="labels" type="checkbox" /> Noms des flux</label>
-            <label class="ds-check"><input id="graph-focus" type="checkbox" checked /> Mode focus</label>
           </div>
           <p id="architecture-empty" hidden>Aucun composant ne correspond aux filtres.</p>
           <div id="graph-layout-feedback" hidden>

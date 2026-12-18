@@ -135,3 +135,8 @@ Dans **Explorer → Référentiel SSA / CO / CL → Composition SSA**, le mode S
 Dans **Explorer → Cartographie**, chaque carte indique le type et le nombre de flux visibles. Une boucle compte une fois. Choisir **Courbe**, **Direct** ou **Orthogonal** dans *Tracé des flux*. La vue Architecture garde ses formes et un réglage de tracé indépendant. Le mode focus met en évidence les relations de la sélection. Le zoom, le cadrage et l’export PNG sont regroupés sur la carte.
 
 Dans **Analyser**, l’inspecteur sans sélection classe les cinq premiers composants par nombre de flux techniques visibles. Sélectionner une ligne pour voir son détail, puis **Revoir le classement** pour revenir. La présentation reste claire, y compris si le système préfère un thème sombre.
+
+### Carte de gauche à droite
+Dans Explorer et les graphes d’Analyser, **Automatique** propose une lecture de gauche à droite des dépendances sur les graphes compacts. **Disposition → Gauche → droite** force les colonnes. **Par couches** conserve le placement par type. Les colonnes indiquent une profondeur d’appel, pas une classification métier.
+
+En colonnes, sélectionner une carte éclaire ses échanges directs dans les deux sens. L’inspecteur présente les compteurs, les voisins et les noms de flux cliquables. La vue Architecture conserve le suivi des appelants en amont. Sur grand écran, la recherche se déplie au survol ou au clavier. Filtres et Inspecteur restent repliables indépendamment.

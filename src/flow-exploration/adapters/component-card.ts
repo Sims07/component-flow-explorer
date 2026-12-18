@@ -16,15 +16,24 @@ const symbols: Record<ComponentKind, readonly [string, string]> = {
   esb: ["ESB", "M2 6h20l-4-4m4 16H2l4 4M2 12h20"],
 };
 
+export function cardIcon(kind: ComponentKind, ink: string) {
+  return (
+    "data:image/svg+xml;charset=utf-8," +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path fill="none" stroke="${ink}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="${symbols[kind][1]}"/></svg>`,
+    )
+  );
+}
+
 // Only local paths, palette values and numeric counts enter this image. Names stay in Cytoscape.
 export function cardArtwork(kind: ComponentKind, count: number, ink: string, fill: string) {
   const [label, path] = symbols[kind];
   return (
     "data:image/svg+xml;charset=utf-8," +
     encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="150" height="62">
-  <rect x="7" y="12" width="26" height="26" rx="7" fill="${fill}"/>
+  <rect x="7" y="12" width="28" height="28" rx="7" fill="${fill}"/>
   <path transform="translate(11 16) scale(.75)" fill="none" stroke="${ink}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="${path}"/>
-  <text x="75" y="54" text-anchor="middle" fill="${ink}" font-family="sans-serif" font-size="10">${label} · ${count} flux</text></svg>`)
+  <text x="75" y="55" text-anchor="middle" fill="${ink}" font-family="sans-serif" font-size="11.5">${label} · ${count} flux</text></svg>`)
   );
 }
 

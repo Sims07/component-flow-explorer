@@ -232,3 +232,15 @@ export const AnalysisIndicators = {
     return stats;
   },
 };
+
+export const DirectConnections = {
+  render: () => {
+    const stats = element("div");
+    stats.className = "ds-stats ds-directions";
+    renderStats(stats, [
+      [5, "Flux entrants visibles"],
+      [3, "Flux sortants visibles"],
+    ]);
+    return stats;
+  },
+};
