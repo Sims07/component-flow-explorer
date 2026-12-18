@@ -71,7 +71,7 @@ test("moves a flux horizontally, undo/reset work and draw.io keeps its route", a
   expect(after.x - before.x).toBeCloseTo(60, 0);
   expect(after.y - before.y).toBeCloseTo(40, 0);
   expect(
-    await canvas.evaluate((node) => ({
+    await canvas.evaluate((node: HTMLElement) => ({
       horizontalOverflow: node.scrollWidth > node.clientWidth,
       verticalOverflow: node.scrollHeight > node.clientHeight,
       horizontalGutter: node.offsetHeight - node.clientHeight,
