@@ -8,6 +8,7 @@ export interface DrawioNode {
   width: number;
   height: number;
   parentId?: string;
+  paint?: { readonly border: string; readonly background: string };
 }
 
 export interface DrawioEdge {
@@ -69,7 +70,15 @@ export function exportDrawio(title: string, nodes: readonly DrawioNode[], edges:
     const parent = node.parentId === undefined ? undefined : identities.get(node.parentId);
     const x = node.x - (parent?.node.x ?? 0);
     const y = node.y - (parent?.node.y ?? 0);
-    const attr = `id="${xmlId}" value="${escapeXml(node.label)}" style="${styles[node.kind]}"`;
+    const hex = /^#[0-9a-f]{6}$/i;
+    const palette =
+      node.paint && hex.test(node.paint.border) && hex.test(node.paint.background) ? node.paint : undefined;
+    const style =
+      styles[node.kind]
+        .split(";")
+        .filter((part) => !palette || !/^(?:strokeColor|fillColor)=/.test(part))
+        .join(";") + (palette ? `strokeColor=${palette.border};fillColor=${palette.background};` : "");
+    const attr = `id="${xmlId}" value="${escapeXml(node.label)}" style="${style}"`;
     const geometry = `<mxGeometry x="${x}" y="${y}" width="${node.width}" height="${node.height}" as="geometry"/>`;
     return `<mxCell ${attr} vertex="1" parent="${parent?.xmlId ?? "1"}">${geometry}</mxCell>`;
   });

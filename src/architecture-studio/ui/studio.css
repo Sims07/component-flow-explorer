@@ -618,3 +618,13 @@
 .studio-anchor {
   z-index: 3;
 }
+
+/* Card status is independent of the green selection outline. */
+:is(.studio-card, .studio-child)[data-component-state] {
+  background: var(--studio-state-fill);
+  border-color: var(--studio-state-border);
+}
+.studio-handle[aria-pressed="true"],
+.studio-child[aria-pressed="true"] {
+  color: var(--ds-text);
+}

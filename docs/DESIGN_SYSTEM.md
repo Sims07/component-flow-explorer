@@ -63,3 +63,5 @@ La barre de navigation vert forêt reste le repère commun. Les surfaces sont cl
 
 ### Lecture des relations
 En mode clair, le contour émeraude signale le composant sélectionné. Les flèches et les compteurs distinguent les deux sens. Le motif discontinu identifie l’asynchrone sur la carte. Les commandes de carte sont flottantes sur ordinateur, la recherche compacte reste accessible au clavier. L’inspecteur conserve le nom complet et les attributs techniques sous les relations directes. Voir la story DirectConnections.
+
+Dans **Composer**, l’état d’un composant est représenté par un fond clair et une bordure bleue (existant), rouge (à supprimer ou archivé) ou orange (modifié). La sélection garde son contour vert et le nom reste foncé. L’inspecteur indique l’état en toutes lettres et permet de le modifier uniquement dans le schéma. Les états CL explicites du référentiel sont conservés à l’affichage ; une modification locale est prioritaire. Les notes ne sont pas concernées et la palette est reprise dans l’export draw.io.

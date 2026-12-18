@@ -1,3 +1,5 @@
+import { isComponentState, type ComponentState } from "./component-state";
+
 export interface StudioGroup {
   readonly label: string;
   readonly components: readonly string[];
@@ -8,6 +10,7 @@ interface StudioPositioned {
   readonly label: string;
   readonly x: number;
   readonly y: number;
+  readonly componentStates?: Readonly<Record<string, ComponentState>>;
 }
 
 export interface StudioSsa extends StudioPositioned {
@@ -114,6 +117,11 @@ function node(value: unknown): value is StudioNode {
     key(value.label) &&
     finitePosition(value.x) &&
     finitePosition(value.y) &&
+    (value.componentStates === undefined ||
+      (value.kind !== "note" &&
+        record(value.componentStates) &&
+        Object.keys(value.componentStates).length <= MAX_CHILDREN + 1 &&
+        Object.entries(value.componentStates).every(([id, state]) => id.length <= 13000 && isComponentState(state)))) &&
     (value.kind === "note" ||
       value.kind === "component" ||
       (value.kind === "ssa" &&
@@ -206,6 +214,23 @@ export function readStudioBoard(raw: string): StudioBoard | null {
 /** Read rejects malformed snapshots; invalid edit inputs leave the board unchanged. */
 export function renameStudioBoard(board: StudioBoard, title: string): StudioBoard {
   return key(title) && board.title !== title.trim() ? { ...board, title: title.trim() } : board;
+}
+
+export function setStudioComponentState(
+  board: StudioBoard,
+  id: string,
+  component: string,
+  state: ComponentState | undefined,
+): StudioBoard {
+  const target = board.nodes.find((item) => item.id === id);
+  if (!target || target.kind === "note" || target.componentStates?.[component] === state) return board;
+  const states = { ...target.componentStates };
+  if (state !== undefined) states[component] = state;
+  else delete states[component];
+  return {
+    ...board,
+    nodes: board.nodes.map((item) => (item === target ? { ...item, componentStates: states } : item)),
+  };
 }
 
 function copyGroups(groups: readonly StudioGroup[]): StudioGroup[] {

@@ -12,6 +12,7 @@ import {
   renameStudioBoard,
   replaceStudioGroups,
   serializeStudioBoard,
+  setStudioComponentState,
   suggestStudioEdges,
   toggleStudioSsa,
 } from "../../src/architecture-studio/domain/studio";
@@ -179,4 +180,17 @@ it("validates optional routing points, state and independent label offsets", () 
   ]) {
     expect(putStudioEdge(board, { ...edge, ...bad } as typeof edge)).toBe(board);
   }
+});
+
+it("stores per-component overrides without changing the prior composition", () => {
+  const board = addSsa(createStudioBoard(), a);
+  const component = JSON.stringify(["cl", "CO A", "CL Commun"]);
+  const marked = setStudioComponentState(board, a.id, component, "modified");
+  expect(board.nodes[0]?.componentStates).toBeUndefined();
+  expect(marked.nodes[0]?.componentStates?.[component]).toBe("modified");
+  expect(readStudioBoard(serializeStudioBoard(marked))).toEqual(marked);
+  expect(setStudioComponentState(marked, a.id, component, undefined).nodes[0]?.componentStates).toEqual({});
+  expect(
+    readStudioBoard(JSON.stringify({ ...marked, nodes: [{ ...marked.nodes[0], componentStates: { key: "purple" } }] })),
+  ).toBeNull();
 });
