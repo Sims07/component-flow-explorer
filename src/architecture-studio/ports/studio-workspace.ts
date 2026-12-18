@@ -33,6 +33,7 @@ export interface StudioPoint {
   readonly y: number;
 }
 export interface RoutedStudioEdge extends StudioEdge {
+  readonly strokeColor?: string;
   readonly points?: readonly StudioPoint[];
 }
 

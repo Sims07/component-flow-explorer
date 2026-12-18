@@ -186,12 +186,12 @@
 .studio-edge,
 .studio-arrow {
   fill: none;
-  stroke: var(--ds-primary);
+  stroke: var(--studio-flow-stroke, var(--ds-primary));
   stroke-width: 2.2;
 }
 .studio-edge.manual,
 .studio-arrow.manual {
-  stroke: var(--ds-muted);
+  stroke: var(--studio-flow-stroke, var(--ds-muted));
 }
 .studio-edge.manual {
   stroke-dasharray: 6 4;
@@ -595,20 +595,17 @@
   transform: translate(-50%, -50%) rotate(45deg);
 }
 .studio-edge.future {
-  stroke: #416fa1;
   stroke-dasharray: 8 4;
 }
 .studio-edge.retiring {
-  stroke: #a84632;
   stroke-dasharray: 2 5;
 }
-.studio-wire-label.future {
-  border-color: #416fa1;
-  color: #416fa1;
+.studio-wire-label:is(.existing, .future, .retiring, .modified) {
+  border-color: var(--studio-flow-stroke);
+  color: var(--studio-flow-stroke);
+  background: var(--ds-surface);
 }
 .studio-wire-label.retiring {
-  border-color: #a84632;
-  color: #a84632;
   text-decoration: line-through;
 }
 

@@ -20,6 +20,7 @@ export interface DrawioEdge {
   points?: readonly { x: number; y: number }[];
   state?: string;
   plannedState?: string;
+  strokeColor?: string;
   labelOffset?: { x: number; y: number };
 }
 
@@ -89,12 +90,21 @@ export function exportDrawio(title: string, nodes: readonly DrawioNode[], edges:
     const state = lifecycle(edge.plannedState ?? edge.state);
     const dash =
       state === "future"
-        ? "dashed=1;strokeColor=#416fa1;"
+        ? "dashed=1;dashPattern=8 4;"
         : state === "retiring"
-          ? "dashed=1;dashPattern=2 5;strokeColor=#a84632;"
+          ? "dashed=1;dashPattern=2 5;"
           : edge.kind === "manual"
             ? "dashed=1;strokeColor=#796b49;"
             : "dashed=0;strokeColor=#276348;";
+    const color =
+      edge.strokeColor && /^#[0-9a-f]{6}$/i.test(edge.strokeColor)
+        ? edge.strokeColor
+        : state === "future"
+          ? "#416fa1"
+          : state === "retiring"
+            ? "#a84632"
+            : undefined;
+    const paint = color ? dash.replace(/strokeColor=[^;]+;/, "") + `strokeColor=${color};` : dash;
     const waypoints = edge.points?.slice(1, -1) ?? [];
     const start = edge.points?.[0];
     const end = edge.points?.at(-1);
@@ -103,7 +113,7 @@ export function exportDrawio(title: string, nodes: readonly DrawioNode[], edges:
     const style =
       (waypoints.length ? "noEdgeStyle=1;" : "edgeStyle=orthogonalEdgeStyle;") +
       "rounded=0;html=0;endArrow=block;endFill=1;" +
-      dash +
+      paint +
       (start && end ? anchor("exit", source.node, start) + anchor("entry", target.node, end) : "");
     const points = waypoints.length
       ? '<Array as="points">' + waypoints.map(({ x, y }) => `<mxPoint x="${x}" y="${y}"/>`).join("") + "</Array>"

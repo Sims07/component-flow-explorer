@@ -194,3 +194,11 @@ it("stores per-component overrides without changing the prior composition", () =
     readStudioBoard(JSON.stringify({ ...marked, nodes: [{ ...marked.nodes[0], componentStates: { key: "purple" } }] })),
   ).toBeNull();
 });
+
+it("persists a modified flow state and leaves its imported state intact", () => {
+  const board = addSsa(addSsa(createStudioBoard(), a), b);
+  const original = { ...suggestStudioEdges(board, [f])[0]!, state: "Existant" };
+  const changed = putStudioEdge(board, { ...original, plannedState: "Modifié" });
+  const [stored] = readStudioBoard(serializeStudioBoard(changed))?.edges ?? [];
+  expect(stored).toMatchObject({ state: "Existant", plannedState: "Modifié" });
+});

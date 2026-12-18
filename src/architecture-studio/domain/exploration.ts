@@ -1,3 +1,4 @@
+import { taggedComponentState } from "./component-state";
 import type { StudioFlow } from "./studio";
 
 /** A directed shortest path, preserving the actual imported exchanges. */
@@ -37,10 +38,14 @@ export function neighboringFlows(flows: readonly StudioFlow[], id: string, direc
   return flows.filter((flow) => (direction === "in" ? flow.target : flow.source) === id);
 }
 
-export function lifecycle(state = ""): "existing" | "future" | "retiring" | "unknown" {
+export const flowStates = ["existing", "future", "retiring", "modified", "unknown"] as const;
+export type FlowState = (typeof flowStates)[number];
+
+export function lifecycle(state = ""): FlowState {
   const value = state.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
   if (/^(a supprimer|a retirer|obsolete|deprecie|archive|supprime|retire)$/.test(value)) return "retiring";
+  if (/^(modifiee?|a modifier)$/.test(value)) return "modified";
   if (/^(futur|prevu|a creer|en projet|projet|cible)$/.test(value)) return "future";
   if (/^(existant|actif|en production|en service|valide)$/.test(value)) return "existing";
-  return "unknown";
+  return taggedComponentState(state) ?? "unknown";
 }
