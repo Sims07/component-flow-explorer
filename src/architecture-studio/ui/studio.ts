@@ -66,8 +66,9 @@ const componentStateLabels: Record<ComponentState, string> = {
   modified: "Modifié",
 };
 
-function flowColor(state: FlowState): string | undefined {
-  return state === "unknown" ? undefined : componentStatePalette[state === "future" ? "existing" : state].border;
+function flowColor(state: FlowState, kind: StudioEdge["kind"]): string {
+  const visualState = state === "unknown" ? (kind === "manual" ? "future" : "existing") : state;
+  return componentStatePalette[visualState].border;
 }
 
 function shapeStateKey(shape: DiagramShape): string {
@@ -176,8 +177,8 @@ export function mountStudio(
       current.title,
       shapes,
       studioRoutes(shapes, current.edges).map(({ edge, route }) => {
-        const strokeColor = flowColor(lifecycle(edge.plannedState ?? edge.state));
-        return { ...edge, ...(route.points ? { points: route.points } : {}), ...(strokeColor ? { strokeColor } : {}) };
+        const strokeColor = flowColor(lifecycle(edge.plannedState ?? edge.state), edge.kind);
+        return { ...edge, ...(route.points ? { points: route.points } : {}), strokeColor };
       }),
     );
   });
@@ -303,7 +304,7 @@ export function mountStudio(
   world.className = "studio-world";
   const wires = svg("svg", { class: "studio-wires", "aria-hidden": "true" });
   const defs = svg("defs");
-  for (const kind of ["imported", "manual"]) {
+  for (const kind of ["imported", "manual"] as const) {
     for (const state of flowStates) {
       const marker = svg("marker", {
         id: "studio-arrow-" + kind + "-" + state,
@@ -315,8 +316,7 @@ export function mountStudio(
         markerUnits: "userSpaceOnUse",
       });
       const tip = svg("path", { d: "M1 1L8 4.5L1 8", class: "studio-arrow " + kind });
-      const color = flowColor(state);
-      if (color) tip.style.setProperty("--studio-flow-stroke", color);
+      tip.style.setProperty("--studio-flow-stroke", flowColor(state, kind));
       marker.append(tip);
       defs.append(marker);
     }
@@ -338,11 +338,17 @@ export function mountStudio(
   canvas.append(spacer);
   const legend = element("div");
   legend.className = "studio-legend";
-  const importedLegend = element("span", "Flux importé");
-  const manualLegend = element("span", "Flux dessiné à la main");
+  const importedLegend = element("span", "Existant / importé sans état reconnu");
+  const manualLegend = element("span", "Nouveau / futur (dont manuel sans état)");
   importedLegend.className = "imported";
   manualLegend.className = "manual";
-  legend.append(importedLegend, manualLegend);
+  importedLegend.style.setProperty("--studio-flow-stroke", flowColor("existing", "imported"));
+  manualLegend.style.setProperty("--studio-flow-stroke", flowColor("future", "manual"));
+  const modifiedLegend = element("span", "Modifié");
+  modifiedLegend.style.setProperty("--studio-flow-stroke", flowColor("modified", "imported"));
+  const retiringLegend = element("span", "À supprimer / Archivé");
+  retiringLegend.style.setProperty("--studio-flow-stroke", flowColor("retiring", "imported"));
+  legend.append(importedLegend, manualLegend, modifiedLegend, retiringLegend);
   const hint = element("p");
   hint.className = "studio-hint";
   hint.setAttribute("role", "status");
@@ -920,11 +926,14 @@ export function mountStudio(
       const label = action(isGroup ? batch.length + " échanges" : edge.label || "Flux sans libellé", select);
       label.dataset.wireId = edge.id;
       const state = lifecycle(edge.plannedState ?? edge.state);
-      const color = flowColor(state);
+      const color = flowColor(state, edge.kind);
       label.className = "studio-wire-label " + edge.kind + " " + state;
-      if (color) label.style.setProperty("--studio-flow-stroke", color);
-      if (edge.plannedState ?? edge.state)
-        label.setAttribute("aria-description", "État : " + (edge.plannedState ?? edge.state));
+      label.style.setProperty("--studio-flow-stroke", color);
+      const originalState = edge.plannedState ?? edge.state;
+      label.setAttribute(
+        "aria-description",
+        "État : " + (originalState || (edge.kind === "manual" ? "Nouveau (flux manuel)" : "Non renseigné")),
+      );
       label.setAttribute("aria-label", "Déplacer le flux : " + (edge.label || "sans libellé"));
       label.setAttribute("aria-pressed", String(isSelected));
       label.title = isGroup
@@ -935,7 +944,7 @@ export function mountStudio(
         class: "studio-edge " + edge.kind + " " + state + (isSelected ? " studio-edge-selected" : ""),
         "marker-end": `url(#studio-arrow-${edge.kind}-${state})`,
       });
-      if (color) connector.style.setProperty("--studio-flow-stroke", color);
+      connector.style.setProperty("--studio-flow-stroke", color);
       const paint = (value: typeof route) => {
         connector.setAttribute("d", value.path);
         label.style.left = value.labelX + "px";

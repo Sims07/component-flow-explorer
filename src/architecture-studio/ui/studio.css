@@ -395,12 +395,12 @@
   display: inline-block;
   width: 1.3rem;
   margin-inline-end: 0.45rem;
-  border-top: 2px solid var(--ds-primary);
+  border-top: 2px solid var(--studio-flow-stroke);
   vertical-align: middle;
 }
 
 .studio-legend .manual::before {
-  border-top: 2px dashed var(--ds-muted);
+  border-top-style: dashed;
 }
 
 .studio-hint,
@@ -600,7 +600,7 @@
 .studio-edge.retiring {
   stroke-dasharray: 2 5;
 }
-.studio-wire-label:is(.existing, .future, .retiring, .modified) {
+.studio-wire-label {
   border-color: var(--studio-flow-stroke);
   color: var(--studio-flow-stroke);
   background: var(--ds-surface);

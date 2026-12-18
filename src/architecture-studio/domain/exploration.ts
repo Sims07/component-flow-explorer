@@ -45,7 +45,8 @@ export function lifecycle(state = ""): FlowState {
   const value = state.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
   if (/^(a supprimer|a retirer|obsolete|deprecie|archive|supprime|retire)$/.test(value)) return "retiring";
   if (/^(modifiee?|a modifier)$/.test(value)) return "modified";
-  if (/^(futur|prevu|a creer|en projet|projet|cible)$/.test(value)) return "future";
+  if (/^(future?|prevue?|a creer|en projet|projet|cible)$/.test(value)) return "future";
+  if (/^(nouveau|nouvelle|nouveaux|nouvelles)$/.test(value)) return "future";
   if (/^(existant|actif|en production|en service|valide)$/.test(value)) return "existing";
   return taggedComponentState(state) ?? "unknown";
 }

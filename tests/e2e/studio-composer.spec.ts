@@ -34,7 +34,12 @@ test("composes directed paths, edits and groups exchanges without changing sourc
   await studio.getByRole("button", { name: "Compléter le chemin Atlas → Boréal" }).click();
   await expect(studio.locator(".studio-ssa")).toHaveCount(3);
   await expect(studio.locator(".studio-edge")).toHaveCount(2);
-  await expect(studio.locator(".studio-edge.future")).toHaveCount(1);
+  await expect(studio.locator(".studio-edge.future")).toHaveCSS("stroke", "rgb(0, 107, 84)");
+  await expect(studio.locator("#studio-arrow-imported-future path")).toHaveCSS("stroke", "rgb(0, 107, 84)");
+  await expect(studio.getByRole("button", { name: "Déplacer le flux : Premier", exact: true })).toHaveCSS(
+    "color",
+    "rgb(0, 107, 84)",
+  );
   await studio.getByRole("checkbox", { name: /Autre/ }).check();
   await studio.getByRole("button", { name: "Regrouper les flux" }).click();
   await expect(studio.locator(".studio-edge")).toHaveCount(2);
@@ -76,7 +81,7 @@ test("composes directed paths, edits and groups exchanges without changing sourc
   await studio.getByRole("button", { name: "Exporter en draw.io" }).click();
   const xml = await readFile((await (await download).path())!, "utf8");
   expect(xml).toContain('as="offset"');
-  expect(xml).toContain('value="Premier"');
+  expect(xml).toMatch(/value="Premier" style="[^"]*strokeColor=#006b54/);
   expect(xml).toContain('value="Autre"');
   expect(xml).toMatch(/value="Second" style="[^"]*strokeColor=#a35312/);
   expect(xml).toMatch(/value="Autre" style="[^"]*strokeColor=#a84632/);
