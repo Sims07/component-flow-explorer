@@ -46,22 +46,38 @@ test("builds an architecture diagram from both existing sources and exports an e
   await handle.press("Enter");
   await expect(handle).toHaveCSS("color", "rgb(23, 44, 40)");
   const atlasCard = handle.locator("xpath=ancestor::article");
+  const halo = "rgba(0, 173, 133, 0.32) 0px 0px 0px 6px";
+  await expect(atlasCard).toHaveCSS("box-shadow", halo);
+  await expect(atlasCard).toHaveCSS("outline-color", "rgb(0, 116, 94)");
   await expect(atlasCard).toHaveCSS("border-top-color", "rgb(65, 111, 161)");
   await info.getByLabel("État du composant dans ce schéma").selectOption("modified");
   await expect(atlasCard).toHaveCSS("border-top-color", "rgb(163, 83, 18)");
+  await expect(atlasCard).toHaveCSS("box-shadow", halo);
   await expect(handle).toHaveCSS("color", "rgb(23, 44, 40)");
 
   await studio.getByRole("button", { name: "Sélectionner : Atlas" }).click();
   await expect(info).toContainText("Démonstration");
-  await studio.locator(".studio-co").getByText("CO--Socle").click();
+  const co = studio.locator(".studio-co").filter({ hasText: "CO--Socle" });
+  await co.getByText("CO--Socle").click();
   await expect(info).toContainText("CL Partagé");
-  await studio.locator(".studio-cl").getByText("CL Partagé").click();
+  await expect(co).toHaveCSS("box-shadow", halo);
+  await expect(atlasCard).not.toHaveCSS("box-shadow", halo);
+  const cl = studio.getByRole("button", { name: "CL · CL Partagé", exact: true });
+  await cl.click();
+  await expect(cl).toHaveCSS("box-shadow", halo);
+  await expect(co).not.toHaveCSS("box-shadow", halo);
   await expect(info).toContainText("Module Atlas");
   await expect(studio.getByRole("button", { name: "CL · CL Partagé", exact: true })).toHaveCSS(
     "color",
     "rgb(23, 44, 40)",
   );
   await expect(info).toContainText("Actif");
+  await cl.press("Escape");
+  await expect(cl).toHaveAttribute("aria-pressed", "false");
+  await expect(cl).not.toHaveCSS("box-shadow", halo);
+  await archived.click();
+  await expect(archived).toHaveCSS("box-shadow", halo);
+  await expect(archived).toHaveCSS("border-top-color", "rgb(168, 70, 50)");
   await studio.getByRole("button", { name: "Ajouter : Boréal" }).click();
   await expect(studio.getByRole("checkbox")).toHaveCount(3);
   await expect(studio.locator(".studio-edge")).toHaveCount(0);
@@ -85,6 +101,8 @@ test("builds an architecture diagram from both existing sources and exports an e
   const modal = page.getByRole("dialog", { name: "Ajouter un composant" });
   await modal.getByLabel("Nom du composant").fill("API cible");
   await modal.getByRole("button", { name: "Valider" }).click();
+  const free = studio.getByRole("button", { name: "Sélectionner : API cible" });
+  await expect(free.locator("xpath=ancestor::article")).toHaveCSS("box-shadow", halo);
   await studio.getByRole("button", { name: "Tracer un flux" }).click();
   await studio.getByRole("button", { name: "Sélectionner : API cible" }).click();
   await studio.getByRole("button", { name: "Sélectionner : Boréal" }).click();

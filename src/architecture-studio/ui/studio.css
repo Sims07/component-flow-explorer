@@ -605,7 +605,7 @@
   z-index: 3;
 }
 
-/* Card status is independent of the green selection outline. */
+/* Card status is independent of the green selection halo. */
 :is(.studio-card, .studio-child)[data-component-state] {
   background: var(--studio-state-fill);
   border-color: var(--studio-state-border);
@@ -613,4 +613,12 @@
 .studio-handle[aria-pressed="true"],
 .studio-child[aria-pressed="true"] {
   color: var(--ds-text);
+}
+
+/* Match Explorer's focal node without replacing the component's state border or fill. */
+.studio-selected[data-component-state],
+.studio-child[data-component-state][aria-pressed="true"] {
+  outline: 2px solid var(--ds-diagram-selection-outline);
+  outline-offset: 1px;
+  box-shadow: var(--ds-diagram-selection-halo);
 }

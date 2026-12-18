@@ -10,6 +10,9 @@
     --ds-border: #d6e2e0;
     --ds-primary: #006b54;
     --ds-focus: #006b54;
+    /* Matches the focal node underlay in the Explorer graph renderer. */
+    --ds-diagram-selection-outline: #00745e;
+    --ds-diagram-selection-halo: 0 0 0 6px rgba(0, 173, 133, 0.32);
     --ds-error: #a32135;
     /* The 14px layout baseline is relative to the browser's preferred font size.
        Typographic roles are independent of canvas and panel dimensions. */
