@@ -18,15 +18,21 @@ function prefixLength(chars: readonly string[], fits: (value: string) => boolean
   return left;
 }
 
-export function fitNodeLabel(node: RenderNode, layout: GraphScene["layout"], measure: Measure): FittedNodeLabel {
-  const architecture = layout === "architecture";
+export function fitNodeLabel(
+  node: RenderNode,
+  layout: GraphScene["layout"],
+  measure: Measure,
+  card = false,
+): FittedNodeLabel {
+  const architecture = card || layout === "architecture";
   const preferred = architecture ? 13 : 10;
   const minimum = architecture ? 11 : 10;
   const weight = architecture ? 600 : 400;
   const kind = node.kind ?? "generic";
   // A small inset accounts for rasterizer rounding and the different node shapes.
-  const width =
-    kind === "database"
+  const width = card
+    ? 105
+    : kind === "database"
       ? 84
       : kind === "topic"
         ? 98

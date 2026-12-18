@@ -1,3 +1,5 @@
+import { cardArtwork, cardStyle } from "./component-card";
+import { incidentCounts } from "../domain/incidence";
 import { customArchitectureGrid } from "../domain/architecture-rules";
 import cytoscape from "cytoscape";
 import type { Core, ElementDefinition } from "cytoscape";
@@ -32,7 +34,7 @@ const architecturePalette: Record<ComponentKind, readonly [fill: string, ink: st
   actor: ["#f4e9dc", "#80512f"],
   "external-actor": ["#f1e7f2", "#713f70"],
   front: ["#e6ecf1", "#345974"],
-  bff: ["#e7ecd9", "#536231"],
+  bff: ["#eee9ff", "#6440a0"],
   "am-gateway": ["#f2e5df", "#864c36"],
   service: ["#e0eee4", "#28614a"],
   batch: ["#e9edf7", "#3d5483"],
@@ -40,7 +42,7 @@ const architecturePalette: Record<ComponentKind, readonly [fill: string, ink: st
   esb: ["#cbedea", "#075c58"],
   topic: ["#f2e7ed", "#78415c"],
   database: ["#e5e9e3", "#4e6357"],
-  generic: ["#eeeae1", "#5d574b"],
+  generic: ["#e6edf7", "#425677"],
 };
 
 export function architectureKindColor(kind: ComponentKind): string {
@@ -61,7 +63,7 @@ export function wheelFactor(delta: number, mode: number, precision: boolean, vie
 
 export function highlightSelection(core: Core, selection: Selection | null, upstream = false): void {
   core.batch(() => {
-    core.elements().removeClass("dimmed");
+    core.elements().removeClass("dimmed illuminated focal");
     if (!selection) return;
     const target = core.getElementById((selection.kind === "node" ? "n:" : "e:") + selection.id);
     if (!target.length) return;
@@ -72,6 +74,8 @@ export function highlightSelection(core: Core, selection: Selection | null, upst
           ? // Predecessors follows only incoming edges on this projected graph and visits each element once.
             target.union(target.predecessors())
           : target.closedNeighborhood();
+    target.addClass("focal");
+    related.edges().addClass("illuminated");
     core.elements().difference(related).addClass("dimmed");
   });
 }
@@ -83,22 +87,21 @@ function edgePair({ source, target }: RenderEdge): string {
 
 export function applyEdgeRouting(core: Core, routing: EdgeRouting): void {
   core.batch(() => {
-    if (routing === "direct") core.edges(".orthogonal").removeClass("orthogonal");
-    else {
-      core.edges("[routable = 0].orthogonal").removeClass("orthogonal");
-      core.edges("[routable = 1]").addClass("orthogonal");
-    }
+    core.edges(".orthogonal, .curved").removeClass("orthogonal curved");
+    if (routing !== "direct") core.edges("[routable = 1]").addClass(routing);
   });
 }
 
 export function synchronize(
   core: Core,
   scene: GraphScene,
-  fitLabel?: (node: RenderNode, layout: GraphScene["layout"]) => FittedNodeLabel,
+  fitLabel?: (node: RenderNode, layout: GraphScene["layout"], card?: boolean) => FittedNodeLabel,
 ): boolean {
   const next = new Map<string, ElementDefinition>();
+  const counts = scene.cards ? incidentCounts(scene.edges) : undefined;
   for (const node of scene.nodes) {
-    const fitted = node.aggregate ? undefined : fitLabel?.(node, scene.layout);
+    const kind = node.kind ?? "generic";
+    const fitted = node.aggregate ? undefined : fitLabel?.(node, scene.layout, scene.cards);
     next.set("n:" + node.id, {
       group: "nodes",
       data: {
@@ -106,6 +109,10 @@ export function synchronize(
         key: node.id,
         label: fitted?.text ?? node.label,
         fullLabel: node.label,
+        card: counts ? 1 : 0,
+        artwork: counts
+          ? cardArtwork(kind, counts.get(node.id) ?? 0, architectureKindColor(kind), architectureKindFill(kind))
+          : "",
         labelClipped: fitted?.clipped ?? false,
         labelSize: fitted?.size ?? 10,
         aggregate: node.aggregate ? 1 : 0,
@@ -177,12 +184,17 @@ export function createCytoscapeRenderer(
   const doc = container.ownerDocument;
   const context = macro ? null : doc.createElement("canvas").getContext("2d");
   const fitLabel = context
-    ? (node: RenderNode, layout: GraphScene["layout"]) =>
-        fitNodeLabel(node, layout, (value, size, weight) => {
-          const font = weight + " " + size + "px sans-serif";
-          if (context.font !== font) context.font = font;
-          return context.measureText(value).width;
-        })
+    ? (node: RenderNode, layout: GraphScene["layout"], card = false) =>
+        fitNodeLabel(
+          node,
+          layout,
+          (value, size, weight) => {
+            const font = weight + " " + size + "px sans-serif";
+            if (context.font !== font) context.font = font;
+            return context.measureText(value).width;
+          },
+          card,
+        )
     : undefined;
   const core = cytoscape({
     container,
@@ -224,6 +236,10 @@ export function createCytoscapeRenderer(
           "text-background-color": "#ffffff",
           "text-background-opacity": 0.85,
         },
+      },
+      {
+        selector: "edge.curved",
+        style: { "curve-style": "unbundled-bezier", "control-point-distances": [25], "control-point-weights": [0.5] },
       },
       { selector: "edge.orthogonal", style: { "curve-style": "taxi" } },
       ...componentShapeStyles,
@@ -277,7 +293,22 @@ export function createCytoscapeRenderer(
       },
       { selector: 'edge[line = "dashed"]', style: { "line-style": "dashed" } },
       { selector: "edge.architecture-overview", style: { opacity: 0.38, "text-opacity": 0 } },
-      { selector: ".dimmed", style: { opacity: 0.12 } },
+      cardStyle,
+      { selector: ".dimmed", style: { opacity: 0.22 } },
+      {
+        selector: "edge.illuminated",
+        style: { "underlay-color": "data(color)", "underlay-opacity": 0.16, "underlay-padding": 3 },
+      },
+      {
+        selector: "node.focal",
+        style: {
+          "underlay-color": "#00ad85",
+          "underlay-opacity": 0.23,
+          "underlay-padding": 6,
+          "border-color": "#00745e",
+          "border-width": 2,
+        },
+      },
       { selector: ":selected", style: { "overlay-color": "#24476c", "overlay-opacity": 0.2, "overlay-padding": 5 } },
     ],
   });
@@ -390,6 +421,7 @@ export function createCytoscapeRenderer(
     core.center(node);
   });
   let lastLayout = "";
+  let lastCards = false;
   let lastArchitecture = "";
   let zoned = false;
   const fitArchitecture = () => {
@@ -462,13 +494,14 @@ export function createCytoscapeRenderer(
       core.resize();
       hideLabel();
       const added = synchronize(core, scene, fitLabel);
-      if (edgeRouting === "orthogonal") applyEdgeRouting(core, edgeRouting);
+      if (edgeRouting !== "direct") applyEdgeRouting(core, edgeRouting);
       zoned = !macro && scene.layout === "architecture" && scene.architectureZones === true;
       extendedGrid = zoned && !!scene.architectureGrid && customArchitectureGrid(scene.architectureGrid);
       laneOverlay.hidden = macro || scene.layout !== "architecture" || !scene.nodes.length;
       zoneOverlay.hidden = !zoned || !scene.nodes.length;
       if (scene.layout === "architecture") {
         const key = JSON.stringify([
+          scene.cards === true,
           zoned,
           zoned ? scene.architectureGrid : undefined,
           scene.nodes.map(({ id, kind, architecturePlacement }) => [id, kind, architecturePlacement]),
@@ -511,7 +544,10 @@ export function createCytoscapeRenderer(
           fitArchitecture();
         }
         lastArchitecture = key;
-      } else if ((added || lastLayout !== scene.layout) && core.nodes().length) {
+      } else if (
+        (added || lastLayout !== scene.layout || lastCards !== (scene.cards === true)) &&
+        core.nodes().length
+      ) {
         core
           .layout({
             name: scene.layout,
@@ -523,6 +559,7 @@ export function createCytoscapeRenderer(
           .run();
       }
       lastLayout = scene.layout;
+      lastCards = scene.cards === true;
       drawLanes();
       refreshOverview();
     },

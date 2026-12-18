@@ -130,3 +130,8 @@ Composer — interactions avancées :
 L’accueil distingue les trois espaces **Explorer**, **Analyser**, **Composer**, la recherche et les raccourcis. Les indicateurs sont regroupés par source disponible (échanges SSA, référentiel, échanges techniques). Les parcours guidés adoptent une densité confortable et des titres et chiffres plus lisibles ; les cartes techniques, DSM et Composer gardent leurs commandes compactes.
 
 Dans **Explorer → Référentiel SSA / CO / CL → Composition SSA**, le mode Schéma présente les CO et CL imbriqués avec les symboles de Composer, un inspecteur et une alternative Arborescence. Un ajout explicite au Composer conserve l'identité de la source, sans modifier le référentiel.
+
+### Lecture sur ordinateur
+Dans **Explorer → Cartographie**, chaque carte indique le type et le nombre de flux visibles. Une boucle compte une fois. Choisir **Courbe**, **Direct** ou **Orthogonal** dans *Tracé des flux*. La vue Architecture garde ses formes et un réglage de tracé indépendant. Le mode focus met en évidence les relations de la sélection. Le zoom, le cadrage et l’export PNG sont regroupés sur la carte.
+
+Dans **Analyser**, l’inspecteur sans sélection classe les cinq premiers composants par nombre de flux techniques visibles. Sélectionner une ligne pour voir son détail, puis **Revoir le classement** pour revenir. La présentation reste claire, y compris si le système préfère un thème sombre.

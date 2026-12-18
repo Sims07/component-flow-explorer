@@ -29,13 +29,14 @@ export interface GraphScene {
   readonly edges: readonly RenderEdge[];
   readonly layout: "cose" | "breadthfirst" | "circle" | "grid" | "architecture";
   readonly labels: boolean;
+  readonly cards?: boolean;
   readonly architectureZones?: boolean;
   readonly architectureGrid?: ArchitectureGrid;
 }
 
 export type Selection = { readonly kind: "node" | "flow"; readonly id: string };
 
-export type EdgeRouting = "direct" | "orthogonal";
+export type EdgeRouting = "direct" | "orthogonal" | "curved";
 
 export interface GraphRenderer {
   kindIcon(kind: ComponentKind): string;

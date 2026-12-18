@@ -17,6 +17,7 @@ import {
   project,
   rankVolumes,
 } from "../application/query";
+import { incidentCounts } from "../domain/incidence";
 import { summarize } from "../application/summary";
 import { COLUMN, HEADERS, getValue } from "../domain/flow-import";
 import type { Dataset, ImportedRow } from "../domain/flow-import";
@@ -104,6 +105,11 @@ export function mountExplorer(
   const depth = get<HTMLSelectElement>("depth");
   const layout = get<HTMLSelectElement>("layout");
   const edgeRouting = get<HTMLSelectElement>("edge-routing");
+  let alternateRouting = "direct";
+  function applyRouting() {
+    const value = edgeRouting.value;
+    renderer.setEdgeRouting(value === "orthogonal" || value === "curved" ? value : "direct");
+  }
   const color = get<HTMLSelectElement>("color");
   const labels = get<HTMLInputElement>("labels");
   const focusMode = get<HTMLInputElement>("graph-focus");
@@ -226,6 +232,37 @@ export function mountExplorer(
     );
   }
 
+  function isAnalysis() {
+    return ["impact", "security", "middleware", "metrics", "dsm", "volume"].includes(view);
+  }
+
+  function showRanking() {
+    const counts = incidentCounts(projection.graph.flows);
+    const top = projection.graph.components
+      .map((node) => ({ node, count: counts.get(node.id) ?? 0 }))
+      .filter((item) => item.count > 0)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+    const maximum = top[0]?.count;
+    if (!maximum) return;
+    const ranking = element("section");
+    ranking.className = "ds-ranking";
+    ranking.append(
+      element("strong", "Composants les plus connectés"),
+      element("small", "Flux visibles · boucles comptées une fois"),
+    );
+    for (const { node, count } of top) {
+      const button = action(node.name || node.technicalName, () => showSelection({ kind: "node", id: node.id }));
+      const bar = element("meter");
+      bar.max = maximum;
+      bar.value = count;
+      bar.setAttribute("aria-hidden", "true");
+      button.append(element("strong", count + " flux"), bar);
+      ranking.append(button);
+    }
+    inspector.append(ranking);
+  }
+
   function showSelection(next: Selection | null, reveal = true) {
     selection = next;
     highlightFocus(next);
@@ -235,6 +272,7 @@ export function mountExplorer(
     }
     inspector.replaceChildren(element("h2", "Inspecteur"));
     if (!next) {
+      if (isAnalysis()) showRanking();
       inspector.append(
         element("p", "Sélectionner un composant ou un flux ; les flux sont aussi accessibles dans le tableau."),
       );
@@ -298,6 +336,13 @@ export function mountExplorer(
     const node = dataset.graph.components.find((node) => node.id === next.id);
     if (!node) return;
     inspector.append(element("h3", node.name || node.technicalName));
+    if (isAnalysis())
+      inspector.append(
+        action("Revoir le classement", () => {
+          showSelection(null);
+          inspector.querySelector<HTMLButtonElement>(".ds-ranking button")?.focus();
+        }),
+      );
     add("Identifiant technique", node.technicalName);
     const graph = (view === "architecture" ? business.detailGraph() : undefined) ?? projection.graph;
     const ins = graph.flows.filter((flow) => flow.target === node.id);
@@ -494,7 +539,9 @@ export function mountExplorer(
       );
       const { rows, columns } = architectureProfileState();
       renderer.update(
-        view === "architecture" ? { ...scene, architectureZones: true, architectureGrid: { rows, columns } } : scene,
+        view === "architecture"
+          ? { ...scene, architectureZones: true, architectureGrid: { rows, columns } }
+          : { ...scene, cards: view === "global" },
       );
     }
   }
@@ -571,6 +618,8 @@ export function mountExplorer(
     get("architecture-filters").hidden = !architecture;
     get("layout-field").hidden = architecture;
     get("architecture-empty").hidden = !architecture || projection.graph.components.length > 0;
+    get("summary").classList.toggle("ds-kpis", isAnalysis());
+    get("summary").classList.toggle("ds-inline", view === "global");
     const summary = summarize(projection.graph);
     const distribution = get("exchange-distribution");
     if (architecture) {
@@ -692,10 +741,12 @@ export function mountExplorer(
           " " +
           (architecture
             ? "SI interne à gauche · DESIR (ESB) à la frontière · SI externes à droite. Les flèches suivent les flux du fichier."
-            : COMPONENT_LEGEND);
+            : view === "global"
+              ? "Cartes : type et nombre de flux visibles. Formes dans Architecture et Groupes · " + COMPONENT_LEGEND
+              : COMPONENT_LEGEND);
       refreshGraph();
     }
-    if (selection || grouped) showSelection(selection, false);
+    if (selection || grouped || (isAnalysis() && !matrixPair)) showSelection(selection, false);
     else renderer.highlight(null, false, focusMode.checked);
   }
 
@@ -710,6 +761,12 @@ export function mountExplorer(
       )
         ? selection
         : null;
+    if (!restoring && (next === "architecture") !== (view === "architecture")) {
+      const current = edgeRouting.value;
+      edgeRouting.value = alternateRouting;
+      alternateRouting = current;
+    }
+    applyRouting();
     view = next;
     workspace.dataset.explorerView = next;
     setPanel(
@@ -904,7 +961,8 @@ export function mountExplorer(
   for (const button of doc.querySelectorAll<HTMLButtonElement>("[data-view]"))
     button.onclick = () => switchView(button.dataset.view as View);
   for (const control of [focus, direction, depth, color, labels]) control.onchange = render;
-  edgeRouting.onchange = () => renderer.setEdgeRouting(edgeRouting.value === "orthogonal" ? "orthogonal" : "direct");
+  edgeRouting.onchange = applyRouting;
+  applyRouting();
   layout.onchange = () => {
     if (graphFrame.hidden) return;
     void renderWithLayoutFeedback(() => {
@@ -996,6 +1054,7 @@ export function mountExplorer(
       status(info, "Export PNG impossible.", true);
     }
   };
+  workspace.dataset.explorerView = view;
   replace(dataset, "Données fictives");
   onSource?.(null);
   if (lastImport) void restoreImport(lastImport);
@@ -1016,6 +1075,7 @@ export function mountExplorer(
         matrixPair: matrixPair ? { ...matrixPair } : null,
         standardFiltersVisible,
         architectureFiltersVisible,
+        alternateRouting,
         hidden: inspector.hidden,
       };
       const values = [
@@ -1040,14 +1100,13 @@ export function mountExplorer(
         restoreBusiness = business.capture(),
         viewport = renderer.captureViewport?.();
       return () => {
-        ({ metric, groupId, matrix, standardFiltersVisible, architectureFiltersVisible } = saved);
+        ({ metric, groupId, matrix, standardFiltersVisible, architectureFiltersVisible, alternateRouting } = saved);
         for (const [control, value] of values) control.value = value;
         for (const [control, value] of checks) control.checked = value;
         filters.clear();
         previousFilters.forEach((value, key) => filters.set(key, value));
         hiddenKinds.clear();
         kinds.forEach((kind) => hiddenKinds.add(kind));
-        renderer.setEdgeRouting(edgeRouting.value === "orthogonal" ? "orthogonal" : "direct");
         restoreBusiness();
         switchView(saved.view, true);
 

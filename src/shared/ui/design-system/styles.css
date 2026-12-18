@@ -1,15 +1,15 @@
 @layer design-system {
   :root {
     color-scheme: light;
-    --ds-bg: #f9f5eb;
-    --ds-map: #fcfaf2;
-    --ds-serif: Georgia, "Times New Roman", serif;
-    --ds-surface: #fffdf7;
+    --ds-bg: #f3f7f6;
+    --ds-map: #f7faf9;
+    --ds-serif: system-ui, sans-serif;
+    --ds-surface: #ffffff;
     --ds-text: #172c28;
-    --ds-muted: #485d53;
-    --ds-border: #d6d3bf;
-    --ds-primary: #276348;
-    --ds-focus: #276348;
+    --ds-muted: #50656a;
+    --ds-border: #d6e2e0;
+    --ds-primary: #006b54;
+    --ds-focus: #006b54;
     --ds-error: #a32135;
     /* The 14px layout baseline is relative to the browser's preferred font size.
        Typographic roles are independent of canvas and panel dimensions. */
@@ -167,12 +167,12 @@
 @layer design-system {
   :root {
     --ds-ink: #172c28;
-    --ds-pale: #e7eddf;
-    --ds-grid: #e5dfcf;
-    --ds-accent: #28614a;
-    --ds-sync: #276348;
-    --ds-async: #345974;
-    --ds-other: #94620e;
+    --ds-pale: #def4eb;
+    --ds-grid: #d6e1de;
+    --ds-accent: #006b54;
+    --ds-sync: #2164b1;
+    --ds-async: #995613;
+    --ds-other: #566578;
     --ds-radius: 0.7rem;
     --ds-shadow: 0 2px 6px rgb(23 46 75 / 6%);
   }
@@ -379,7 +379,7 @@
     --ds-score-medium: #fef3c7;
     --ds-score-high: #fed7aa;
     --ds-score-very-high: #991b1b;
-    --ds-score-very-high-text: #fffdf7;
+    --ds-score-very-high-text: #ffffff;
   }
   .ds-score {
     background: var(--ds-score-zero);
@@ -682,4 +682,127 @@
       font-size: var(--ds-type-body);
     }
   }
+}
+@layer design-system {
+  :root {
+    --ds-forest: #103e36;
+    --ds-mint: #88edd0;
+    --ds-shadow-float: 0 6px 20px rgb(21 60 59 / 12%);
+  }
+  .ds-masthead .ds-brand-mark {
+    color: var(--ds-mint);
+  }
+  .ds-masthead .ds-brand-mark :is(path, circle) {
+    --ds-bg: var(--ds-forest);
+  }
+  .ds-masthead .ds-workspace-nav button,
+  .ds-masthead .ds-disclosure > summary {
+    color: white;
+    background: transparent;
+    border-color: transparent;
+  }
+  .ds-masthead .ds-disclosure > summary {
+    border-color: rgb(255 255 255 / 28%);
+  }
+  .ds-masthead .ds-counter {
+    color: inherit;
+  }
+  .ds-masthead .ds-workspace-nav button:is(:hover, [aria-pressed="true"]),
+  .ds-masthead .ds-disclosure:is([open], :hover) > summary {
+    background: rgb(255 255 255 / 16%);
+    border-color: transparent;
+    color: white;
+  }
+  .ds-masthead .ds-workspace-nav button[aria-pressed="true"] {
+    box-shadow: inset 0 -3px var(--ds-mint);
+  }
+  .ds-masthead .ds-workspace-nav button:focus-visible,
+  .ds-masthead .ds-disclosure > summary:focus-visible {
+    outline: 2px solid var(--ds-mint);
+  }
+  .ds-stats strong {
+    font-family: system-ui, sans-serif;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+  }
+  .ds-ranking {
+    display: grid;
+    gap: var(--ds-gap);
+    min-width: 0;
+  }
+  .ds-ranking button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    text-align: start;
+    gap: 0.45rem;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+  }
+  .ds-ranking strong {
+    color: var(--ds-primary);
+  }
+  .ds-ranking meter {
+    grid-column: 1/-1;
+    width: 100%;
+    height: 0.8rem;
+  }
+  .ds-ranking meter::-webkit-meter-optimum-value {
+    background: var(--ds-primary);
+  }
+  .ds-ranking meter::-moz-meter-bar {
+    background: var(--ds-primary);
+  }
+  @media (min-width: 1150px) {
+    .ds-stats.ds-kpis {
+      padding: 3px;
+    }
+    .ds-kpis > div {
+      flex: 1 0 auto;
+      background: var(--ds-surface);
+      border: 1px solid var(--ds-border);
+      border-radius: var(--ds-radius);
+      padding: 0.55rem 1rem;
+      box-shadow: var(--ds-shadow);
+    }
+    .ds-kpis strong {
+      font-size: var(--ds-type-metric);
+    }
+    .ds-kpis > div:has(strong) {
+      border-inline-start: 4px solid var(--ds-primary);
+    }
+    .ds-kpis > div[data-tone="sync"] {
+      border-inline-start-color: var(--ds-sync);
+    }
+    .ds-kpis > div[data-tone="async"] {
+      border-inline-start-color: var(--ds-async);
+    }
+    .ds-kpis > div[data-tone="other"] {
+      border-inline-start-color: var(--ds-other);
+    }
+    .ds-floating {
+      background: var(--ds-surface);
+      border-radius: var(--ds-radius);
+      border: 1px solid var(--ds-border);
+      box-shadow: var(--ds-shadow-float);
+      padding: 0.4rem;
+    }
+  }
+}
+@layer design-system {
+  @media (min-width: 1250px) {
+    .ds-stats.ds-inline > div {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-inline-size: auto;
+      border: 0;
+    }
+    .ds-inline strong {
+      font-size: 1.55rem;
+    }
+  }
+}
+.ds-zoom.ds-floating {
+  flex-wrap: wrap;
 }

@@ -1,3 +1,4 @@
+import { cardStyle } from "../../src/flow-exploration/adapters/component-card";
 import { expect, it } from "vitest";
 import cytoscape from "cytoscape";
 import {
@@ -225,5 +226,57 @@ it("routes single links orthogonally without collapsing reciprocal links or loop
   applyEdgeRouting(core, "direct");
   expect(core.edges(".orthogonal")).toHaveLength(0);
   expect(core.getElementById("e:ab").target().id()).toBe("n:b");
+  core.destroy();
+});
+
+it("counts each visible exchange once on cards and curves only isolated links", () => {
+  const core = cytoscape({ headless: true });
+  const scene: GraphScene = {
+    cards: true,
+    layout: "grid",
+    labels: false,
+    nodes: ["a", "b", "c"].map((id) => ({ id, label: "private-" + id, type: "Service" })),
+    edges: ["aa", "ab", "ba", "bc"].map((id) => ({
+      id,
+      source: id.charAt(0),
+      target: id.charAt(1),
+      label: id,
+      exchange: "synchronous",
+      category: "synchronous",
+    })),
+  };
+  synchronize(core, scene);
+  const artwork = () => decodeURIComponent(core.getElementById("n:a").data("artwork"));
+  expect(artwork()).toContain("3 flux");
+  expect(artwork()).not.toContain("private");
+  applyEdgeRouting(core, "curved");
+  expect(core.edges(".curved").map((item) => item.id())).toEqual(["e:bc"]);
+  highlightSelection(core, { kind: "node", id: "a" });
+  expect(core.elements(".focal").map((item) => item.id())).toEqual(["n:a"]);
+  expect(core.edges(".illuminated")).toHaveLength(3);
+  highlightSelection(core, null);
+  expect(core.elements(".focal, .illuminated")).toHaveLength(0);
+  synchronize(core, { ...scene, edges: scene.edges.slice(0, 1) });
+  expect(artwork()).toContain("1 flux");
+  applyEdgeRouting(core, "direct");
+  expect(core.edges(".curved")).toHaveLength(0);
+  core.destroy();
+});
+
+it("centres the actor label on its opaque card and restores the standalone silhouette in Architecture", () => {
+  const core = cytoscape({ headless: true, styleEnabled: true, style: [...componentShapeStyles, cardStyle] });
+  const scene: GraphScene = {
+    nodes: [{ id: "a", label: "Client", type: "Acteur", kind: "actor" }],
+    edges: [],
+    layout: "architecture",
+    labels: false,
+  };
+  synchronize(core, { ...scene, cards: true });
+  const actor = core.getElementById("n:a");
+  expect(actor.style("text-valign")).toBe("center");
+  expect(actor.style("background-opacity")).toBe("1");
+  synchronize(core, scene);
+  expect(actor.style("text-valign")).toBe("bottom");
+  expect(actor.style("background-opacity")).toBe("0");
   core.destroy();
 });

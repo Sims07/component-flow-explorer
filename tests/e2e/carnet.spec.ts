@@ -94,3 +94,24 @@ test("switches the architecture edge tracing without moving the viewport", async
   await routing.selectOption("direct");
   await expect.poll(changedSamples).toBeLessThan(5);
 });
+
+test("keeps a light desktop canvas and ranks only the visible technical flows", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await expect(page.locator("#edge-routing")).toHaveValue("curved");
+  await expect(page.locator("#graph")).toBeVisible();
+  expect((await page.locator("#graph").boundingBox())!.y).toBeLessThan(260);
+  await page.locator("#analyse-space").click();
+  await expect(page.locator("#summary.ds-kpis strong")).toHaveCount(5);
+  const top = page.locator(".ds-ranking button").first();
+  await expect(top).toContainText("4 flux");
+  await expect(page.locator("#trail")).not.toContainText("Composants les plus connectés");
+  await page.locator("#search").fill("Consultation");
+  await expect(top).toContainText("1 flux");
+  await top.click();
+  await expect(page.locator("#inspector h3").first()).toBeVisible();
+  await page.locator("#explore-space").click();
+  await expect(page.locator(".ds-ranking")).toHaveCount(0);
+});

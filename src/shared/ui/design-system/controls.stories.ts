@@ -218,3 +218,17 @@ export const Espaces = {
     return nav;
   },
 };
+
+export const AnalysisIndicators = {
+  render: () => {
+    const stats = element("div");
+    stats.className = "ds-stats ds-kpis";
+    renderStats(stats, [
+      [25, "composants"],
+      [39, "flux"],
+      [33, "synchrones", "sync"],
+      [6, "asynchrones", "async"],
+    ]);
+    return stats;
+  },
+};
