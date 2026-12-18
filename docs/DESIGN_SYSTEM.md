@@ -42,6 +42,8 @@ Les compteurs des trois mailles (technique, SSA et patrimoines) partagent une ra
 
 Le thème clair ivoire et vert reprend la maquette validée. Les chiffres restent grands et centrés avec leurs libellés, sous un filet ; le sélecteur de périmètre et les compteurs partagent une rangée lorsque la largeur le permet. Le titre de vue (24 px) et l’onglet actif souligné situent la vue ; le périmètre et les compteurs restent secondaires.
 
+Sur ordinateur, **Explorer** et **Analyser** (périmètre Composants techniques) partagent une rangée fixe : onglets à gauche, historique et choix du périmètre à droite. Le titre reste disponible pour la navigation assistée, sans dupliquer l’onglet à l’écran. Le fil d’Ariane d’une sélection appartient au contenu ; les indicateurs du périmètre sont après la zone de travail. Les vues SSA, Patrimoines, Référentiel et la navigation compacte conservent leurs contrôles dédiés.
+
 Dans **Architecture**, le graphe s’étend jusqu’à la colonne qui accueille l’inspecteur, puis la légende filtrante. La recherche générale reste accessible via **Filtres** et a son propre état d’affichage dans cette vue. Les couches effectivement visibles sont comptées et repérées sur la carte ; leurs libellés suivent le panoramique et le zoom et se masquent sur petit écran. Les couleurs pastel et les formes des nœuds sont des repères visuels complémentaires. Les couches conservent leurs règles de classement ; les fichiers importés, les exports de flux et la persistance locale ne changent pas.
 
 ## Hiérarchie de lecture et densités (lot 7)

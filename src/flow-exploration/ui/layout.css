@@ -1448,12 +1448,6 @@ body:has(#discovery:not([hidden]))
   #workspace[data-explorer-view="groups"] #graph {
     height: calc(100dvh - 28rem);
   }
-  #technical-app:has(#workspace[data-explorer-view="global"]) {
-    padding-top: 0.25rem;
-  }
-  #workspace[data-explorer-view="global"]:not(:fullscreen) #view-title {
-    display: none;
-  }
 }
 @media (min-width: 1150px) {
   #layout-field {
@@ -1608,9 +1602,6 @@ body:has(#discovery:not([hidden]))
     & .workspace-heading {
       padding: 0;
     }
-    & #view-title {
-      display: none;
-    }
     & #graph-tools {
       order: -1;
       padding: 0;
@@ -1638,10 +1629,7 @@ body:has(#discovery:not([hidden]))
     }
   }
   #workspace[data-explorer-view="global"]:not(:fullscreen) .map-panel #graph {
-    height: calc(100dvh - 12rem);
-  }
-  body:has(#journey:not([hidden])) #workspace[data-explorer-view="global"]:not(:fullscreen) .map-panel #graph {
-    height: calc(100dvh - 15rem);
+    height: calc(100dvh - 9.85rem);
   }
   #workspace[data-explorer-view="impact"]:not(:fullscreen) .map-panel #graph {
     height: calc(100dvh - 24rem);
@@ -1654,58 +1642,86 @@ body:has(#discovery:not([hidden]))
   }
 }
 
-@media (min-width: 90rem) {
-  body:has(#technical-app:not([hidden]) #workspace[data-explorer-view="global"]):not(:has(#guide-panel:not([hidden]))) {
-    & #journey {
-      position: absolute;
-      inset: 0.85rem max(17rem, 19%) auto max(62rem, 48%);
-      padding: 0 0.6rem;
-      border-radius: var(--ds-radius);
-      background: var(--ds-surface);
-    }
-    & #workspace[data-explorer-view="global"]:not(:fullscreen) .map-panel #graph {
-      height: calc(100dvh - 12rem);
-    }
-  }
+#workspace > :is(#focus-controls, #group-controls) {
+  grid-column: 1 / -1;
 }
 
-/* The central slot fits between the scope and the visible-flow counters. */
-@media (min-width: 115rem) {
-  body:has(#technical-app:not([hidden]) #workspace[data-explorer-view="global"]):not(:has(#guide-panel:not([hidden]))) {
-    & #workspace-title {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-    & .overview-strip {
-      grid-template-columns: 24rem minmax(0, 1fr);
-      column-gap: 40rem;
-      min-height: 3.35rem;
-    }
-    & #technical-app .ds-views {
-      width: 39rem;
-      margin-inline-start: 24rem;
-      margin-block-start: -3.15rem;
-      align-self: start;
-      border: 0;
-    }
-    & #workspace[data-explorer-view="global"]:not(:fullscreen) .map-panel #graph {
-      height: calc(100dvh - 9.85rem);
-    }
-  }
+#technical-context:not(:has(#journey:not([hidden]))),
+#technical-summary-slot:empty,
+.technical-navigation-tools:empty {
+  display: none;
 }
-@media (90rem <= width < 115rem) {
-  body:has(#technical-app:not([hidden]) #workspace[data-explorer-view="global"]) #journey {
-    & button {
-      padding-inline: 0.2rem;
-    }
-    & #trail button:first-of-type {
-      max-width: 4.5rem;
-      display: block;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+
+@media (min-width: 1150px) {
+  /* Import feedback must not move the canvas while its click coordinates are cached. */
+  [data-technical-desktop] {
+    position: absolute;
+    inset-block-start: 8.25rem;
+    inset-inline-end: clamp(0.75rem, 1.5vw, 2rem);
+    z-index: 8;
+    padding: var(--ds-gap);
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+    background: var(--ds-surface);
+  }
+  [data-technical-desktop] #source-start {
+    grid-row: 1;
+  }
+  [data-technical-desktop]:not(:has(#source-start:not([hidden]), progress:not([hidden]))) {
+    display: none;
+  }
+  [data-technical-desktop] #dataset-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-technical-desktop] #workspace-title,
+  .technical-navigation-tools .dataset-scope > span,
+  #technical-app #view-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .technical-navigation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--ds-gap);
+    border-bottom: 1px solid var(--ds-border);
+  }
+  .technical-navigation .ds-views {
+    border: 0;
+    margin: 0;
+  }
+  .technical-navigation-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-gap);
+  }
+  .technical-navigation-tools #journey-controls button {
+    min-height: var(--ds-control-compact);
+    min-width: 2rem;
+    padding-inline: 0.35rem;
+  }
+  .technical-navigation-tools .dataset-scope select {
+    inline-size: 15rem;
+    min-height: var(--ds-control-compact);
+  }
+  #technical-context {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  #technical-context #journey {
+    position: static;
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+  #technical-context #journey button {
+    min-height: var(--ds-control-compact);
+  }
+  #technical-summary-slot {
+    padding-block: var(--ds-gap);
   }
 }

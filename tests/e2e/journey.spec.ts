@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { lineageMatrix } from "../fixtures/lineage";
 test("home search, inspector trail and browser back preserve the selected flow and map zoom", async ({ page }) => {
   await page.goto("/");
   const home = page.locator("#journey-home"),
@@ -177,3 +178,68 @@ test("home and the contextual guide preserve native browser navigation on mobile
   await expect(panel.getByRole("heading", { name: "Couplages synchrones", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+for (const viewport of [
+  { width: 1920, height: 1080 },
+  { width: 1440, height: 900 },
+]) {
+  test(`desktop technical views keep scope and workspace stable at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const file = page.locator("#file");
+    await expect(file).toBeEnabled();
+    await file.setInputFiles({
+      name: "composants-fictifs.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("Nom;Appelant;Appelé\nRéférencer;Service - API;CL Hérité"),
+    });
+    const lineage = page.locator("#lineage-file");
+    await expect(lineage).toBeEnabled();
+    await lineage.setInputFiles({
+      name: "patrimoines-fictifs.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(lineageMatrix.map((row) => row.join(";")).join("\n")),
+    });
+    const activeScope = page.getByRole("combobox", { name: "Périmètre" });
+    await expect(activeScope).toHaveValue("lineage");
+    await activeScope.selectOption("technical");
+    const nav = page.locator("#technical-navigation");
+    const scope = nav.getByRole("combobox", { name: "Périmètre" });
+    const workspace = page.locator("#workspace");
+    const measure = async () => {
+      const row = (await nav.boundingBox())!;
+      const picker = (await scope.boundingBox())!;
+      const area = (await workspace.boundingBox())!;
+      return [row.x, row.y, row.height, picker.x, picker.y, area.y].map(Math.round);
+    };
+    await expect(scope).toHaveValue("technical");
+    await expect(page.locator("#technical-summary-slot #summary")).toBeVisible();
+    const anchor = await measure();
+    const select = async (label: string) => {
+      const tab = nav.getByRole("button", { name: label, exact: true });
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-pressed", "true");
+      await expect.poll(measure).toEqual(anchor);
+    };
+    await select("Architecture");
+    await page
+      .getByRole("group", { name: "Regroupement de l’architecture" })
+      .getByRole("button", { name: "Patrimoine", exact: true })
+      .click();
+    await expect(page.locator("#technical-context #trail")).toContainText("Groupes visibles");
+    await expect.poll(measure).toEqual(anchor);
+    const inspector = page.getByRole("complementary", { name: "Inspecteur" });
+    await inspector.getByRole("button", { name: /Dossiers ·/ }).click();
+    await inspector.getByRole("button", { name: "Explorer les SSA", exact: true }).click();
+    await expect(page.locator("#business-architecture-heading")).toContainText("Dossiers");
+    await expect.poll(measure).toEqual(anchor);
+    await select("Groupes");
+    await select("Flux détaillés");
+    await page.getByRole("button", { name: "Analyser", exact: true }).click();
+    await select("Matrice DSM");
+    await select("Middlewares");
+    await select("Sécurité");
+    await expect(page.getByRole("combobox", { name: "Périmètre" })).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+  });
+}
