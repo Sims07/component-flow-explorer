@@ -116,21 +116,10 @@
   overflow: hidden;
 }
 
-.studio-tools,
 .studio-legend,
 .studio-hint {
   padding: 0.45rem 0.6rem;
   background: var(--ds-surface);
-}
-
-.studio-tools button {
-  min-height: 34px;
-  padding: 0.32rem 0.54rem;
-}
-
-.studio-tools > span {
-  font-variant-numeric: tabular-nums;
-  color: var(--ds-muted);
 }
 
 .studio-scroll {

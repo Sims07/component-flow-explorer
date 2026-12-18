@@ -100,7 +100,9 @@ export function renderDashboard(panel: HTMLElement, guide: Choice, state: Dashbo
   const visual = element("div");
   if (guide.analysis === "shared") rows.sort((a, b) => (b.choice.count ?? 0) - (a.choice.count ?? 0));
   const categoryBar = element("div");
-  categoryBar.className = "ds-toolbar";
+  categoryBar.className = "ds-segment";
+  categoryBar.setAttribute("role", "group");
+  categoryBar.setAttribute("aria-label", "Catégories de résultats");
   const filter = element("input");
   filter.type = "search";
   filter.value = state.filter;
@@ -134,7 +136,9 @@ export function renderDashboard(panel: HTMLElement, guide: Choice, state: Dashbo
   const body = element("tbody");
   table.append(head, body);
   const pages = element("div");
-  pages.className = "ds-toolbar";
+  pages.className = "ds-segment";
+  pages.setAttribute("role", "group");
+  pages.setAttribute("aria-label", "Pagination des résultats");
   const inspector = element("aside");
   inspector.className = "ds-panel guide-inspector";
   inspector.setAttribute("aria-label", "Détail du résultat");

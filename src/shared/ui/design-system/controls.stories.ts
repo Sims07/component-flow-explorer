@@ -1,4 +1,15 @@
-import { action, element, field, renderStats, scoreCell, scoreLegend, sortableTable, status } from "./controls";
+import {
+  action,
+  commandGroup,
+  commandIcon,
+  element,
+  field,
+  renderStats,
+  scoreCell,
+  scoreLegend,
+  sortableTable,
+  status,
+} from "./controls";
 
 export default { title: "Design System/Contrôles" };
 
@@ -242,5 +253,32 @@ export const DirectConnections = {
       [3, "Flux sortants visibles"],
     ]);
     return stats;
+  },
+};
+
+export const SegmentedCommands = {
+  render: () => {
+    const toolbar = element("div");
+    toolbar.className = "ds-toolbar ds-command-band";
+    const primary = commandIcon(
+      action("Tracer un flux", () => undefined),
+      "flow",
+    );
+    primary.classList.add("ds-primary");
+    const undo = commandIcon(
+      action("Annuler", () => undefined),
+      "undo",
+      true,
+    );
+    undo.disabled = true;
+    const snap = commandIcon(
+      action("Magnétisme", () =>
+        snap.setAttribute("aria-pressed", String(snap.getAttribute("aria-pressed") !== "true")),
+      ),
+      "magnet",
+    );
+    snap.setAttribute("aria-pressed", "true");
+    toolbar.append(primary, commandGroup("Historique", undo), commandGroup("Organisation", snap));
+    return toolbar;
   },
 };

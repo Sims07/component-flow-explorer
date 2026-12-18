@@ -56,7 +56,9 @@ export function mountGuide(
     const results = element("div");
     results.className = "guide-items";
     const pages = element("div");
-    pages.className = "ds-toolbar";
+    pages.className = "ds-segment";
+    pages.setAttribute("role", "group");
+    pages.setAttribute("aria-label", "Pagination");
     const refresh = () => {
       const search = normalize(filter.value);
       const matches = search

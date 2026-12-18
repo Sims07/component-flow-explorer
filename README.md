@@ -101,6 +101,8 @@ Charge les **échanges techniques** et le **référentiel SSA / CO / CL** depuis
 
 ### Composer un schéma d’architecture
 
+Les commandes sont regroupées par fonction : historique, organisation, panneaux et affichage dans Composer. Les autres vues utilisent le même style segmenté ; les boutons actifs sont repérables sans confondre leur état avec les couleurs métier du graphe.
+
 Ouvre **Composer** dans l’en-tête. Glisse un SSA de la **Bibliothèque** vers le plan de travail (ou clique dessus). Déplie les SSA utiles pour afficher leurs groupes CO et leurs composants CL. Coche les **Échanges** à droite : seules les liaisons importées entre SSA présents sont proposées, et leurs flèches restent rattachées aux cadres SSA. Le bouton **×** retire du schéma un SSA, un composant libre ou une note, ainsi que ses éventuelles liaisons, sans toucher à la bibliothèque ni aux imports. **Annuler** restaure l’élément et ses liaisons. Tu peux aussi ajouter un composant, une note et tracer un flux manuel, affiché en pointillé. Les schémas sont mémorisés dans ce navigateur séparément des sources. **Exporter en draw.io** télécharge un fichier modifiable, sans envoyer les données à un serveur.
 
 Dans l’atelier **Composer**, glisse le libellé d’un flux à gauche ou à droite pour déplacer son tracé sans changer ses deux extrémités. Au clavier, sélectionne le libellé et utilise **← / →** (avec **Maj** pour un pas plus grand). Le volet **Échanges** propose les mêmes réglages et **Automatique** rétablit le tracé initial. Le décalage est annulable, reste mémorisé et est transmis à l’export draw.io.

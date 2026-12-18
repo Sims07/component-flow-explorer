@@ -170,6 +170,11 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
   function composition(ssa: readonly LineageRow[]) {
     const controls = element("div");
     controls.className = "ds-toolbar";
+    const formats = element("div");
+    formats.className = "ds-segment";
+    formats.setAttribute("role", "group");
+    formats.setAttribute("aria-label", "Représentation de la composition");
+    controls.append(formats);
     for (const [format, label] of [
       ["diagram", "Schéma"],
       ["tree", "Arborescence"],
@@ -180,7 +185,7 @@ export function mountLineageExplorer(container: HTMLElement, overview: HTMLEleme
         content.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
       });
       button.setAttribute("aria-pressed", String(compositionMode === format));
-      controls.append(button);
+      formats.append(button);
     }
     if (openComposer) controls.append(action("Ajouter au Composer", () => openComposer?.(ssa[0]!.ssaId)));
     if (exchanges && compositionMode === "diagram") {

@@ -1,4 +1,4 @@
-import { action, element } from "../../shared/ui/design-system/controls";
+import { action, commandGroup, element } from "../../shared/ui/design-system/controls";
 import { diagramBadge, diagramChild } from "../../shared/ui/design-system/diagram-symbols";
 
 export interface CompositionNode {
@@ -21,7 +21,7 @@ export function compositionDiagram(
   stage.className = "lineage-stage";
   stage.setAttribute("aria-label", "Schéma de composition SSA");
   const toolbar = element("div");
-  toolbar.className = "ds-toolbar studio-tools";
+  toolbar.className = "ds-toolbar studio-tools ds-command-band";
   const viewport = element("div");
   viewport.className = "lineage-canvas";
   viewport.tabIndex = 0;
@@ -43,13 +43,16 @@ export function compositionDiagram(
   const plus = action("+", () => setZoom(zoom + 0.1));
   plus.setAttribute("aria-label", "Augmenter le zoom");
   toolbar.append(
-    action("Ajuster", () => {
-      setZoom(1);
-      viewport.scrollLeft = viewport.scrollTop = 0;
-    }),
-    minus,
-    zoomLabel,
-    plus,
+    commandGroup(
+      "Navigation de la composition",
+      action("Ajuster", () => {
+        setZoom(1);
+        viewport.scrollLeft = viewport.scrollTop = 0;
+      }),
+      minus,
+      zoomLabel,
+      plus,
+    ),
   );
   function select(id: string) {
     for (const [key, button] of buttons) button.setAttribute("aria-pressed", String(key === id));

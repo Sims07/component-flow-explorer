@@ -243,3 +243,35 @@ for (const viewport of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
   });
 }
+
+test("uses segmented controls in Explorer, Analyser and Composer, including keyboard focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Espaces de travail" });
+  await expect(nav).toHaveClass(/ds-segment/);
+  const panels = page.getByRole("group", { name: "Panneaux", exact: true });
+  await expect(panels).toHaveClass(/ds-segment/);
+  await expect(page.locator("#graph-frame .ds-zoom")).toHaveCSS("border-top-width", "1px");
+  await nav.getByRole("button", { name: "Analyser" }).click();
+  await expect(page.locator('#technical-app .ds-views button[aria-pressed="true"]')).toHaveCSS(
+    "background-color",
+    "rgb(222, 237, 231)",
+  );
+  await nav.getByRole("button", { name: "Composer" }).click();
+  const toolbar = page.locator(".studio-tools");
+  const history = toolbar.getByRole("group", { name: "Historique du schéma" });
+  await expect(history.getByRole("button", { name: "Annuler" })).toBeDisabled();
+  const magnet = toolbar.getByRole("button", { name: "Magnétisme" });
+  await expect(magnet).toHaveCSS("background-color", "rgb(222, 237, 231)");
+  await magnet.focus();
+  await magnet.press("Space");
+  await expect(magnet).toHaveAttribute("aria-pressed", "false");
+  await magnet.press("Space");
+  await expect(magnet).toHaveAttribute("aria-pressed", "true");
+  for (const width of [1920, 1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await toolbar.evaluate((node) => node.scrollWidth)).toBeLessThanOrEqual(
+      await toolbar.evaluate((node) => node.clientWidth),
+    );
+  }
+});

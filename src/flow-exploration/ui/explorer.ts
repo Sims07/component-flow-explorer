@@ -219,7 +219,9 @@ export function mountExplorer(
     previous.disabled = pair.page === 0;
     next.disabled = pair.page + size >= pair.flows.length;
     const navigation = element("div");
-    navigation.className = "ds-toolbar";
+    navigation.className = "ds-segment";
+    navigation.setAttribute("role", "group");
+    navigation.setAttribute("aria-label", "Pagination des flux");
     navigation.append(
       previous,
       element("span", pair.page + 1 + "–" + Math.min(pair.page + size, pair.flows.length)),

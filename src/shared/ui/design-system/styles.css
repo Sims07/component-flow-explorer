@@ -30,6 +30,8 @@
     --ds-gap: 0.5rem;
     --ds-control-height: 44px;
     --ds-control-padding: 0.45rem 0.7rem;
+    --ds-command-radius: 0.5rem;
+    --ds-command-active: #deede7;
     --ds-radius: 0.5rem;
     font:
       87.5%/1.5 system-ui,
@@ -61,6 +63,8 @@
   }
   button {
     cursor: pointer;
+    border-radius: var(--ds-command-radius);
+    font-weight: 500;
   }
   button[aria-pressed="true"],
   button.ds-primary {
@@ -241,25 +245,26 @@
     display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;
-    gap: var(--ds-gap);
-    padding: 0.2rem 0.2rem 0;
-    border-block-end: 1px solid var(--ds-border);
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-command-radius);
+    background: var(--ds-surface);
   }
   .ds-views button {
     flex: none;
     background: transparent;
     border: 1px solid transparent;
-    border-block-end-width: 3px;
-    border-radius: var(--ds-radius) var(--ds-radius) 0 0;
+    border-radius: calc(var(--ds-command-radius) - 2px);
     font-size: var(--ds-type-body);
     font-weight: 600;
     white-space: nowrap;
   }
   .ds-views button[aria-pressed="true"] {
-    background: var(--ds-pale);
+    background: var(--ds-command-active);
     color: var(--ds-primary);
     border-color: transparent;
-    border-block-end-color: var(--ds-primary);
+    box-shadow: inset 0 -2px var(--ds-primary);
     font-weight: 700;
   }
   .ds-stats {
@@ -970,6 +975,121 @@
       content: "?";
       background: var(--ds-bg);
       color: var(--ds-muted);
+    }
+  }
+}
+
+@layer design-system {
+  .ds-command-band {
+    background: var(--ds-bg);
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-command-radius);
+    padding: 0.4rem;
+  }
+  .ds-segment,
+  .ds-zoom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    max-inline-size: 100%;
+    padding: 2px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-command-radius);
+    background: var(--ds-surface);
+  }
+  .ds-segment:empty {
+    display: none;
+  }
+  .ds-segment > button:not(.ds-primary),
+  .ds-zoom > button:not(.ds-primary),
+  .ds-toolbar > button:not(.ds-primary) {
+    border-color: transparent;
+    background: transparent;
+    color: var(--ds-text);
+  }
+  .ds-segment > button,
+  .ds-zoom > button {
+    border-radius: calc(var(--ds-command-radius) - 2px);
+    min-inline-size: var(--ds-control-height);
+    white-space: nowrap;
+  }
+  .ds-segment > button:not(.ds-primary):is([aria-pressed="true"], [aria-expanded="true"]),
+  .ds-zoom > button:not(.ds-primary):is([aria-pressed="true"], [aria-expanded="true"]),
+  .ds-toolbar > button:not(.ds-primary):is([aria-pressed="true"], [aria-expanded="true"]) {
+    background: var(--ds-command-active);
+    color: var(--ds-primary);
+    border-color: transparent;
+    box-shadow: inset 0 -2px var(--ds-primary);
+  }
+  .ds-segment > button:not(:disabled):hover,
+  .ds-zoom > button:not(:disabled):hover,
+  .ds-toolbar > button:not(:disabled):not(.ds-primary):hover {
+    background: var(--ds-pale);
+    color: var(--ds-primary);
+  }
+  .ds-segment > button:focus-visible,
+  .ds-zoom > button:focus-visible,
+  .ds-views > button:focus-visible {
+    outline-offset: -2px;
+  }
+  .ds-segment > span,
+  .ds-zoom > span,
+  .ds-zoom > output {
+    padding-inline: 0.3rem;
+    font-size: var(--ds-type-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--ds-muted);
+  }
+  .ds-command {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+  }
+  .ds-command svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: none;
+  }
+  .ds-command-compact {
+    position: relative;
+  }
+  .ds-command-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ds-command-band > .ds-primary[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px var(--ds-mint);
+  }
+  .ds-masthead .ds-workspace-nav.ds-segment {
+    flex-wrap: nowrap;
+    background: rgb(255 255 255 / 5%);
+    border-color: rgb(255 255 255 / 22%);
+    padding: 2px;
+  }
+  .ds-masthead .ds-workspace-nav.ds-segment > button:not(.ds-primary) {
+    color: white;
+    background: transparent;
+    border-color: transparent;
+  }
+  .ds-masthead .ds-workspace-nav.ds-segment > button:not(.ds-primary):is(:hover, [aria-pressed="true"]) {
+    color: white;
+    background: rgb(255 255 255 / 16%);
+    box-shadow: none;
+  }
+  .ds-masthead .ds-workspace-nav.ds-segment > button[aria-pressed="true"]:not(.ds-primary) {
+    box-shadow: inset 0 -3px var(--ds-mint);
+  }
+  @media (max-width: 440px) {
+    .ds-masthead .ds-workspace-nav.ds-segment {
+      border: 0;
+      padding: 0;
     }
   }
 }
