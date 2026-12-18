@@ -74,3 +74,15 @@ Les **flux** reprennent la palette des composants : bleu pour les flux existants
 ## Commandes segmentées (maquette C)
 
 Les familles de commandes utilisent un conteneur `ds-segment` nommé, dont les boutons natifs conservent leurs libellés, leur focus et leurs états. L’action principale reste pleine et verte ; les commandes secondaires ont un fond transparent et les états actifs un fond vert pâle avec un filet contrasté. Les onglets, les commandes de carte et les contrôles d’analyse suivent le même langage visuel. Le bandeau forêt et les couleurs métier des objets et flux restent inchangés. Les groupes peuvent passer à la ligne et conservent les cibles tactiles du Design System. Les icônes locales sont décoratives et les commandes compactes gardent leur libellé accessible et une infobulle.
+
+### Architecture et accueil, largeur de travail
+
+Dans **Architecture**, le bandeau compact place le regroupement et la recherche à gauche,
+les filtres et le mode focus à droite. **Affichage** ouvre le tracé, la couleur, les
+libellés et la largeur des panneaux au-dessus de la carte sans déplacer le graphe.
+Sur ordinateur, les filtres généraux sont également superposés ; la légende de types reste
+dans son panneau. En mode regroupé, la recherche du bandeau localise un composant et
+le filtre de nom reste dans la légende. Le contexte du regroupement et ses compteurs
+se lisent sous la carte. Les commandes reviennent à la ligne sur petit écran.
+L’**Accueil** utilise la largeur du poste avec les marges des autres vues ; ses cartes
+et compteurs se réorganisent selon la place disponible.

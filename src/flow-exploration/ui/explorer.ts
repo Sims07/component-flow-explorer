@@ -33,6 +33,7 @@ import { aggregateScene, initialMatrix, renderMatrix, renderMetrics } from "./to
 import type { MatrixState } from "./topology";
 import type { ColorMode } from "./scene";
 import type { LineageDataset } from "../domain/lineage";
+import { mountArchitectureToolbar } from "./architecture-toolbar";
 import { mountBusinessArchitecture } from "./business-architecture";
 
 const FILTERS = [
@@ -170,6 +171,7 @@ export function mountExplorer(
   const kindCountLabels = new Map<ComponentKind, HTMLElement>();
   let projection = project(dataset, { search: "", filters, focus: "", depth: 1, direction: "both" });
 
+  const architectureToolbar = mountArchitectureToolbar(doc);
   const businessRoot = get("business-architecture");
   const business = mountBusinessArchitecture(
     businessRoot,
@@ -184,6 +186,7 @@ export function mountExplorer(
     showSelection,
     (flow) => showSelection({ kind: "flow", id: flow.id }),
     openBusinessComposition,
+    { search: get("architecture-business-search"), context: get("architecture-business-context") },
   );
 
   function setPanel(panel: HTMLElement, toggle: string, visible: boolean) {
@@ -717,8 +720,11 @@ export function mountExplorer(
       )
         showSelection(null, false);
     }
-    businessRoot.hidden = !architecture;
-    if (architecture) business.update(projection.graph, types);
+    architectureToolbar.show(architecture);
+    if (architecture) {
+      business.update(projection.graph, types);
+      architectureToolbar.showLocator(business.canLocate());
+    }
     get("architecture-filters").hidden = !architecture;
     get("layout-field").hidden = architecture;
     const columnOption = layout.querySelector<HTMLOptionElement>('option[value="columns"]');

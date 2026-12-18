@@ -40,6 +40,7 @@ export function mountBusinessArchitecture(
   select: (selection: Selection) => void,
   openFlow: (flow: Flow) => void,
   composition: (id: string) => void,
+  slots?: { search: HTMLElement; context: HTMLElement },
 ) {
   let mode: BusinessMode | "" = "";
   let scope: { id: string; label: string } | null = null;
@@ -55,12 +56,13 @@ export function mountBusinessArchitecture(
   let page = 0;
   let inspectorPage = 0;
   let inspectorKey = "";
+  let searchExpanded = !slots;
 
   const header = element("div");
   header.className = "ds-toolbar ds-segment business-modes";
   header.setAttribute("role", "group");
   header.setAttribute("aria-label", "Regroupement de l’architecture");
-  header.append(element("strong", "Regrouper par"));
+  header.append(element("span", "Regrouper par"));
   const modes = new Map<BusinessMode | "", HTMLButtonElement>();
   for (const [key, label] of [
     ["", "Aucun"],
@@ -88,16 +90,47 @@ export function mountBusinessArchitecture(
   summary.setAttribute("role", "status");
   const search = element("input");
   search.type = "search";
-  search.placeholder = "Nom affiché ou technique";
-  const searchField = field("Rechercher un composant", search);
+  search.placeholder = "Rechercher un composant…";
+  const searchField = field("", search);
+  const searchLabel = element("span", "Rechercher un composant");
+  searchField.prepend(searchLabel);
+  searchField.title = "Localiser un composant dans son groupe";
   const matches = element("div");
-  matches.className = "business-matches ds-action-stack";
+  matches.className = "business-matches ds-panel ds-action-stack";
+  matches.hidden = true;
+  slots?.search.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !matches.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      search.focus();
+      searchExpanded = false;
+      matches.hidden = true;
+    }
+  });
+  slots?.search.addEventListener("focusout", (event) => {
+    if (!(event.relatedTarget instanceof Node) || !slots.search.contains(event.relatedTarget)) {
+      searchExpanded = false;
+      matches.hidden = true;
+    }
+  });
+  search.onfocus = () => {
+    searchExpanded = true;
+    renderMatches();
+  };
   search.oninput = () => {
+    searchExpanded = true;
     page = 0;
     renderMatches();
   };
-  context.append(crumb, heading, summary, searchField, matches);
-  root.append(header, context);
+  context.append(crumb, heading, summary);
+  root.append(header);
+  if (slots) {
+    slots.context.append(context);
+    slots.search.append(searchField, matches);
+  } else {
+    context.append(searchField, matches);
+    root.append(context);
+  }
 
   function reset(next: BusinessMode | "" = "") {
     mode = next;
@@ -177,8 +210,8 @@ export function mountBusinessArchitecture(
   function renderMatches() {
     const q = lookup(search.value);
     matches.replaceChildren();
-    matches.hidden = !q;
-    if (!q) return;
+    matches.hidden = !(q && searchExpanded);
+    if (matches.hidden) return;
     const list = graph.components
       .filter((node) => [node.name, node.technicalName].some((name) => lookup(name).includes(q)))
       .sort((a, b) => compare(displayName(a), displayName(b)));
@@ -207,8 +240,15 @@ export function mountBusinessArchitecture(
   function headerState() {
     for (const [key, button] of modes) button.setAttribute("aria-pressed", String(key === mode));
     context.hidden = !mode;
-    if (!mode) return;
+    if (slots) {
+      slots.context.hidden = !mode;
+      slots.search.hidden = !(mode && index);
+    }
     searchField.hidden = !index;
+    if (!mode) {
+      matches.hidden = true;
+      return;
+    }
     crumb.replaceChildren();
     if (scope || mode === "ssa") crumb.append(action("Patrimoines", () => navigate(() => reset("patrimoine"))));
     if (detail) {
@@ -253,6 +293,7 @@ export function mountBusinessArchitecture(
       };
     },
     active: () => Boolean(mode),
+    canLocate: () => Boolean(mode && index),
     resetDataset: () => reset(mode),
     setLineage(lineage: LineageDataset) {
       index = indexBusinessLineage(lineage);

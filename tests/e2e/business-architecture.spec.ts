@@ -41,8 +41,10 @@ test("drills from patrimoines to SSA with directed exchange evidence and keeps t
   await scope.selectOption("technical");
   await tech.getByRole("button", { name: "Architecture", exact: true }).click();
   const business = tech.getByRole("region", { name: "Regrouper les composants" });
+  const context = tech.getByRole("region", { name: "Contexte du regroupement" });
+  const commands = tech.getByRole("region", { name: "Commandes de la carte d’architecture" });
   const inspector = tech.getByRole("complementary", { name: "Inspecteur", exact: true });
-  await expect(business.getByRole("heading", { name: "Les patrimoines" })).toBeVisible();
+  await expect(context.getByRole("heading", { name: "Les patrimoines" })).toBeVisible();
   await expect(inspector.getByRole("button", { name: /Rattachements ambigus/ })).toBeVisible();
   await expect(inspector.getByRole("button", { name: /SI externes/ })).toBeVisible();
   await inspector.getByText("Échanges entre groupes", { exact: true }).click();
@@ -54,16 +56,16 @@ test("drills from patrimoines to SSA with directed exchange evidence and keeps t
   await inspector.getByRole("button", { name: "Retour au regroupement" }).click();
   await inspector.getByRole("button", { name: "Dossiers · 2 composants" }).click();
   await inspector.getByRole("button", { name: "Explorer les SSA" }).click();
-  await expect(business.getByRole("heading", { name: "Les SSA de Dossiers" })).toBeVisible();
+  await expect(context.getByRole("heading", { name: "Les SSA de Dossiers" })).toBeVisible();
   await inspector.getByRole("button", { name: "Atlas · 2 composants" }).click();
   await inspector.getByRole("button", { name: "Voir les composants" }).click();
-  await expect(business.getByRole("heading", { name: "Atlas", exact: true })).toBeVisible();
-  await expect(business.getByRole("status")).toContainText("2 sur 2 composants affichés");
+  await expect(context.getByRole("heading", { name: "Atlas", exact: true })).toBeVisible();
+  await expect(context.getByRole("status")).toContainText("2 sur 2 composants affichés");
   await expect(tech.locator(".architecture-zone[data-zone=external]")).toBeAttached();
-  await business.getByRole("searchbox", { name: "Rechercher un composant" }).fill("Boréal");
-  await business.getByRole("button", { name: "API Boréal · Boréal" }).click();
+  await commands.getByRole("searchbox", { name: "Rechercher un composant" }).fill("Boréal");
+  await commands.getByRole("button", { name: "API Boréal · Boréal" }).click();
   await expect(inspector.getByRole("heading", { name: "API Boréal", exact: true })).toBeVisible();
-  await expect(business.getByRole("status")).toContainText("1 sur 1 composant");
+  await expect(context.getByRole("status")).toContainText("1 sur 1 composant");
   await inspector.getByRole("button", { name: "Voir la composition du SSA" }).click();
   await expect(scope).toHaveValue("lineage");
   await expect(
@@ -72,6 +74,7 @@ test("drills from patrimoines to SSA with directed exchange evidence and keeps t
   await scope.selectOption("technical");
   await business.getByRole("button", { name: "Aucun", exact: true }).click();
   await expect(business.getByRole("button", { name: "Aucun", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(business.getByRole("searchbox")).toBeHidden();
+  await expect(commands.getByRole("searchbox", { name: "Rechercher un composant", exact: true })).toBeHidden();
+  await expect(commands.getByRole("searchbox", { name: "Nom du composant" })).toBeVisible();
   await expect(tech.getByRole("button", { name: "Cadrer" })).toBeVisible();
 });

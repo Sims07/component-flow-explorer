@@ -364,7 +364,19 @@ main {
   max-height: min(45vh, 30rem);
 }
 #workspace[data-explorer-view="architecture"] .map-panel {
+  position: relative;
   background: var(--ds-map);
+}
+#workspace[data-explorer-view="architecture"] #graph-layout-feedback {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: var(--ds-gap);
+  inset-inline-start: var(--ds-gap);
+  max-inline-size: calc(100% - 2 * var(--ds-gap));
+  padding: var(--ds-gap) var(--ds-space);
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  pointer-events: none;
 }
 #architecture-filters {
   min-inline-size: 0;
@@ -849,64 +861,146 @@ main {
   }
 }
 
-#business-architecture {
-  display: grid;
+#architecture-toolbar {
+  position: relative;
+  z-index: 4;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: var(--ds-gap);
-  padding: var(--ds-space);
+  background: var(--ds-map);
+  padding: var(--ds-gap);
+  min-inline-size: 0;
 }
-#business-architecture[hidden],
+#architecture-toolbar > :is(#architecture-component-search, #architecture-business-search) {
+  position: relative;
+  flex: 1 1 9rem;
+  max-inline-size: 21rem;
+  min-inline-size: 0;
+}
+#business-architecture .business-modes {
+  gap: 2px;
+  margin: 0;
+}
+#architecture-actions {
+  flex: none;
+  margin-inline-start: auto;
+  gap: var(--ds-gap);
+}
+#architecture-actions .ds-check {
+  gap: 0.3rem;
+}
+#architecture-toolbar :is(#architecture-component-search, #architecture-business-search) .ds-field {
+  margin: 0;
+  min-inline-size: 0;
+}
+#architecture-toolbar input[type="search"] {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+#architecture-toolbar .ds-field > span,
+#architecture-business-context .business-context:has(.business-crumb:empty) h3 {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+#architecture-display-panel,
+#architecture-toolbar .business-matches {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: calc(100% + 0.25rem);
+  max-block-size: min(60vh, 26rem);
+  overflow: auto;
+  box-shadow: var(--ds-shadow-float);
+}
+#architecture-display-panel {
+  inset-inline-end: 0;
+  inline-size: min(28rem, calc(100vw - 1.5rem));
+}
+#architecture-display-panel #graph-tools {
+  padding: 0;
+  align-items: end;
+}
+#architecture-display-panel .panel-options {
+  padding: var(--ds-gap) 0 0;
+}
+#architecture-toolbar .business-matches {
+  inset-inline-start: 0;
+  min-inline-size: 100%;
+  inline-size: min(26rem, calc(100vw - 2.5rem));
+}
+#architecture-toolbar .business-matches button {
+  text-align: start;
+  white-space: normal;
+}
+#architecture-toolbar[hidden],
+#architecture-business-search[hidden],
+#architecture-component-search[hidden],
+#architecture-display-panel[hidden],
 .business-context[hidden],
-.business-matches[hidden] {
+.business-matches[hidden],
+.business-crumb:empty,
+#workspace[data-explorer-view="architecture"] .workspace-heading {
   display: none;
 }
-#business-architecture .business-context {
-  display: grid;
-  gap: 0.6rem;
-  padding: var(--ds-space);
-  border: 1px solid var(--ds-border);
-  border-radius: var(--ds-radius);
-  background: var(--ds-surface);
+#architecture-business-context:not([hidden]) {
+  padding: var(--ds-gap) var(--ds-space);
+  border-bottom: 1px solid var(--ds-border);
 }
-.business-context h3 {
-  margin: 0;
-  font: var(--ds-type-card) / 1.2 var(--ds-serif);
+.business-context {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--ds-gap);
 }
+.business-context h3,
 .business-context p {
   margin: 0;
-  color: var(--ds-muted);
+  font-size: var(--ds-type-caption);
 }
-.business-context .ds-field {
-  min-inline-size: 0;
-  max-inline-size: 30rem;
+.business-context p {
+  color: var(--ds-muted);
 }
 .business-matches {
   max-block-size: 18rem;
   overflow-y: auto;
 }
-
-.business-crumb:empty {
-  display: none;
+@media (min-width: 1150px) {
+  #workspace[data-explorer-view="architecture"] {
+    position: relative;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #workspace[data-explorer-view="architecture"] #search-panel {
+    position: absolute;
+    z-index: 3;
+    grid-area: 1 / 1 / 2 / -1;
+    inset-block-start: calc(100% + 0.25rem);
+    inset-inline-end: 0;
+    inline-size: min(43rem, 100%);
+    max-block-size: min(65vh, 32rem);
+    overflow: auto;
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow-float);
+  }
+  #workspace[data-explorer-view="architecture"] .map-panel {
+    grid-area: 2 / 1;
+  }
+  #workspace[data-explorer-view="architecture"] .inspector-rail {
+    grid-area: 2 / 2;
+  }
 }
-@media (min-width: 1000px) {
-  #business-architecture .business-context {
-    grid-template-columns: minmax(0, 1fr) minmax(14rem, 27%);
+@media (max-width: 820px) {
+  #architecture-actions {
+    margin-inline-start: 0;
+    flex-wrap: wrap;
+    max-inline-size: 100%;
   }
-  .business-crumb,
-  .business-matches {
-    grid-column: 1 / -1;
-  }
-  .business-context h3,
-  .business-context p {
-    grid-column: 1;
-  }
-  .business-context .ds-field {
-    grid-column: 2;
-    grid-row: span 2;
-    align-self: end;
-    grid-row-end: 4;
-  }
-  .business-context:has(.business-crumb:empty) .ds-field {
-    grid-row-end: 3;
+  #architecture-toolbar > :is(#architecture-component-search, #architecture-business-search) {
+    max-inline-size: none;
   }
 }
 #journey {
@@ -950,9 +1044,8 @@ main {
 }
 #discovery {
   width: 100%;
-  max-width: 88rem;
-  margin: clamp(1.25rem, 3vw, 3rem) auto;
-  padding: 0 clamp(0.75rem, 2.5vw, 2rem);
+  margin: clamp(1.25rem, 3vw, 3rem) 0;
+  padding: 0 clamp(0.75rem, 1.5vw, 2rem);
 }
 #discovery-main {
   display: grid;
@@ -998,9 +1091,6 @@ main {
 #discovery button {
   overflow-wrap: anywhere;
   text-align: left;
-}
-#recent {
-  max-width: 54rem;
 }
 #recent .ds-recent-link {
   min-height: 44px;
@@ -1442,8 +1532,8 @@ body:has(#discovery:not([hidden]))
   }
 }
 @media (min-width: 1150px) {
-  #workspace[data-explorer-view="architecture"] #graph {
-    height: calc(100dvh - 32rem);
+  #workspace[data-explorer-view="architecture"]:not(:fullscreen) #graph {
+    height: max(400px, calc(100dvh - 17rem));
   }
   #workspace[data-explorer-view="groups"] #graph {
     height: calc(100dvh - 28rem);
