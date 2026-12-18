@@ -288,7 +288,7 @@ export function mountJourney(
       },
     };
   }
-  const desktop = window.matchMedia("(min-width: 1150px)");
+  const desktop = window.matchMedia?.("(min-width: 1150px)");
   const datasetShell = get("exploration-dataset-shell");
   const scopeControl = get("dataset-scope-control");
   const overview = get("technical-overview");
@@ -323,7 +323,7 @@ export function mountJourney(
     for (const button of views()) button.hidden = analytic(button) !== mode;
     trail.replaceChildren();
     get("journey-home").setAttribute("aria-pressed", String(!home.hidden && !guided));
-    const technicalDesktop = desktop.matches && home.hidden && grains.current() === "technical";
+    const technicalDesktop = desktop?.matches === true && home.hidden && grains.current() === "technical";
     placeWorkspaceChrome(technicalDesktop);
     const guideTrail = guided ? get("guide-panel").querySelector("nav") : null;
     const controlsHost = guideTrail ?? (technicalDesktop ? technicalTools : journey);
@@ -353,7 +353,7 @@ export function mountJourney(
     journey.hidden = studio || !trail.childElementCount;
     trail.scrollLeft = trail.scrollWidth;
   }
-  desktop.addEventListener("change", paint);
+  desktop?.addEventListener("change", paint);
   function sync() {
     if (restoring) return;
     const key = describe().key;
