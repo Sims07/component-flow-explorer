@@ -1653,16 +1653,23 @@ body:has(#discovery:not([hidden]))
 }
 
 @media (min-width: 1150px) {
-  /* Import feedback must not move the canvas while its click coordinates are cached. */
+  /* The import tray is independent of the canvas and never blocks its controls. */
   [data-technical-desktop] {
-    position: absolute;
-    inset-block-start: 8.25rem;
-    inset-inline-end: clamp(0.75rem, 1.5vw, 2rem);
+    position: fixed;
+    inset-block-end: 1.25rem;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    inline-size: max-content;
+    max-inline-size: min(25rem, calc(100vw - 2rem));
     z-index: 8;
     padding: var(--ds-gap);
     border: 1px solid var(--ds-border);
     border-radius: var(--ds-radius);
     background: var(--ds-surface);
+    pointer-events: none;
+  }
+  [data-technical-desktop] #source-start-button {
+    pointer-events: auto;
   }
   [data-technical-desktop] #source-start {
     grid-row: 1;
