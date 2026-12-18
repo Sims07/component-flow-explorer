@@ -1,7 +1,8 @@
+import { matchesSearchFields, searchTerms } from "../shared/domain/text-search";
 import { action, element, field } from "../shared/ui/design-system/controls";
 import type { LineageRow } from "../flow-exploration/domain/lineage";
 import { buildGuides, type Choice } from "./guides";
-import { renderDashboard, normalize, type DashboardState } from "./guide-dashboard";
+import { renderDashboard, type DashboardState } from "./guide-dashboard";
 import type { Hit, Sources } from "./discovery";
 
 interface Level extends DashboardState {
@@ -60,16 +61,16 @@ export function mountGuide(
     pages.setAttribute("role", "group");
     pages.setAttribute("aria-label", "Pagination");
     const refresh = () => {
-      const search = normalize(filter.value);
-      const matches = search
-        ? items.filter((item) => normalize(item.label + " " + item.detail).includes(search))
+      const terms = searchTerms(filter.value);
+      const matches = terms.length
+        ? items.filter((item) => matchesSearchFields([item.label, item.detail], terms))
         : items;
       const start = level.page * limit;
       count.textContent = matches.length
         ? matches.length > limit
           ? start + 1 + "–" + Math.min(start + limit, matches.length) + " sur " + matches.length
           : matches.length + " élément(s)"
-        : search
+        : terms.length
           ? "Aucun résultat pour ce filtre."
           : "Aucun élément dans ce périmètre.";
       results.replaceChildren();

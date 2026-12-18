@@ -30,7 +30,7 @@ test("filters Architecture by component name independently from Cartographie and
   await expect(stats).toContainText("1 composant");
   await expect(stats).toContainText("0 flux");
   await database.check();
-  await search.fill("data-r42");
+  await search.fill("data-r42   REGIE   bdd");
   await expect(stats).toContainText("1 composant");
   await expect(stats).toContainText("0 flux");
   await search.fill("Mot distinctif du flux");
@@ -76,4 +76,32 @@ test("hides only archive-marked components when the optional filter is checked",
   await expect(checkbox).toBeChecked();
   await checkbox.uncheck();
   await expect(stats).toContainText("3 composants");
+});
+
+test("makes the shared Cartographie search explicit and editable in Architecture", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const search = page.locator("#search");
+  const stats = page.locator("#summary");
+  await search.fill("portail   REST");
+  await expect(stats).toContainText("2 flux");
+  await page.getByRole("button", { name: "Architecture", exact: true }).click();
+  const active = page.getByRole("group", { name: "Recherche commune active" });
+  await expect(active).toContainText("Recherche commune : portail REST");
+  await expect(search).toBeHidden();
+  await expect(stats).toContainText("3 composants");
+  await active.getByRole("button", { name: "Recherche commune : portail REST" }).click();
+  await expect(search).toBeFocused();
+  await search.fill("SFTP ARCHIVAGE");
+  await expect(stats).toContainText("1 flux");
+  await expect(active).toContainText("Recherche commune : SFTP ARCHIVAGE");
+  await page.getByRole("searchbox", { name: "Nom du composant", exact: true }).fill("dossiers");
+  await active.getByRole("button", { name: "Effacer la recherche commune" }).click();
+  await expect(active).toBeHidden();
+  await expect(search).toHaveValue("");
+  await expect(page.getByRole("searchbox", { name: "Nom du composant", exact: true })).toHaveValue("dossiers");
+  await expect(stats).toContainText("1 composant");
+  await page.getByRole("button", { name: "Cartographie", exact: true }).click();
+  await expect(search).toHaveValue("");
+  await expect(stats).toContainText("5 composants");
 });

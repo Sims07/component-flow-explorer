@@ -26,9 +26,9 @@ Ne créer que les dossiers utiles. Les adaptateurs entrants UI appellent les cas
 |---|---|
 | domain | domain propre et noyau pur partagé |
 | ports | domain, ports propres |
-| application | domain, ports, application propre |
+| application | domain, ports, application propre, noyau pur partagé |
 | adapters | domain, ports, utilitaires techniques ; pas d'UI ni d'implémentation applicative |
-| ui | API/cas d'usage/ports d'entrée, types métier, Design System ; pas d'adaptateur concret |
+| ui | API/cas d'usage/ports d'entrée, types métier, Design System, noyau pur partagé ; pas d'adaptateur concret |
 | api | contrats et cas d'usage qu'elle expose ; pas d'UI ni d'adaptateurs concrets |
 | composition root | assemblage de toutes les couches, pas de règles métier |
 
@@ -59,3 +59,5 @@ La composition du référentiel possède un canevas en lecture seule : les symbo
 La scène technique peut demander des cartes avec le drapeau optionnel `GraphScene.cards`. Le rendu Cytoscape dessine localement les pictogrammes et le total des flux. Le calcul du nombre de flux incidents est commun au classement et aux cartes. Les choix de tracé sont conservés dans le contexte de navigation de la session. Voir [ADR 0013](adr/0013-light-workspace.md).
 
 Le port de rendu accepte une préférence de colonnes pour les cartes techniques. L’adaptateur calcule le placement, les tangentes des courbes et le cadrage. La projection filtrée reste la seule source des relations dans l’inspecteur. Voir [ADR 0014](adr/0014-flow-columns.md).
+
+La recherche libre partage uniquement une primitive pure de comparaison de texte. Chaque écran choisit ses champs ; la primitive ne connaît ni le graphe ni les identifiants. Le noyau partagé ne dépend pas des contextes, du navigateur ni du Design System.

@@ -35,7 +35,13 @@ test("joins SSA to its composition, follows CL usages and modules, and restores 
   await expect(scope).toHaveValue("lineage");
   await expect(page.locator("#source-count")).toHaveText("(3)");
   const app = page.locator("#lineage-app");
+  const search = app.getByRole("searchbox", { name: "Rechercher dans la liste" });
+  await search.fill("DOSSIERS   atlas");
+  await expect(app.getByRole("combobox", { name: "Sous-système applicatif" }).locator("option")).toHaveText([
+    "SSA--Atlas · Dossiers",
+  ]);
   await expect(app.getByText("CO--Socle · 1 CL", { exact: true })).toBeVisible();
+  await search.clear();
   await app.getByLabel("Afficher les échanges SSA").check();
   await expect(app.getByText("Atlas → Boréal")).toBeVisible();
   await app.getByLabel("Afficher les échanges SSA").uncheck();

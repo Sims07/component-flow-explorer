@@ -62,7 +62,7 @@ test("drills from patrimoines to SSA with directed exchange evidence and keeps t
   await expect(context.getByRole("heading", { name: "Atlas", exact: true })).toBeVisible();
   await expect(context.getByRole("status")).toContainText("2 sur 2 composants affichés");
   await expect(tech.locator(".architecture-zone[data-zone=external]")).toBeAttached();
-  await commands.getByRole("searchbox", { name: "Rechercher un composant" }).fill("Boréal");
+  await commands.getByRole("searchbox", { name: "Rechercher un composant" }).fill("BOREAL    api");
   await commands.getByRole("button", { name: "API Boréal · Boréal" }).click();
   await expect(inspector.getByRole("heading", { name: "API Boréal", exact: true })).toBeVisible();
   await expect(context.getByRole("status")).toContainText("1 sur 1 composant");

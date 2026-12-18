@@ -1,3 +1,4 @@
+import { matchesSearchFields, searchTerms } from "../../shared/domain/text-search";
 import {
   componentStates,
   isComponentState,
@@ -545,10 +546,8 @@ export function mountStudio(
 
   function renderLibrary() {
     list.replaceChildren();
-    const term = search.value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-    const shown = catalog.systems.filter((entry) =>
-      entry.label.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().includes(term),
-    );
+    const terms = searchTerms(search.value);
+    const shown = catalog.systems.filter((entry) => matchesSearchFields([entry.label], terms));
     if (!catalog.systems.length) {
       list.append(
         element("p", "Importe tes échanges SSA ou ton référentiel pour remplir la bibliothèque."),

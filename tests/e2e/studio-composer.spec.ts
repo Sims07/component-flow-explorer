@@ -90,3 +90,20 @@ test("composes directed paths, edits and groups exchanges without changing sourc
   await expect(studio.locator(".studio-edge.modified")).toHaveCount(1);
   await expect(studio.locator(".studio-edge.retiring")).toHaveCount(1);
 });
+
+test("the Composer library finds a SSA by reversed words without accents", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Composer", exact: true }).click();
+  await page.locator("#ssa-file").setInputFiles({
+    name: "recherche-ssa-fictive.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Nom;Émetteur;Récepteur\nConsulter;Référentiel des Dossiers;Portail Général"),
+  });
+  const studio = page.getByRole("main", { name: "Atelier de schémas" });
+  const search = studio.getByRole("searchbox", { name: "Rechercher un SSA" });
+  await search.fill("DOSSIERS   referentiel");
+  await expect(studio.getByRole("button", { name: "Ajouter : Référentiel des Dossiers", exact: true })).toBeVisible();
+  await expect(studio.getByRole("button", { name: "Ajouter : Portail Général", exact: true })).toBeHidden();
+  await search.fill("referentiel portail");
+  await expect(studio.getByText("Aucun SSA trouvé.")).toBeVisible();
+});

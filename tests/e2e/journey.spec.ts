@@ -8,7 +8,7 @@ test("home search, inspector trail and browser back preserve the selected flow a
   await page.locator("#zoom-in").click();
   const zoom = await page.locator("#zoom-level").textContent();
   await home.click();
-  await input.fill("consultation");
+  await input.fill("dossiers    CONSULTATION");
   await page.locator("#discovery-results button").first().click();
   await expect(page.locator("#inspector h3").first()).toHaveText("Consultation");
   await page
@@ -19,7 +19,7 @@ test("home search, inspector trail and browser back preserve the selected flow a
   await page.locator("#journey-back").click();
   await expect(page.locator("#inspector h3").first()).toHaveText("Consultation");
   await page.goBack();
-  await expect(input).toHaveValue("consultation");
+  await expect(input).toHaveValue("dossiers    CONSULTATION");
   await page.goBack();
   await expect(page.locator("#zoom-level")).toHaveText(zoom!);
   await expect(page.locator("#journey")).toBeHidden();

@@ -56,6 +56,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("finds library systems by all words of their label, regardless of spacing or accents", () => {
+  const studio = mount();
+  studio.setCatalog({
+    systems: [
+      { id: "atlas", label: "Référentiel des dossiers Atlas", groups: [] },
+      { id: "boreal", label: "Référentiel Boréal", groups: [] },
+      { id: "archives", label: "Archives Atlas", groups: [] },
+    ],
+    flows: [],
+  });
+  const search = document.querySelector<HTMLInputElement>('[type="search"]')!;
+  search.value = "ATLAS   referentiel";
+  search.dispatchEvent(new Event("input"));
+  expect(get("Ajouter : Référentiel des dossiers Atlas")).toBeDefined();
+  expect(studio.panel.querySelectorAll(".studio-library-item")).toHaveLength(1);
+  search.value = "atlas boreal";
+  search.dispatchEvent(new Event("input"));
+  expect(studio.panel.textContent).toContain("Aucun SSA trouvé.");
+});
+
 it("chooses source suggestions, enriches a saved SSA with CO/CL, draws a manual flow and exports the selected scene", () => {
   const studio = mount();
   get("Ouvrir Sources").click();

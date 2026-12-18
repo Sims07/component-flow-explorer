@@ -27,6 +27,19 @@ it("combines text, exact filters and a bounded graph without losing rows", () =>
   expect(optionsFor(data, COLUMN.middleware)).toContain("");
 });
 
+it("requires every search term on the same exchange, across fields and in any order", () => {
+  for (const search of ["rest   PORTAIL  consultation", "Consultation\tDEMO_portail\u00a0REST"]) {
+    expect(project(data, { ...query, search }).graph.flows.map(({ name }) => name)).toEqual(["Consultation"]);
+  }
+  expect(project(data, { ...query, search: "portail référentiel" }).rows).toHaveLength(0);
+  expect(project(data, { ...query, search: "soap REFERENTIEL" }).graph.flows[0]?.name).toBe("Référentiel");
+  expect(
+    project(data, { ...query, search: "portail rest", filters: new Map([[COLUMN.exchange, "A"]]) }).graph.flows.map(
+      ({ name }) => name,
+    ),
+  ).toEqual(["Retour"]);
+});
+
 it("ranks numeric values, retains zeros and classifies declared encryption", () => {
   expect(rankVolumes(data.rows, COLUMN.daily)).toHaveLength(5);
   expect(rankVolumes(data.rows, COLUMN.unit)).toEqual([]);
@@ -91,7 +104,7 @@ it("filters by readable or technical component name without matching exchange la
   expect(filterComponentName(projection, "REfereNTiel").graph.components.map(({ name }) => name)).toEqual([
     "Référentiel - Composant",
   ]);
-  const one = filterComponentName(projection, "DEMO_port");
+  const one = filterComponentName(projection, "FRONT     DEMO_port");
   expect(one.graph.components).toHaveLength(1);
   expect(one.graph.flows).toHaveLength(0);
   expect(one.rows).toHaveLength(0);

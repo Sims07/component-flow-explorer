@@ -37,9 +37,9 @@ export function importsOf(filename, content) {
 const allowed = {
   domain: ["domain"],
   ports: ["domain", "ports"],
-  application: ["domain", "ports", "application"],
+  application: ["domain", "ports", "application", "shared-domain"],
   adapters: ["domain", "ports", "adapters"],
-  ui: ["domain", "ports", "application", "api", "ui", "design-system"],
+  ui: ["domain", "ports", "application", "api", "ui", "design-system", "shared-domain"],
   api: ["domain", "ports", "application", "api"],
 };
 
@@ -47,6 +47,7 @@ function layer(file) {
   const parts = file.split("/");
   if (["flow-exploration", "architecture-studio"].includes(parts[1]) && Object.hasOwn(allowed, parts[2]))
     return parts[2];
+  if (parts[1] === "shared" && parts[2] === "domain") return "shared-domain";
   if (parts[1] === "shared" && parts[2] === "ui" && parts[3] === "design-system") return "design-system";
   if (file === "src/main.ts" || parts[1] === "shell") return "composition";
   return "unclassified";
@@ -65,7 +66,7 @@ export function validateArchitecture(files) {
         continue;
       }
       if (!specifier.startsWith(".")) {
-        if (["domain", "ports", "application", "api"].includes(from)) {
+        if (["domain", "ports", "application", "api", "shared-domain"].includes(from)) {
           errors.push(`External import ${specifier} in ${file}`);
         }
         continue;
@@ -82,10 +83,11 @@ export function validateArchitecture(files) {
       const targetContext = target.split("/")[1];
       if (from !== "composition" && targetContext !== "shared" && context !== targetContext && layer(target) !== "api")
         errors.push(`Private cross-context dependency ${file} -> ${target}`);
-      if (
-        from !== "composition" &&
-        !(from === "design-system" ? layer(target) === "design-system" : allowed[from]?.includes(layer(target)))
-      ) {
+      const permitted =
+        from === "design-system" || from === "shared-domain"
+          ? layer(target) === from
+          : allowed[from]?.includes(layer(target));
+      if (from !== "composition" && !permitted) {
         errors.push(`Forbidden dependency ${file} -> ${target}`);
       }
     }
