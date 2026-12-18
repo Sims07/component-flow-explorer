@@ -1658,7 +1658,7 @@ body:has(#discovery:not([hidden]))
   body:has(#technical-app:not([hidden]) #workspace[data-explorer-view="global"]):not(:has(#guide-panel:not([hidden]))) {
     & #journey {
       position: absolute;
-      inset: 0.85rem max(17rem, 19%) auto max(56rem, 48%);
+      inset: 0.85rem max(17rem, 19%) auto max(62rem, 48%);
       padding: 0 0.6rem;
       border-radius: var(--ds-radius);
       background: var(--ds-surface);
@@ -1699,10 +1699,10 @@ body:has(#discovery:not([hidden]))
 @media (90rem <= width < 115rem) {
   body:has(#technical-app:not([hidden]) #workspace[data-explorer-view="global"]) #journey {
     & button {
-      padding-inline: 0.3rem;
+      padding-inline: 0.2rem;
     }
     & #trail button:first-of-type {
-      max-width: 6rem;
+      max-width: 4.5rem;
       display: block;
       overflow: hidden;
       text-overflow: ellipsis;
