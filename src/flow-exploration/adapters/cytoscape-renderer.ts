@@ -1,4 +1,4 @@
-import { cardArtwork } from "./component-card";
+import { cardArtwork, cardStyle } from "./component-card";
 import { incidentCounts } from "../domain/incidence";
 import { customArchitectureGrid } from "../domain/architecture-rules";
 import cytoscape from "cytoscape";
@@ -293,24 +293,7 @@ export function createCytoscapeRenderer(
       },
       { selector: 'edge[line = "dashed"]', style: { "line-style": "dashed" } },
       { selector: "edge.architecture-overview", style: { opacity: 0.38, "text-opacity": 0 } },
-      {
-        selector: "node[card = 1]",
-        style: {
-          shape: "round-rectangle",
-          width: 150,
-          height: 62,
-          "background-color": "#ffffff",
-          "border-color": "#b9cfcd",
-          "border-width": 1,
-          "background-image": "data(artwork)",
-          "background-width": "100%",
-          "background-height": "100%",
-          "text-margin-x": 15,
-          "text-margin-y": -7,
-          "font-weight": 600,
-          color: "#183438",
-        },
-      },
+      cardStyle,
       { selector: ".dimmed", style: { opacity: 0.22 } },
       {
         selector: "edge.illuminated",

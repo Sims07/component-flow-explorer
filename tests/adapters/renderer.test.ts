@@ -1,3 +1,4 @@
+import { cardStyle } from "../../src/flow-exploration/adapters/component-card";
 import { expect, it } from "vitest";
 import cytoscape from "cytoscape";
 import {
@@ -259,5 +260,23 @@ it("counts each visible exchange once on cards and curves only isolated links", 
   expect(artwork()).toContain("1 flux");
   applyEdgeRouting(core, "direct");
   expect(core.edges(".curved")).toHaveLength(0);
+  core.destroy();
+});
+
+it("centres the actor label on its opaque card and restores the standalone silhouette in Architecture", () => {
+  const core = cytoscape({ headless: true, styleEnabled: true, style: [...componentShapeStyles, cardStyle] });
+  const scene: GraphScene = {
+    nodes: [{ id: "a", label: "Client", type: "Acteur", kind: "actor" }],
+    edges: [],
+    layout: "architecture",
+    labels: false,
+  };
+  synchronize(core, { ...scene, cards: true });
+  const actor = core.getElementById("n:a");
+  expect(actor.style("text-valign")).toBe("center");
+  expect(actor.style("background-opacity")).toBe("1");
+  synchronize(core, scene);
+  expect(actor.style("text-valign")).toBe("bottom");
+  expect(actor.style("background-opacity")).toBe("0");
   core.destroy();
 });

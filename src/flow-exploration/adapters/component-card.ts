@@ -1,3 +1,4 @@
+import type { StylesheetStyle } from "cytoscape";
 import type { ComponentKind } from "../domain/component-kind";
 
 const symbols: Record<ComponentKind, readonly [string, string]> = {
@@ -26,3 +27,25 @@ export function cardArtwork(kind: ComponentKind, count: number, ink: string, fil
   <text x="75" y="54" text-anchor="middle" fill="${ink}" font-family="sans-serif" font-size="10">${label} · ${count} flux</text></svg>`)
   );
 }
+
+export const cardStyle: StylesheetStyle = {
+  selector: "node[card = 1]",
+  style: {
+    shape: "round-rectangle",
+    width: 150,
+    height: 62,
+    "background-opacity": 1,
+    "text-valign": "center",
+    "background-fit": "none",
+    "background-color": "#ffffff",
+    "border-color": "#b9cfcd",
+    "border-width": 1,
+    "background-image": "data(artwork)",
+    "background-width": "100%",
+    "background-height": "100%",
+    "text-margin-x": 15,
+    "text-margin-y": -7,
+    "font-weight": 600,
+    color: "#183438",
+  },
+};
