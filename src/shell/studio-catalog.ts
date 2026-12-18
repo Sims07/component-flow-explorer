@@ -1,3 +1,4 @@
+import { taggedComponentState, type ComponentState } from "../architecture-studio/domain/component-state";
 import {
   lineageCoKey,
   lineageNameKey,
@@ -78,6 +79,17 @@ export function studioCatalog(ssa: SsaDataset | null, lineage: LineageDataset | 
       ),
     ].filter(Boolean);
   };
+  const componentState =
+    (id?: string) =>
+    (co: string, cl: string): ComponentState | undefined => {
+      const states = new Set<ComponentState>();
+      for (const row of byId.get(id ?? "") ?? []) {
+        if ((row.coName || "CO non renseigné") !== co || row.clName !== cl) continue;
+        const resolved = row.deprecated ? "retiring" : taggedComponentState(row.clState);
+        if (resolved) states.add(resolved);
+      }
+      return states.size === 1 ? [...states][0] : undefined;
+    };
   const represented = new Set<string>();
   for (const source of ssa?.systems ?? []) {
     const name = normalize(source.name);
@@ -92,6 +104,7 @@ export function studioCatalog(ssa: SsaDataset | null, lineage: LineageDataset | 
       ...(lineageId ? { lineageId } : {}),
       label: duplicate && source.patrimoine ? `${source.name} · ${source.patrimoine}` : source.name,
       describe: describe(lineageId, source.patrimoine),
+      componentState: componentState(lineageId),
       groups: composition(lineageId),
     });
   }
@@ -106,6 +119,7 @@ export function studioCatalog(ssa: SsaDataset | null, lineage: LineageDataset | 
       lineageId,
       label: hasHomonyms && system.patrimoine ? `${system.name} · ${system.patrimoine}` : system.name,
       describe: describe(lineageId, system.patrimoine),
+      componentState: componentState(lineageId),
       groups: composition(lineageId),
     });
   }

@@ -1,3 +1,10 @@
+import {
+  componentStates,
+  isComponentState,
+  taggedComponentState,
+  type ComponentState,
+} from "../domain/component-state";
+import { componentStatePalette } from "../../shared/ui/design-system/component-state-palette";
 import { diagramBadge as badge, diagramChild, umlComponent } from "../../shared/ui/design-system/diagram-symbols";
 import { lifecycle, neighboringFlows, shortestStudioPath } from "../domain/exploration";
 import { moveSegment, pathPoints } from "./route-edit";
@@ -15,6 +22,7 @@ import {
   removeStudioNode,
   renameStudioBoard,
   replaceStudioGroups,
+  setStudioComponentState,
   suggestStudioEdges,
   toggleStudioSsa,
   type StudioBoard,
@@ -28,6 +36,7 @@ import { routeFor, studioRoutes, studioShapes } from "./studio-layout";
 
 export interface StudioSystem {
   readonly lineageId?: string;
+  readonly componentState?: (co: string, cl: string) => ComponentState | undefined;
   readonly describe?: (co?: string, cl?: string) => string[];
   readonly id: string;
   readonly label: string;
@@ -47,6 +56,25 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
   const shape = document.createElementNS(svgNS, tag);
   for (const [k, v] of Object.entries(attrs)) shape.setAttribute(k, v);
   return shape;
+}
+
+const componentStateLabels: Record<ComponentState, string> = {
+  existing: "Existant",
+  retiring: "À supprimer / Archivé",
+  modified: "Modifié",
+};
+
+function shapeStateKey(shape: DiagramShape): string {
+  return JSON.stringify(
+    shape.kind === "cl" ? ["cl", shape.coLabel, shape.label] : shape.kind === "co" ? ["co", shape.label] : ["root"],
+  );
+}
+
+function tintComponent(element: HTMLElement, state: ComponentState) {
+  const { border, background } = componentStatePalette[state];
+  element.dataset.componentState = state;
+  element.style.setProperty("--studio-state-border", border);
+  element.style.setProperty("--studio-state-fill", background);
 }
 
 function section(title: string, cls: string) {
@@ -103,9 +131,41 @@ export function mountStudio(
   savedNotice.textContent = storageReadable
     ? "Sur cet appareil"
     : "Schémas mémorisés illisibles. Les nouvelles modifications ne seront pas enregistrées.";
+  function importedComponentState(node: StudioNode, shape: DiagramShape): ComponentState {
+    const source =
+      shape.kind === "cl" && node.kind === "ssa" && shape.coLabel
+        ? catalog.systems.find((item) => item.id === node.sourceId)?.componentState?.(shape.coLabel, shape.label)
+        : undefined;
+    return source ?? taggedComponentState(shape.label) ?? "existing";
+  }
+
+  function currentComponentState(node: StudioNode, shape: DiagramShape): ComponentState {
+    return node.componentStates?.[shapeStateKey(shape)] ?? importedComponentState(node, shape);
+  }
+
+  function componentStateEditor(node: StudioNode, shape: DiagramShape) {
+    const state = element("select");
+    const label = "État du composant dans ce schéma";
+    state.setAttribute("aria-label", label);
+    const original = importedComponentState(node, shape);
+    state.append(option("", "Origine (" + componentStateLabels[original] + ")"));
+    for (const value of componentStates) state.append(option(value, componentStateLabels[value]));
+    const key = shapeStateKey(shape);
+    state.value = node.componentStates?.[key] ?? "";
+    state.onchange = () => {
+      edit(setStudioComponentState(board(), node.id, key, isComponentState(state.value) ? state.value : undefined));
+      selectionPanel.querySelector<HTMLSelectElement>("select")?.focus({ preventScroll: true });
+    };
+    return field(label, state);
+  }
+
   const exportButton = action("Exporter en draw.io", () => {
     const current = board();
-    const shapes = current.nodes.flatMap(studioShapes);
+    const shapes = current.nodes.flatMap((node) =>
+      studioShapes(node).map((shape) =>
+        shape.kind === "note" ? shape : { ...shape, paint: componentStatePalette[currentComponentState(node, shape)] },
+      ),
+    );
     exportDiagram(
       current.title,
       shapes,
@@ -651,6 +711,7 @@ export function mountStudio(
     const container = element("article");
     container.className = "studio-card studio-" + node.kind;
     container.dataset.nodeId = node.id;
+    if (node.kind !== "note") tintComponent(container, currentComponentState(node, parent));
     container.style.left = parent.x + "px";
     container.style.top = parent.y + "px";
     container.style.width = parent.width + "px";
@@ -663,6 +724,8 @@ export function mountStudio(
     handle.className = "studio-handle";
     handle.setAttribute("aria-label", "Sélectionner : " + node.label);
     handle.title = "Glisser pour déplacer. Ctrl+clic pour sélectionner plusieurs blocs.";
+    if (node.kind !== "note")
+      handle.title += " État : " + componentStateLabels[currentComponentState(node, parent)] + ".";
     if (node.kind === "ssa")
       handle.oncontextmenu = (event) => {
         event.preventDefault();
@@ -772,6 +835,9 @@ export function mountStudio(
         renderInspector();
       });
       block.dataset.shapeId = shape.id;
+      const state = currentComponentState(node, shape);
+      tintComponent(block, state);
+      block.title += " · " + componentStateLabels[state];
       block.style.left = shape.x - parent.x + "px";
       block.style.top = shape.y - parent.y + "px";
       block.style.width = shape.width + "px";
@@ -1392,7 +1458,10 @@ export function mountStudio(
       const cl = shape.kind === "cl" ? shape.label : undefined;
       const system = catalog.systems.find((s) => s.id === node.sourceId);
       selectionPanel.hidden = false;
-      selectionPanel.append(element("strong", shape.kind.toUpperCase() + " · " + shape.label));
+      selectionPanel.append(
+        element("strong", shape.kind.toUpperCase() + " · " + shape.label),
+        componentStateEditor(node, shape),
+      );
       if (co) selectionPanel.append(element("small", cl ? node.label + " › " + co.label : node.label));
       const details = system?.describe?.(co?.label, cl) ?? [];
       if (!co && !details.length) details.push("Définition SSA indisponible.");
@@ -1408,6 +1477,7 @@ export function mountStudio(
     if (active) {
       const remove = action("Retirer du schéma", () => removeFromDiagram(active));
       if (active.kind !== "ssa") selectionPanel.append(element("strong", active.label));
+      if (active.kind === "component") selectionPanel.append(componentStateEditor(active, studioShapes(active)[0]!));
       selectionPanel.append(remove);
       if (active.kind === "ssa") {
         const present = new Set(current.nodes.flatMap((n) => (n.kind === "ssa" ? [n.sourceId] : [])));

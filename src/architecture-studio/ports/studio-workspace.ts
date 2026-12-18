@@ -24,6 +24,8 @@ export interface DiagramShape {
   readonly width: number;
   readonly height: number;
   readonly parentId?: string;
+  readonly coLabel?: string;
+  readonly paint?: { readonly border: string; readonly background: string };
 }
 
 export interface StudioPoint {

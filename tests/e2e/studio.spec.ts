@@ -39,12 +39,28 @@ test("builds an architecture diagram from both existing sources and exports an e
   await expand.click();
   await expect(studio.locator(".studio-cl").getByText("CL Partagé")).toBeVisible();
   const info = studio.locator(".studio-selection");
+  const handle = studio.getByRole("button", { name: "Sélectionner : Atlas", exact: true });
+  const archived = studio.getByRole("button", { name: "CL · CL Hérité", exact: true });
+  await expect(archived).toHaveAttribute("data-component-state", "retiring");
+  await expect(archived).toHaveCSS("border-top-color", "rgb(168, 70, 50)");
+  await handle.press("Enter");
+  await expect(handle).toHaveCSS("color", "rgb(23, 44, 40)");
+  const atlasCard = handle.locator("xpath=ancestor::article");
+  await expect(atlasCard).toHaveCSS("border-top-color", "rgb(65, 111, 161)");
+  await info.getByLabel("État du composant dans ce schéma").selectOption("modified");
+  await expect(atlasCard).toHaveCSS("border-top-color", "rgb(163, 83, 18)");
+  await expect(handle).toHaveCSS("color", "rgb(23, 44, 40)");
+
   await studio.getByRole("button", { name: "Sélectionner : Atlas" }).click();
   await expect(info).toContainText("Démonstration");
   await studio.locator(".studio-co").getByText("CO--Socle").click();
   await expect(info).toContainText("CL Partagé");
   await studio.locator(".studio-cl").getByText("CL Partagé").click();
   await expect(info).toContainText("Module Atlas");
+  await expect(studio.getByRole("button", { name: "CL · CL Partagé", exact: true })).toHaveCSS(
+    "color",
+    "rgb(23, 44, 40)",
+  );
   await expect(info).toContainText("Actif");
   await studio.getByRole("button", { name: "Ajouter : Boréal" }).click();
   await expect(studio.getByRole("checkbox")).toHaveCount(3);
@@ -76,6 +92,8 @@ test("builds an architecture diagram from both existing sources and exports an e
   expect(download.suggestedFilename()).toMatch(/\.drawio$/);
   const xml = await readFile((await download.path())!, "utf8");
   expect(xml).toContain("CL Partagé");
+  expect(xml).toContain("strokeColor=#a35312;fillColor=#fff2e1");
+  expect(xml).toContain("strokeColor=#a84632;fillColor=#fdf0ef");
   expect(xml).toContain("Flux cible");
   expect(xml).toContain("Consulter");
   expect(xml).not.toContain("Vérifier");
@@ -84,6 +102,7 @@ test("builds an architecture diagram from both existing sources and exports an e
   await entry.click();
   await expect(studio.locator(".studio-edge")).toHaveCount(2);
   await expect(geometry).toHaveCSS("left", x + 40 + "px");
+  await expect(atlasCard).toHaveAttribute("data-component-state", "modified");
   await studio.getByRole("button", { name: "Nouveau", exact: true }).click();
   const newDialog = page.getByRole("dialog", { name: "Nouveau schéma" });
   await newDialog.getByLabel("Nom du schéma").fill("Schéma cible");

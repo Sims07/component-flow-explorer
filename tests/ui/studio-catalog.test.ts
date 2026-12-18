@@ -1,3 +1,4 @@
+import { taggedComponentState } from "../../src/architecture-studio/domain/component-state";
 import { expect, it } from "vitest";
 import { studioCatalog } from "../../src/shell/studio-catalog";
 import { importSsaMatrix } from "../../src/flow-exploration/domain/ssa-import";
@@ -31,4 +32,14 @@ it("matches names independent of order and codes, keeping duplicate exchange lab
       .systems.map((s) => s.id)
       .sort(),
   ).toEqual(catalog.systems.map((s) => s.id).sort());
+});
+
+it("keeps the CL's source state and recognizes explicit status markers, not generic names", () => {
+  const catalog = studioCatalog(null, importLineageMatrix(lineageMatrix));
+  const atlas = catalog.systems.find((system) => system.label === "SSA--Atlas");
+  expect(atlas?.componentState?.("CO--Socle", "CL Partagé")).toBe("existing");
+  expect(atlas?.componentState?.("CO non renseigné", "CL Hérité")).toBe("retiring");
+  expect(taggedComponentState("Service Archives")).toBeUndefined();
+  expect(taggedComponentState("Service [Archivé]")).toBe("retiring");
+  expect(taggedComponentState("Service (Modifié)")).toBe("modified");
 });
