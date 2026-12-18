@@ -32,7 +32,8 @@ test("the Carnet overview centers statistics and gives the architecture map the 
   expect(scopeBox.x).toBeGreaterThan(tabsBox.x + tabsBox.width);
   expect(Math.abs(scopeBox.y + scopeBox.height / 2 - barBox.y - barBox.height / 2)).toBeLessThan(12);
   expect(statsBox.y).toBeGreaterThanOrEqual(workspaceBox.y + workspaceBox.height);
-  await expect(page.getByRole("heading", { name: "Carte des flux" })).toBeVisible();
+  await expect(page.locator("#view-title")).toHaveText("Carte des flux");
+  await expect(page.getByRole("heading", { name: "Carte des flux" })).toBeHidden();
   await expect(page.getByRole("heading", { name: "Architecture par couches" })).toHaveCount(0);
   const map = page.locator("#graph");
   const lanes = map.locator(".architecture-lane");
@@ -72,8 +73,10 @@ test("switches the architecture edge tracing without moving the viewport", async
   await expect(page.locator("#summary")).toContainText("4 composants");
   await page.getByRole("button", { name: "Architecture", exact: true }).click();
   await expect(page.locator("#graph .architecture-lane")).toHaveCount(3);
+  const display = page.getByRole("button", { name: "Affichage", exact: true });
   const routing = page.getByRole("combobox", { name: "Tracé des flux" });
-  await expect(routing).toHaveValue("direct");
+  await expect(routing).toBeHidden();
+  await expect(page.locator("#edge-routing")).toHaveValue("direct");
   await page.getByRole("button", { name: "Agrandir", exact: true }).click();
   const zoom = await page.locator("#zoom-level").innerText();
   // Compare the gap containing the two links, not browser-dependent text rasterization.
@@ -93,11 +96,44 @@ test("switches the architecture edge tracing without moving the viewport", async
     const next = await linkMask();
     return Array.from(next).filter((value, i) => value !== direct[i]).length;
   };
+  const frame = page.locator("#graph");
+  const before = (await frame.boundingBox())!;
+  await display.click();
+  expect((await frame.boundingBox())!.y).toBe(before.y);
   await routing.selectOption("orthogonal");
   await expect.poll(changedSamples).toBeGreaterThan(30);
   await expect(page.locator("#zoom-level")).toHaveText(zoom);
   await routing.selectOption("direct");
   await expect.poll(changedSamples).toBeLessThan(5);
+  await routing.press("Escape");
+  await expect(display).toBeFocused();
+  await expect(routing).toBeHidden();
+  const toolbar = page.getByRole("region", { name: "Commandes de la carte d’architecture" });
+  const primary = [
+    toolbar.getByRole("group", { name: "Regroupement de l’architecture" }),
+    toolbar.getByRole("searchbox", { name: "Nom du composant" }),
+    toolbar.getByRole("button", { name: "Filtres", exact: true }),
+    toolbar.getByRole("checkbox", { name: "Mode focus" }),
+    display,
+    toolbar.getByRole("button", { name: "Inspecteur", exact: true }),
+  ];
+  for (const width of [1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const bounds = await Promise.all(primary.map((control) => control.boundingBox()));
+    const centers = bounds.map((box) => box!.y + box!.height / 2);
+    expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(4);
+    const top = (await frame.boundingBox())!.y;
+    await primary[2]!.click();
+    await expect(page.locator("#search-panel")).toBeVisible();
+    expect((await frame.boundingBox())!.y).toBe(top);
+    await primary[2]!.click();
+    await primary[5]!.click();
+    expect((await frame.boundingBox())!.y).toBe(top);
+    await primary[5]!.click();
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(display).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
 test("keeps a light desktop canvas and ranks only the visible technical flows", async ({ page }) => {

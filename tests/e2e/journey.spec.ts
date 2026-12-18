@@ -63,7 +63,15 @@ test("home gives primary tasks a distinct hierarchy and keeps dense workspace co
   expect(cardSize).toBeGreaterThanOrEqual(19);
   expect(metricSize).toBeGreaterThanOrEqual(31);
   expect((await search.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-  expect((await home.boundingBox())!.width).toBeGreaterThan(1100);
+  expect((await home.boundingBox())!.width).toBeGreaterThan(1380);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const wide = (await search.boundingBox())!;
+  expect(wide.x).toBeLessThan(34);
+  expect(wide.x + wide.width).toBeGreaterThan(1885);
+  const cardRow = (await home.locator("#discovery-workspaces").boundingBox())!;
+  const metrics = (await home.locator("#discovery-stats").boundingBox())!;
+  expect(cardRow.width).toBe(wide.width);
+  expect(metrics.width).toBe(wide.width);
   expect((await card.boundingBox())!.height).toBeGreaterThan(110);
   await expect(home.getByText("Cartographie technique", { exact: true })).toBeVisible();
   await expect(home.getByText("SSA référencés", { exact: true })).toHaveCount(0);

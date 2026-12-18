@@ -183,6 +183,30 @@ export const GraphFocus = {
   },
 };
 
+export const ArchitectureDisplay = {
+  render: () => {
+    const panel = element("div");
+    panel.className = "ds-panel ds-toolbar";
+    panel.id = "story-architecture-display";
+    panel.hidden = true;
+    const tracing = element("select");
+    for (const label of ["Direct", "Orthogonal (90°)"]) tracing.append(element("option", label));
+    const display = commandIcon(
+      action("Affichage", () => {
+        panel.hidden = !panel.hidden;
+        display.setAttribute("aria-expanded", String(!panel.hidden));
+      }),
+      "sliders",
+    );
+    display.setAttribute("aria-controls", panel.id);
+    display.setAttribute("aria-expanded", "false");
+    panel.append(field("Tracé des flux", tracing));
+    const container = element("div");
+    container.append(commandGroup("Affichage de la carte", display), panel);
+    return container;
+  },
+};
+
 export const CompactDisclosure = {
   render: () => {
     const details = element("details");

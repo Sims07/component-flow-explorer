@@ -274,6 +274,28 @@
         <div class="technical-navigation-tools" id="technical-navigation-tools"></div>
       </div>
       <div id="workspace">
+        <section id="architecture-toolbar" class="ds-panel" aria-label="Commandes de la carte d’architecture" hidden>
+          <section id="business-architecture" aria-label="Regrouper les composants"></section>
+          <div id="architecture-component-search"></div>
+          <div id="architecture-business-search"></div>
+          <div id="architecture-actions" class="ds-toolbar">
+            <button
+              type="button"
+              id="architecture-display"
+              aria-expanded="false"
+              aria-controls="architecture-display-panel"
+            >
+              Affichage
+            </button>
+          </div>
+          <section
+            id="architecture-display-panel"
+            class="ds-panel"
+            role="region"
+            aria-label="Affichage de la carte"
+            hidden
+          ></section>
+        </section>
         <div id="focus-controls" class="ds-toolbar" hidden>
           <label class="ds-field">Composant de référence<select id="focus"></select></label>
           <label class="ds-field"
@@ -371,7 +393,7 @@
             <div class="workspace-heading ds-toolbar">
               <h2 id="view-title">Cartographie</h2>
               <div id="technical-context"></div>
-              <div class="ds-segment" role="group" aria-label="Panneaux">
+              <div id="map-panels" class="ds-segment" role="group" aria-label="Panneaux">
                 <button
                   id="toggle-filters"
                   class="ds-quiet"
@@ -393,7 +415,7 @@
                 <button id="fullscreen" class="ds-quiet" type="button" aria-pressed="false" hidden>Plein écran</button>
               </div>
             </div>
-            <details class="panel-options">
+            <details class="panel-options" id="map-panel-options">
               <summary>Largeur des panneaux</summary>
               <div class="ds-toolbar">
                 <label class="ds-field"
@@ -410,7 +432,6 @@
                 >
               </div>
             </details>
-            <section id="business-architecture" aria-label="Regrouper les composants" hidden></section>
             <div class="ds-toolbar" id="graph-tools">
               <label class="ds-field" id="layout-field"
                 >Disposition<select id="layout">
@@ -440,7 +461,9 @@
                 </select></label
               >
               <label class="ds-check"><input id="labels" type="checkbox" /> Noms des flux</label>
-              <label class="ds-check"><input id="graph-focus" type="checkbox" checked /> Mode focus</label>
+              <label class="ds-check" id="graph-focus-control"
+                ><input id="graph-focus" type="checkbox" checked /> Mode focus</label
+              >
             </div>
           </div>
           <p id="architecture-empty" hidden>Aucun composant ne correspond aux filtres.</p>
@@ -467,6 +490,7 @@
               <canvas id="overview" width="180" height="100" aria-hidden="true"></canvas>
             </button>
           </div>
+          <section id="architecture-business-context" aria-label="Contexte du regroupement" hidden></section>
           <span id="outgoing-announcement" role="status" aria-live="polite"></span>
           <p id="graph-hint">Molette : zoom rapide · Maj + molette : précision · Double-clic : zoom sur un composant</p>
           <p id="legend">Trait continu : synchrone · tirets : asynchrone · état inconnu en gris.</p>
@@ -482,8 +506,9 @@
             hidden
           >
             <legend>Légende et filtres</legend>
-            <label class="ds-field"
-              >Nom du composant<input id="architecture-search" type="search" placeholder="Nom affiché ou technique"
+            <label class="ds-field" id="architecture-name-field"
+              ><span>Nom du composant</span
+              ><input id="architecture-search" type="search" placeholder="Rechercher un composant…"
             /></label>
             <label class="ds-check"
               ><input id="architecture-hide-archived" type="checkbox" /> Masquer les composants archivés</label

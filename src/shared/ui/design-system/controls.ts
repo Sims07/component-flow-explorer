@@ -31,6 +31,7 @@ const commandPaths = {
   align: "M3 3v18M6 5h14v5H6zM6 14h9v5H6z",
   magnet: "M5 4v8a7 7 0 0 0 14 0V4h-5v8a2 2 0 0 1-4 0V4z",
   layout: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h18v7H3z",
+  sliders: "M4 6h5m5 0h6M4 12h10m5 0h1M4 18h3m5 0h8M9 4v4m5 2v4m-7 2v4",
   group: "M3 3h5v5H3zM3 16h5v5H3zM16 9h5v6h-5zM8 5h4v13H8M12 12h4",
   library: "M3 4h18v16H3zM9 4v16",
   inspector: "M3 4h18v16H3zM15 4v16",
