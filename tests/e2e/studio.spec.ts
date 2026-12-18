@@ -67,6 +67,12 @@ test("builds an architecture diagram from both existing sources and exports an e
   await expect(studio.locator(".studio-edge")).toHaveCount(0);
   await studio.getByRole("checkbox", { name: /Consulter/ }).check();
   await expect(studio.locator(".studio-edge.imported")).toHaveCount(1);
+  await expect(studio.locator(".studio-edge.imported")).toHaveCSS("stroke", "rgb(65, 111, 161)");
+  await expect(studio.locator("#studio-arrow-imported-unknown path")).toHaveCSS("stroke", "rgb(65, 111, 161)");
+  await expect(studio.getByRole("button", { name: "Déplacer le flux : Consulter", exact: true })).toHaveCSS(
+    "color",
+    "rgb(65, 111, 161)",
+  );
   await expect(studio.getByText("1 affiché sur 3")).toBeVisible();
 
   const card = studio.getByRole("button", { name: "Sélectionner : Atlas" });
@@ -86,6 +92,12 @@ test("builds an architecture diagram from both existing sources and exports an e
   await link.getByLabel("Libellé du flux").fill("Flux cible");
   await link.getByRole("button", { name: "Valider" }).click();
   await expect(studio.locator(".studio-edge.manual")).toHaveCount(1);
+  await expect(studio.locator(".studio-edge.manual")).toHaveCSS("stroke", "rgb(0, 107, 84)");
+  await expect(studio.locator("#studio-arrow-manual-unknown path")).toHaveCSS("stroke", "rgb(0, 107, 84)");
+  await expect(studio.getByRole("button", { name: "Déplacer le flux : Flux cible", exact: true })).toHaveCSS(
+    "color",
+    "rgb(0, 107, 84)",
+  );
   const downloadPromise = page.waitForEvent("download");
   await studio.getByRole("button", { name: "Exporter en draw.io" }).click();
   const download = await downloadPromise;
@@ -94,8 +106,8 @@ test("builds an architecture diagram from both existing sources and exports an e
   expect(xml).toContain("CL Partagé");
   expect(xml).toContain("strokeColor=#a35312;fillColor=#fff2e1");
   expect(xml).toContain("strokeColor=#a84632;fillColor=#fdf0ef");
-  expect(xml).toContain("Flux cible");
-  expect(xml).toContain("Consulter");
+  expect(xml).toMatch(/value="Flux cible" style="[^"]*strokeColor=#006b54/);
+  expect(xml).toMatch(/value="Consulter" style="[^"]*strokeColor=#416fa1/);
   expect(xml).not.toContain("Vérifier");
 
   await page.reload();

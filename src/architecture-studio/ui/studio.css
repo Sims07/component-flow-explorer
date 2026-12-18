@@ -600,7 +600,7 @@
 .studio-edge.retiring {
   stroke-dasharray: 2 5;
 }
-.studio-wire-label {
+.studio-wire-label:is(.existing, .future, .retiring, .modified, .unknown) {
   border-color: var(--studio-flow-stroke);
   color: var(--studio-flow-stroke);
   background: var(--ds-surface);
