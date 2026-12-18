@@ -93,7 +93,9 @@ function paginatedList<T>(
   const count = element("output");
   count.setAttribute("aria-label", label);
   const pagination = element("div");
-  pagination.className = "ds-toolbar";
+  pagination.className = "ds-segment";
+  pagination.setAttribute("role", "group");
+  pagination.setAttribute("aria-label", "Pagination");
   pagination.append(previous, count, next);
   if (items.length > PAGE) section.append(pagination);
   function render() {

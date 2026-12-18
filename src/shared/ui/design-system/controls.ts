@@ -11,6 +11,61 @@ export function action(text: string, run: () => void): HTMLButtonElement {
   return button;
 }
 
+/** A labelled group of related commands; native buttons keep their own state and focus. */
+export function commandGroup(label: string, ...commands: HTMLElement[]): HTMLDivElement {
+  const group = element("div");
+  group.className = "ds-segment";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", label);
+  group.append(...commands);
+  return group;
+}
+
+const commandPaths = {
+  add: "M12 5v14M5 12h14",
+  edit: "m4 20 4-1 12-12-4-4L4 15zM13 6l4 4",
+  export: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+  flow: "M3 3h6v6H3zM15 15h6v6h-6zM9 6h9v9m-3-3 3 3 3-3",
+  undo: "m9 5-5 5 5 5M4 10h10a5 5 0 0 1 0 10",
+  redo: "m15 5 5 5-5 5m5-5H10a5 5 0 0 0 0 10",
+  align: "M3 3v18M6 5h14v5H6zM6 14h9v5H6z",
+  magnet: "M5 4v8a7 7 0 0 0 14 0V4h-5v8a2 2 0 0 1-4 0V4z",
+  layout: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h18v7H3z",
+  group: "M3 3h5v5H3zM3 16h5v5H3zM16 9h5v6h-5zM8 5h4v13H8M12 12h4",
+  library: "M3 4h18v16H3zM9 4v16",
+  inspector: "M3 4h18v16H3zM15 4v16",
+  fit: "M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 8h8v8H8z",
+} as const;
+
+/** Adds a local decorative icon; icon-only commands retain their text and accessible name. */
+export function commandIcon(
+  button: HTMLButtonElement,
+  icon: keyof typeof commandPaths,
+  compact = false,
+): HTMLButtonElement {
+  const label = element("span", button.textContent ?? "");
+  if (compact) {
+    label.className = "ds-command-label";
+    button.title = button.getAttribute("aria-label") ?? label.textContent ?? "";
+  }
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.7");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", commandPaths[icon]);
+  svg.append(path);
+  button.classList.add("ds-command");
+  if (compact) button.classList.add("ds-command-compact");
+  button.replaceChildren(svg, label);
+  return button;
+}
+
 export function field(label: string, control: HTMLElement): HTMLLabelElement {
   const result = element("label", label);
   result.className = "ds-field";

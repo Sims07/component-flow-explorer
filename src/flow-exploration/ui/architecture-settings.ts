@@ -131,7 +131,9 @@ export function mountArchitectureSettings(
   rowsEditor.panel.id = "architecture-rows";
   columnsEditor.panel.id = "architecture-columns";
   const axisNav = element("div");
-  axisNav.className = "ds-toolbar architecture-axis-nav";
+  axisNav.className = "ds-toolbar ds-segment architecture-axis-nav";
+  axisNav.setAttribute("role", "group");
+  axisNav.setAttribute("aria-label", "Axes de placement");
   const rowsButton = action("Lignes", () => selectAxes("rows"));
   const columnsButton = action("Colonnes", () => selectAxes("columns"));
   rowsButton.setAttribute("aria-controls", rowsEditor.panel.id);
@@ -281,7 +283,9 @@ export function mountArchitectureSettings(
   const header = element("header");
   header.className = "architecture-settings-header";
   const nav = element("div");
-  nav.className = "ds-toolbar architecture-settings-nav";
+  nav.className = "ds-toolbar ds-segment architecture-settings-nav";
+  nav.setAttribute("role", "group");
+  nav.setAttribute("aria-label", "Paramétrage architecture");
   const rulesTab = action("Règles de placement", () => showSection("rules"));
   const gridTab = action("Lignes et colonnes", () => showSection("grid"));
   rulesTab.setAttribute("aria-controls", "architecture-rule-panel");

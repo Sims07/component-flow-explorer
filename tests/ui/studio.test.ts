@@ -140,7 +140,7 @@ it("supports creating and switching diagrams, keyboard movement, removing and un
   expect(document.querySelector<HTMLElement>(".studio-ssa")?.style.left).toBe("78px");
   get("Retirer du schéma").click();
   expect(studio.panel.querySelectorAll(".studio-ssa")).toHaveLength(1);
-  document.querySelector<HTMLButtonElement>(".studio-tools button:nth-child(2)")!.click();
+  get("Annuler").click();
   expect(studio.panel.querySelectorAll(".studio-ssa")).toHaveLength(2);
   get("Ajuster").click();
   get("Aligner").click();
@@ -402,4 +402,20 @@ it("adds an exact reference once and refuses ambiguous reference mappings", () =
   expect(studio.addReference("ambiguous")).toBe(false);
   expect(studio.panel.querySelectorAll(".studio-ssa")).toHaveLength(1);
   expect(studio.panel.textContent).toContain("correspondance non unique");
+});
+
+it("groups Composer commands without changing their accessible labels or toggle state", () => {
+  const studio = mount();
+  const toolbar = studio.panel.querySelector(".studio-tools")!;
+  expect(toolbar.querySelectorAll(".ds-segment")).toHaveLength(4);
+  const history = toolbar.querySelector('[aria-label="Historique du schéma"]')!;
+  expect(history.getAttribute("role")).toBe("group");
+  expect(history.querySelector("button")?.textContent).toBe("Annuler");
+  expect(history.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  expect(get("Annuler").disabled).toBe(true);
+  expect(get("Magnétisme").getAttribute("aria-pressed")).toBe("true");
+  get("Magnétisme").click();
+  expect(get("Magnétisme").getAttribute("aria-pressed")).toBe("false");
+  get("Magnétisme").click();
+  expect(get("Magnétisme").getAttribute("aria-pressed")).toBe("true");
 });

@@ -44,7 +44,7 @@
             Accueil
           </button>
         </div>
-        <nav class="studio-navigation ds-workspace-nav" aria-label="Espaces de travail">
+        <nav class="studio-navigation ds-workspace-nav ds-segment" aria-label="Espaces de travail">
           <button type="button" class="ds-quiet" id="explore-space" aria-pressed="false">Explorer</button>
           <button type="button" class="ds-quiet" id="analyse-space" aria-pressed="false">Analyser</button>
           <button type="button" class="ds-quiet" id="open-studio" aria-pressed="false" aria-controls="studio-app">
@@ -168,7 +168,7 @@
       </div>
     </header>
     <nav id="journey" class="ds-toolbar" aria-label="Historique de navigation" hidden>
-      <div id="journey-controls" role="group" aria-label="Historique de navigation" hidden>
+      <div id="journey-controls" class="ds-segment" role="group" aria-label="Historique de navigation" hidden>
         <button type="button" id="journey-back" class="ds-quiet" aria-label="Retour" title="Retour (Alt + ←)" disabled>
           ←
         </button>
@@ -308,7 +308,7 @@
                 <path d="M15 15l6 6" /></svg
               ><span>Recherche</span><input id="search" type="search" placeholder="Composant, protocole, flux…"
             /></label>
-            <div class="ds-toolbar">
+            <div class="ds-segment" role="group" aria-label="Actions de recherche">
               <button
                 id="reset"
                 class="ds-quiet"
@@ -371,7 +371,7 @@
             <div class="workspace-heading ds-toolbar">
               <h2 id="view-title">Cartographie</h2>
               <div id="technical-context"></div>
-              <div class="ds-toolbar" aria-label="Panneaux">
+              <div class="ds-segment" role="group" aria-label="Panneaux">
                 <button
                   id="toggle-filters"
                   class="ds-quiet"

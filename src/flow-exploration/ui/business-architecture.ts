@@ -57,7 +57,7 @@ export function mountBusinessArchitecture(
   let inspectorKey = "";
 
   const header = element("div");
-  header.className = "ds-toolbar business-modes";
+  header.className = "ds-toolbar ds-segment business-modes";
   header.setAttribute("role", "group");
   header.setAttribute("aria-label", "Regroupement de l’architecture");
   header.append(element("strong", "Regrouper par"));

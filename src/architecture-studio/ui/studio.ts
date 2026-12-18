@@ -9,7 +9,15 @@ import { diagramBadge as badge, diagramChild, umlComponent } from "../../shared/
 import { flowStates, lifecycle, neighboringFlows, shortestStudioPath, type FlowState } from "../domain/exploration";
 import { moveSegment, pathPoints } from "./route-edit";
 import { absolute, ends, project } from "./anchors";
-import { action, element, field, option, status } from "../../shared/ui/design-system/controls";
+import {
+  action,
+  commandGroup,
+  commandIcon,
+  element,
+  field,
+  option,
+  status,
+} from "../../shared/ui/design-system/controls";
 import {
   addSsa,
   addStudioItem,
@@ -126,7 +134,7 @@ export function mountStudio(
   const board = () => documents.find((doc) => doc.id === activeId)!.board;
 
   const top = element("div");
-  top.className = "studio-top ds-toolbar";
+  top.className = "studio-top ds-toolbar ds-command-band";
   const title = element("span", "Schémas ›");
   title.className = "studio-breadcrumb";
   title.setAttribute("aria-hidden", "true");
@@ -195,7 +203,13 @@ export function mountStudio(
   const titleEdit = action("Renommer", () =>
     ask("Renommer le schéma", "Nom du schéma", board().title, (name) => edit(renameStudioBoard(board(), name))),
   );
-  top.append(title, docsPicker, newButton, titleEdit, savedNotice, exportButton);
+  top.append(
+    title,
+    docsPicker,
+    commandGroup("Gestion des schémas", commandIcon(newButton, "add"), commandIcon(titleEdit, "edit")),
+    savedNotice,
+    commandIcon(exportButton, "export"),
+  );
 
   const layout = element("div");
   layout.className = "studio-layout";
@@ -219,7 +233,7 @@ export function mountStudio(
   stage.className = "studio-stage";
   stage.setAttribute("aria-label", "Plan de travail");
   const toolbar = element("div");
-  toolbar.className = "ds-toolbar studio-tools";
+  toolbar.className = "ds-toolbar studio-tools ds-command-band";
   const connect = action("Tracer un flux", () => {
     if (connecting !== null) connecting = null;
     else connecting = "";
@@ -274,21 +288,30 @@ export function mountStudio(
   });
   toggleInspector.setAttribute("aria-label", "Masquer / afficher l’inspecteur");
   toggleInspector.setAttribute("aria-pressed", "true");
+  connect.classList.add("ds-primary");
   toolbar.append(
-    connect,
-    undo,
-    redo,
-    action("Aligner", align),
-    snapToggle,
-    action("Disposition architecture", arrangeArchitecture),
-    groupToggle,
-    focusMode,
-    toggleLibrary,
-    toggleInspector,
-    action("Ajuster", adjust),
-    action("−", () => setZoom(zoom - 0.1)),
-    zoomLabel,
-    action("+", () => setZoom(zoom + 0.1)),
+    commandIcon(connect, "flow"),
+    commandGroup("Historique du schéma", commandIcon(undo, "undo", true), commandIcon(redo, "redo", true)),
+    commandGroup(
+      "Organisation du schéma",
+      commandIcon(action("Aligner", align), "align", true),
+      commandIcon(snapToggle, "magnet"),
+      commandIcon(action("Disposition architecture", arrangeArchitecture), "layout", true),
+      commandIcon(groupToggle, "group"),
+    ),
+    commandGroup(
+      "Panneaux du schéma",
+      commandIcon(toggleLibrary, "library"),
+      commandIcon(toggleInspector, "inspector"),
+      focusMode,
+    ),
+    commandGroup(
+      "Navigation du schéma",
+      commandIcon(action("Ajuster", adjust), "fit", true),
+      action("−", () => setZoom(zoom - 0.1)),
+      zoomLabel,
+      action("+", () => setZoom(zoom + 0.1)),
+    ),
   );
   const canvas = element("div");
   canvas.className = "studio-scroll";
