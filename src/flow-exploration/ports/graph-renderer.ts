@@ -30,6 +30,7 @@ export interface GraphScene {
   readonly layout: "cose" | "breadthfirst" | "circle" | "grid" | "architecture";
   readonly labels: boolean;
   readonly cards?: boolean;
+  readonly columns?: "auto" | "always" | false;
   readonly architectureZones?: boolean;
   readonly architectureGrid?: ArchitectureGrid;
 }
@@ -39,7 +40,7 @@ export type Selection = { readonly kind: "node" | "flow"; readonly id: string };
 export type EdgeRouting = "direct" | "orthogonal" | "curved";
 
 export interface GraphRenderer {
-  kindIcon(kind: ComponentKind): string;
+  kindIcon(kind: ComponentKind, card?: boolean): string;
   setEdgeRouting(routing: EdgeRouting): void;
   update(scene: GraphScene): void;
   onSelect(callback: (selection: Selection | null) => void): void;

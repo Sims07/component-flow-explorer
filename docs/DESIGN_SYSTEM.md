@@ -60,3 +60,6 @@ n’affiche pas ces flèches : Annuler et Rétablir y concernent seulement le sc
 
 ## Poste de travail clair
 La barre de navigation vert forêt reste le repère commun. Les surfaces sont claires même si le système demande un affichage sombre. Sur ordinateur, les indicateurs compacts d’Explorer libèrent de la hauteur. Dans Analyser, les valeurs sont présentées dans des cartes et le classement utilise des jauges avec une valeur textuelle. Le bleu et l’ocre distinguent les échanges synchrones et asynchrones en complément du trait continu ou discontinu. Les halos du graphe utilisent les couleurs des arêtes et une bordure verte pour la sélection.
+
+### Lecture des relations
+En mode clair, le contour émeraude signale le composant sélectionné. Les flèches et les compteurs distinguent les deux sens. Le motif discontinu identifie l’asynchrone sur la carte. Les commandes de carte sont flottantes sur ordinateur, la recherche compacte reste accessible au clavier. L’inspecteur conserve le nom complet et les attributs techniques sous les relations directes. Voir la story DirectConnections.

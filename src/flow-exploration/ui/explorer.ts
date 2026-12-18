@@ -252,7 +252,9 @@ export function mountExplorer(
       element("small", "Flux visibles · boucles comptées une fois"),
     );
     for (const { node, count } of top) {
-      const button = action(node.name || node.technicalName, () => showSelection({ kind: "node", id: node.id }));
+      const button = action(mapLabels.get(node.id) ?? (node.name || node.technicalName), () =>
+        showSelection({ kind: "node", id: node.id }),
+      );
       const bar = element("meter");
       bar.max = maximum;
       bar.value = count;
@@ -335,7 +337,18 @@ export function mountExplorer(
     }
     const node = dataset.graph.components.find((node) => node.id === next.id);
     if (!node) return;
-    inspector.append(element("h3", node.name || node.technicalName));
+    const identity = element("div");
+    identity.className = "ds-identity";
+    const icon = element("img");
+    icon.alt = "";
+    icon.src = renderer.kindIcon(classifyComponent(node, types.get(node.id)), true);
+    const words = element("div");
+    const title = element("h3", node.name || node.technicalName);
+    title.title = node.name;
+    words.append(title, element("small", types.get(node.id) ?? kindLabels[classifyComponent(node)]));
+    identity.append(icon, words);
+    inspector.append(identity);
+    inspector.scrollTop = 0;
     if (isAnalysis())
       inspector.append(
         action("Revoir le classement", () => {
@@ -348,8 +361,13 @@ export function mountExplorer(
     const ins = graph.flows.filter((flow) => flow.target === node.id);
     const outs = graph.flows.filter((flow) => flow.source === node.id);
     const detailed = view === "architecture" && business.active();
-    add(detailed ? "Flux entrants non agrégés" : "Flux entrants visibles", String(ins.length));
-    add(detailed ? "Flux sortants non agrégés" : "Flux sortants visibles", String(outs.length));
+    const counters = element("div");
+    counters.className = "ds-stats ds-directions";
+    renderStats(counters, [
+      [ins.length, detailed ? "Flux entrants non agrégés" : "Flux entrants visibles"],
+      [outs.length, detailed ? "Flux sortants non agrégés" : "Flux sortants visibles"],
+    ]);
+    inspector.append(counters);
     add("Type de composant", types.get(node.id) ?? kindLabels[classifyComponent(node)]);
     if (classifyComponent(node, types.get(node.id)) === "eip") {
       const topics = new Set(
@@ -360,7 +378,7 @@ export function mountExplorer(
       add("Flux consommés depuis un topic", String(ins.filter((flow) => topics.has(flow.source)).length));
       add("Flux produits vers un topic", String(outs.filter((flow) => topics.has(flow.target)).length));
     }
-    inspector.append(detail);
+    detail.className = "ds-node-details";
     if (view === "architecture") business.componentActions(node, inspector);
     const lineage = view === "architecture" && business.active() ? null : componentLineage?.(node.name);
     if (lineage) inspector.append(lineage);
@@ -376,20 +394,35 @@ export function mountExplorer(
       render();
       inspector.querySelector("select")?.focus({ preventScroll: true });
     };
-    inspector.append(field("Type de composant (session)", classification));
-    inspector.append(
-      action("Explorer les dépendances", () => {
-        focusOn(node.id);
-      }),
+    const explore = action("Explorer les dépendances", () => focusOn(node.id));
+    explore.className = "ds-primary ds-explore";
+    inspector.append(explore);
+    const peers = new Map(
+      graph.components.map((other) => [other.id, mapLabels.get(other.id) ?? (other.name || other.technicalName)]),
     );
     for (const [name, flows] of [
       ["Entrants", ins],
       ["Sortants", outs],
     ] as const) {
-      inspector.append(element("h3", name + " · " + flows.length));
-      for (const flow of flows)
-        inspector.append(action(flow.name || flow.id, () => showSelection({ kind: "flow", id: flow.id })));
+      if (!flows.length) continue;
+      const group = element("section");
+      group.className = "ds-relations";
+      group.append(element("h4", name + " · " + flows.length));
+      const incoming = name === "Entrants";
+      for (const flow of flows) {
+        const button = action("", () => showSelection({ kind: "flow", id: flow.id }));
+        const arrow = element("span", incoming ? "←" : "→");
+        arrow.setAttribute("aria-hidden", "true");
+        const peer = element("span", peers.get(incoming ? flow.source : flow.target) ?? "—");
+        const caption = element("small", flow.name || flow.id);
+        button.dataset.exchange = flow.exchange;
+        button.title = peer.textContent + " · " + caption.textContent;
+        button.append(arrow, peer, caption);
+        group.append(button);
+      }
+      inspector.append(group);
     }
+    inspector.append(detail, field("Type de composant (session)", classification));
   }
 
   function buildFilters() {
@@ -534,14 +567,20 @@ export function mountExplorer(
         color.value as ColorMode,
         view === "architecture" ? "architecture" : layout.value,
         labels.checked,
-        view === "architecture" || view === "global" ? mapLabels : undefined,
+        view === "middleware" || view === "security" ? undefined : mapLabels,
         view === "architecture" ? architectureProfileState().rules : undefined,
       );
       const { rows, columns } = architectureProfileState();
+      const horizontal =
+        layout.value === "columns"
+          ? "always"
+          : layout.value === "auto" && scene.nodes.length <= 100 && scene.edges.length <= 600
+            ? "auto"
+            : false;
       renderer.update(
         view === "architecture"
           ? { ...scene, architectureZones: true, architectureGrid: { rows, columns } }
-          : { ...scene, cards: view === "global" },
+          : { ...scene, cards: true, columns: horizontal, layout: horizontal ? "architecture" : scene.layout },
       );
     }
   }
@@ -617,6 +656,8 @@ export function mountExplorer(
     if (architecture) business.update(projection.graph, types);
     get("architecture-filters").hidden = !architecture;
     get("layout-field").hidden = architecture;
+    const columnOption = layout.querySelector<HTMLOptionElement>('option[value="columns"]');
+    if (columnOption) columnOption.hidden = view === "groups";
     get("architecture-empty").hidden = !architecture || projection.graph.components.length > 0;
     get("summary").classList.toggle("ds-kpis", isAnalysis());
     get("summary").classList.toggle("ds-inline", view === "global");
@@ -769,6 +810,7 @@ export function mountExplorer(
     applyRouting();
     view = next;
     workspace.dataset.explorerView = next;
+    workspace.classList.toggle("map-workbench", ["global", "impact", "security", "middleware"].includes(next));
     setPanel(
       searchPanel,
       "toggle-filters",
@@ -784,7 +826,10 @@ export function mountExplorer(
     }
     if (!restoring) color.value = next === "middleware" ? "middleware" : next === "security" ? "security" : "exchange";
     if (!restoring && next === "architecture") void renderWithLayoutFeedback(renderView);
-    else render();
+    else {
+      render();
+      if (!restoring && workspace.classList.contains("map-workbench")) renderer.fit();
+    }
   }
 
   function replace(next: Dataset, label: string) {
@@ -1055,6 +1100,7 @@ export function mountExplorer(
     }
   };
   workspace.dataset.explorerView = view;
+  workspace.classList.add("map-workbench");
   replace(dataset, "Données fictives");
   onSource?.(null);
   if (lastImport) void restoreImport(lastImport);

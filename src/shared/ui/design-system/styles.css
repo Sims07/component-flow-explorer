@@ -806,3 +806,170 @@
 .ds-zoom.ds-floating {
   flex-wrap: wrap;
 }
+
+@layer design-system {
+  :root {
+    --ds-link: #2164b1;
+    --ds-warm: #995613;
+    --ds-slate: #edf3fa;
+    --ds-amber: #fff2df;
+    --ds-indigo: #594598;
+    --ds-lilac: #f2effc;
+  }
+  .ds-identity {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .ds-identity img {
+    width: 3.3rem;
+    height: 3.3rem;
+    background: var(--ds-pale);
+    padding: 0.55rem;
+    border-radius: 0.9rem;
+    object-fit: contain;
+  }
+  .ds-identity h3 {
+    margin: 0 0 0.25rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .ds-identity small,
+  .ds-ranking small {
+    color: var(--ds-muted);
+    font-size: 1rem;
+  }
+  .ds-directions {
+    margin-block: 0.5rem;
+  }
+  .ds-directions > div {
+    flex: 1;
+    min-inline-size: 0;
+    background: var(--ds-slate);
+    border-radius: 0.7rem;
+    border: 0;
+    padding: 0.65rem;
+    color: var(--ds-text);
+    font-size: 0.92rem;
+  }
+  .ds-directions strong {
+    color: var(--ds-link);
+    margin-bottom: 0.2rem;
+  }
+  .ds-directions > div + div {
+    background: var(--ds-pale);
+  }
+  .ds-directions > div + div strong {
+    color: var(--ds-primary);
+  }
+  .ds-action-stack > button.ds-explore {
+    font-weight: 650;
+    text-align: center;
+    min-height: 42px;
+  }
+  .ds-relations h4 {
+    margin: 0.65rem 0 0.35rem;
+    font-size: 1rem;
+    color: var(--ds-muted);
+  }
+  .ds-relations button {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr) minmax(3rem, 32%);
+    gap: 0.5rem;
+    align-items: center;
+    text-align: left;
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--ds-border);
+    border-radius: 0;
+    padding: 0.4rem 0;
+    min-height: 39px;
+    font-weight: 550;
+  }
+  .ds-relations button:hover,
+  .ds-relations button:focus-visible {
+    background: var(--ds-pale);
+  }
+  .ds-relations button span:first-child {
+    font-size: 1.15rem;
+    line-height: 1.75rem;
+    border-radius: 0.5rem;
+    background: var(--ds-bg);
+    text-align: center;
+  }
+  .ds-relations [data-exchange="synchronous"] span:first-child {
+    background: var(--ds-slate);
+    color: var(--ds-link);
+  }
+  .ds-relations [data-exchange="asynchronous"] span:first-child {
+    background: var(--ds-amber);
+    color: var(--ds-warm);
+  }
+  .ds-relations button span + span {
+    overflow-wrap: anywhere;
+  }
+  .ds-relations small {
+    color: var(--ds-muted);
+    font-size: 0.95rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: end;
+  }
+  .ds-node-details {
+    padding: 0.75rem;
+    background: var(--ds-bg);
+    border-radius: var(--ds-radius);
+    overflow-wrap: anywhere;
+  }
+  .ds-node-details :is(dt, dd) {
+    margin: 0;
+  }
+  .ds-node-details dd + dt {
+    margin-top: 0.45rem;
+  }
+  .ds-kpis > div {
+    position: relative;
+  }
+  .ds-kpis > div:before {
+    display: block;
+    font-size: 1.36rem;
+    line-height: 2.6rem;
+    width: 2.6rem;
+    border-radius: 0.75rem;
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ds-primary);
+    background: var(--ds-pale);
+  }
+  @media (min-width: 1720px) {
+    .ds-kpis > div {
+      padding-inline-start: 4.15rem;
+    }
+    .ds-kpis > div:first-child:before {
+      content: "▦";
+      background: var(--ds-lilac);
+      color: var(--ds-indigo);
+    }
+    .ds-kpis > div:nth-child(2):before {
+      content: "⇄";
+    }
+    .ds-kpis > div[data-tone="sync"]:before {
+      content: "→";
+      background: var(--ds-slate);
+      color: var(--ds-link);
+    }
+    .ds-kpis > div[data-tone="async"]:before {
+      content: "⇢";
+      background: var(--ds-amber);
+      color: var(--ds-warm);
+    }
+    .ds-kpis > div[data-tone="other"]:before {
+      content: "?";
+      background: var(--ds-bg);
+      color: var(--ds-muted);
+    }
+  }
+}

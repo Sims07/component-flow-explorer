@@ -1442,17 +1442,10 @@ body:has(#discovery:not([hidden]))
   }
 }
 @media (min-width: 1150px) {
-  #workspace[data-explorer-view="global"] #graph {
-    height: calc(100dvh - 20rem);
-  }
-  body:has(#journey:not([hidden])) #workspace[data-explorer-view="global"] #graph {
-    height: calc(100dvh - 23rem);
-  }
-  #workspace:is([data-explorer-view="impact"], [data-explorer-view="architecture"]) #graph {
+  #workspace[data-explorer-view="architecture"] #graph {
     height: calc(100dvh - 32rem);
   }
-  #workspace:is([data-explorer-view="security"], [data-explorer-view="middleware"], [data-explorer-view="groups"])
-    #graph {
+  #workspace[data-explorer-view="groups"] #graph {
     height: calc(100dvh - 28rem);
   }
   #technical-app:has(#workspace[data-explorer-view="global"]) {
@@ -1462,31 +1455,6 @@ body:has(#discovery:not([hidden]))
     display: none;
   }
 }
-@media (min-width: 1840px) {
-  #workspace[data-explorer-view="global"]:not(:fullscreen) .map-panel:not(:has(details[open])) {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: center;
-  }
-  #workspace[data-explorer-view="global"]:not(:fullscreen) .map-panel:not(:has(details[open])) #graph-tools {
-    grid-column: 1;
-    grid-row: 1;
-    padding-block: var(--ds-gap);
-  }
-  #workspace[data-explorer-view="global"]:not(:fullscreen) .map-panel:not(:has(details[open])) .workspace-heading {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  #workspace[data-explorer-view="global"]:not(:fullscreen) .map-panel:not(:has(details[open])) .panel-options {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  #workspace[data-explorer-view="global"]:not(:fullscreen) #graph {
-    height: calc(100dvh - 17rem);
-  }
-  body:has(#journey:not([hidden])) #workspace[data-explorer-view="global"]:not(:fullscreen) #graph {
-    height: calc(100dvh - 20rem);
-  }
-}
 @media (min-width: 1150px) {
   #layout-field {
     max-width: 12rem;
@@ -1494,5 +1462,215 @@ body:has(#discovery:not([hidden]))
   #layout-field select {
     min-width: 0;
     width: 100%;
+  }
+}
+
+.map-tools {
+  display: contents;
+}
+.flow-column {
+  position: absolute;
+  top: calc(var(--tools-bottom, 0px) + 6px);
+  bottom: 6rem;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--ds-muted);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--band, var(--ds-primary)) 4%, transparent);
+  overflow: hidden;
+}
+.flow-column span {
+  display: inline-block;
+  margin: 0.6rem 0;
+  white-space: nowrap;
+}
+.flow-column span::before {
+  content: "";
+  display: inline-block;
+  background: var(--band, var(--ds-primary));
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 0.2rem;
+  margin-right: 0.5rem;
+}
+.flow-column:nth-child(5n + 1) {
+  --band: var(--ds-link);
+}
+.flow-column:nth-child(5n + 2) {
+  --band: var(--ds-indigo);
+}
+.flow-column:nth-child(5n + 4) {
+  --band: var(--ds-warm);
+}
+.flow-column:nth-child(5n) {
+  --band: var(--ds-muted);
+}
+#workspace #inspector .ds-identity h3 {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+#workspace #inspector:has(.ds-identity) {
+  max-height: calc(100dvh - 13rem);
+}
+.search-panel svg {
+  display: none;
+}
+@media (min-width: 1150px) {
+  #workspace.map-workbench {
+    --inspector-width: clamp(295px, 18.3vw, 385px);
+    --filter-width: 68px;
+  }
+  #workspace[data-inspector-width="wide"].map-workbench {
+    --inspector-width: clamp(365px, 24vw, 510px);
+  }
+  #workspace.map-workbench .search-panel {
+    position: relative;
+    z-index: 6;
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow-float);
+  }
+  #workspace.map-workbench .search-panel:is(:hover, :focus-within, :has(details[open])) {
+    width: 245px;
+  }
+  #workspace.map-workbench[data-filter-width="wide"] .search-panel:is(:hover, :focus-within, :has(details[open])) {
+    width: min(335px, 100vw);
+  }
+  #workspace.map-workbench .search-panel:not(:hover, :focus-within, :has(details[open])) {
+    padding: 10px;
+    & svg {
+      display: block;
+      margin: auto;
+    }
+    & span {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    & .query-bar,
+    & .query-bar > div {
+      display: grid;
+      grid-template-columns: 1fr;
+      width: 100%;
+    }
+    & label,
+    & summary {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      position: relative;
+      cursor: pointer;
+      color: var(--ds-primary);
+    }
+    & input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: text;
+    }
+    & label:has(input:not(:placeholder-shown)) {
+      background: var(--ds-pale);
+    }
+  }
+  #workspace.map-workbench .map-panel {
+    position: relative;
+    & .map-tools {
+      display: flex;
+      position: absolute;
+      inset: 0.8rem 0.85rem auto;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      z-index: 4;
+      padding: 0.4rem 0.65rem;
+      background: var(--ds-surface);
+      box-shadow: var(--ds-shadow-float);
+      border-radius: var(--ds-radius);
+      border: 1px solid var(--ds-border);
+    }
+    & .workspace-heading {
+      padding: 0;
+    }
+    & #view-title {
+      display: none;
+    }
+    & #graph-tools {
+      order: -1;
+      padding: 0;
+    }
+    & .panel-options {
+      padding: 0;
+    }
+    & .panel-options[open] {
+      margin-left: auto;
+    }
+    & #graph-layout-feedback {
+      position: absolute;
+      top: 9rem;
+      left: 1rem;
+      z-index: 3;
+      background: var(--ds-surface);
+    }
+    & #graph-layout-feedback:not(:has(progress:not([hidden]))) {
+      top: auto;
+      bottom: 1.75rem;
+      left: 45%;
+    }
+    & #graph {
+      border: 0;
+    }
+  }
+  #workspace[data-explorer-view="global"]:not(:fullscreen) .map-panel #graph {
+    height: calc(100dvh - 12rem);
+  }
+  body:has(#journey:not([hidden])) #workspace[data-explorer-view="global"]:not(:fullscreen) .map-panel #graph {
+    height: calc(100dvh - 15rem);
+  }
+  #workspace[data-explorer-view="impact"]:not(:fullscreen) .map-panel #graph {
+    height: calc(100dvh - 24rem);
+  }
+  #workspace:is([data-explorer-view="middleware"], [data-explorer-view="security"]):not(:fullscreen) .map-panel #graph {
+    height: calc(100dvh - 20rem);
+  }
+  #workspace.map-workbench:fullscreen .map-panel #graph {
+    height: calc(100dvh - 2rem);
+  }
+}
+
+/* The central slot fits between the scope and the visible-flow counters. */
+@media (min-width: 115rem) {
+  body:has(#technical-app:not([hidden]) #workspace[data-explorer-view="global"]):not(:has(#guide-panel:not([hidden]))) {
+    & #journey {
+      position: absolute;
+      inset: 0.85rem 25% auto 48%;
+      padding: 0 0.6rem;
+      border-radius: var(--ds-radius);
+      background: var(--ds-surface);
+    }
+    & #workspace-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & .overview-strip {
+      grid-template-columns: 24rem minmax(0, 1fr);
+      column-gap: 40rem;
+      min-height: 3.35rem;
+    }
+    & #technical-app .ds-views {
+      width: 39rem;
+      margin-inline-start: 24rem;
+      margin-block-start: -3.15rem;
+      align-self: start;
+      border: 0;
+    }
+    & #workspace[data-explorer-view="global"]:not(:fullscreen) .map-panel #graph {
+      height: calc(100dvh - 9.85rem);
+    }
   }
 }

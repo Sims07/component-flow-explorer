@@ -115,3 +115,37 @@ test("keeps a light desktop canvas and ranks only the visible technical flows", 
   await page.locator("#explore-space").click();
   await expect(page.locator(".ds-ranking")).toHaveCount(0);
 });
+
+test("the horizontal map keeps adjacent exchanges and the inspector visible in Full HD", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/");
+  await expect(page.locator("#file")).toBeEnabled();
+  await page.locator("#file").setInputFiles({
+    name: "commerce.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "Nom;Appelant;Appelé;Type d'échange (A/S)\nConsulter;Portail - Front;Commandes - API;S\nRéserver;Commandes - API;Stocks - API;A",
+    ),
+  });
+  const columns = page.locator("#graph .flow-column");
+  await expect(columns).toHaveCount(3);
+  const graph = page.locator("#graph");
+  const area = (await graph.boundingBox())!;
+  expect(area.height).toBeGreaterThanOrEqual(930);
+  expect(area.height + area.y).toBeLessThanOrEqual(1080);
+  const middle = (await columns.nth(1).boundingBox())!;
+  const bar = (await page.locator(".map-tools").boundingBox())!;
+  expect(middle.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  await page.mouse.click(middle.x + middle.width / 2, middle.y + middle.height / 2);
+  const inspector = page.locator("#inspector");
+  await expect(inspector.locator("h3").first()).toHaveText("Commandes - API");
+  await expect(inspector.locator(".ds-directions strong")).toHaveText(["1", "1"]);
+  await expect(inspector.locator(".ds-relations button")).toHaveCount(2);
+  await expect(inspector.locator('[data-exchange="asynchronous"]')).toContainText("Stocks");
+  await expect(inspector.locator(".ds-explore")).toBeInViewport();
+  await page.locator("#layout").selectOption("architecture");
+  await expect(columns).toHaveCount(0);
+  await page.locator("#layout").selectOption("columns");
+  await expect(columns).toHaveCount(3);
+  await expect(inspector.locator("h3").first()).toHaveText("Commandes - API");
+});
