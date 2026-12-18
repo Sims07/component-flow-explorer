@@ -59,6 +59,8 @@ test("moves a flux horizontally, undo/reset work and draw.io keeps its route", a
   expect(moved).not.toBe(automatic);
   await expect(start).toBeVisible();
   const canvas = studio.getByLabel("Zone de dépôt des SSA");
+  await expect(canvas).toHaveCSS("overflow", "auto");
+  await expect(canvas).toHaveCSS("scrollbar-width", "none");
   const before = (await source.boundingBox())!;
   const area = (await canvas.boundingBox())!;
   await page.mouse.move(area.x + 12, area.y + 12);
@@ -68,6 +70,14 @@ test("moves a flux horizontally, undo/reset work and draw.io keeps its route", a
   const after = (await source.boundingBox())!;
   expect(after.x - before.x).toBeCloseTo(60, 0);
   expect(after.y - before.y).toBeCloseTo(40, 0);
+  expect(
+    await canvas.evaluate((node) => ({
+      horizontalOverflow: node.scrollWidth > node.clientWidth,
+      verticalOverflow: node.scrollHeight > node.clientHeight,
+      horizontalGutter: node.offsetHeight - node.clientHeight,
+      verticalGutter: node.offsetWidth - node.clientWidth,
+    })),
+  ).toEqual({ horizontalOverflow: true, verticalOverflow: true, horizontalGutter: 0, verticalGutter: 0 });
   await expect(start).toBeVisible();
   await expect(connector).toHaveAttribute("d", moved!);
   await studio.getByRole("button", { name: "Ajuster", exact: true }).click();

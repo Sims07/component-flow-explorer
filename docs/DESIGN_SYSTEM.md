@@ -86,3 +86,5 @@ le filtre de nom reste dans la légende. Le contexte du regroupement et ses comp
 se lisent sous la carte. Les commandes reviennent à la ligne sur petit écran.
 L’**Accueil** utilise la largeur du poste avec les marges des autres vues ; ses cartes
 et compteurs se réorganisent selon la place disponible.
+
+Dans **Composer**, seul le canevas masque les barres de défilement natives : le glissement du fond, le zoom et **Ajuster** restent disponibles. Les panneaux et le reste de la page conservent leur défilement habituel.
