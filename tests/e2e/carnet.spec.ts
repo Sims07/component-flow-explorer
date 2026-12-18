@@ -148,4 +148,10 @@ test("the horizontal map keeps adjacent exchanges and the inspector visible in F
   await page.locator("#layout").selectOption("columns");
   await expect(columns).toHaveCount(3);
   await expect(inspector.locator("h3").first()).toHaveText("Commandes - API");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const journey = (await page.locator("#journey").boundingBox())!;
+  const composer = (await page.locator("#open-studio").boundingBox())!;
+  expect(journey.x).toBeGreaterThanOrEqual(composer.x + composer.width);
+  expect(journey.x + journey.width).toBeLessThanOrEqual((await page.locator("#sources-trigger").boundingBox())!.x);
+  expect((await graph.boundingBox())!.height).toBeGreaterThanOrEqual(720);
 });

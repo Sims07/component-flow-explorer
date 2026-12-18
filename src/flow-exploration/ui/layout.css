@@ -1469,6 +1469,7 @@ body:has(#discovery:not([hidden]))
   display: contents;
 }
 .flow-column {
+  container-type: inline-size;
   position: absolute;
   top: calc(var(--tools-bottom, 0px) + 6px);
   bottom: 6rem;
@@ -1493,6 +1494,19 @@ body:has(#discovery:not([hidden]))
   height: 0.65rem;
   border-radius: 0.2rem;
   margin-right: 0.5rem;
+}
+@container (width < 9rem) {
+  .flow-column span {
+    font-size: clamp(0.7rem, 12cqi, 0.83rem);
+  }
+  .flow-column span::before {
+    display: none;
+  }
+}
+@container (width < 5.5rem) {
+  .flow-column span {
+    display: none;
+  }
 }
 .flow-column:nth-child(5n + 1) {
   --band: var(--ds-link);
@@ -1640,16 +1654,24 @@ body:has(#discovery:not([hidden]))
   }
 }
 
-/* The central slot fits between the scope and the visible-flow counters. */
-@media (min-width: 115rem) {
+@media (min-width: 90rem) {
   body:has(#technical-app:not([hidden]) #workspace[data-explorer-view="global"]):not(:has(#guide-panel:not([hidden]))) {
     & #journey {
       position: absolute;
-      inset: 0.85rem 25% auto 48%;
+      inset: 0.85rem max(17rem, 19%) auto max(56rem, 48%);
       padding: 0 0.6rem;
       border-radius: var(--ds-radius);
       background: var(--ds-surface);
     }
+    & #workspace[data-explorer-view="global"]:not(:fullscreen) .map-panel #graph {
+      height: calc(100dvh - 12rem);
+    }
+  }
+}
+
+/* The central slot fits between the scope and the visible-flow counters. */
+@media (min-width: 115rem) {
+  body:has(#technical-app:not([hidden]) #workspace[data-explorer-view="global"]):not(:has(#guide-panel:not([hidden]))) {
     & #workspace-title {
       position: absolute;
       width: 1px;
@@ -1671,6 +1693,19 @@ body:has(#discovery:not([hidden]))
     }
     & #workspace[data-explorer-view="global"]:not(:fullscreen) .map-panel #graph {
       height: calc(100dvh - 9.85rem);
+    }
+  }
+}
+@media (90rem <= width < 115rem) {
+  body:has(#technical-app:not([hidden]) #workspace[data-explorer-view="global"]) #journey {
+    & button {
+      padding-inline: 0.3rem;
+    }
+    & #trail button:first-of-type {
+      max-width: 6rem;
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 }
