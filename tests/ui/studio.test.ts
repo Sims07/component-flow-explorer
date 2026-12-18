@@ -90,6 +90,14 @@ it("chooses source suggestions, enriches a saved SSA with CO/CL, draws a manual 
   get("Sélectionner : Boréal").click();
   submit("Flux prévu");
   expect(document.querySelectorAll(".studio-edge.manual")).toHaveLength(1);
+  const stroke = (selector: string) =>
+    studio.panel.querySelector<SVGElement | HTMLElement>(selector)?.style.getPropertyValue("--studio-flow-stroke");
+  expect(stroke(".studio-edge.imported")).toBe("#416fa1");
+  expect(stroke("#studio-arrow-imported-unknown path")).toBe("#416fa1");
+  expect(stroke(".studio-wire-label.imported")).toBe("#416fa1");
+  expect(stroke(".studio-edge.manual")).toBe("#006b54");
+  expect(stroke("#studio-arrow-manual-unknown path")).toBe("#006b54");
+  expect(stroke(".studio-wire-label.manual")).toBe("#006b54");
   get("+ Composant libre").click();
   submit("API cible");
   get("+ Note").click();
@@ -99,6 +107,12 @@ it("chooses source suggestions, enriches a saved SSA with CO/CL, draws a manual 
     expect.arrayContaining([
       expect.objectContaining({ kind: "cl", label: "CL Fictif" }),
       expect.objectContaining({ kind: "note", label: "Texte de rappel" }),
+    ]),
+  );
+  expect(studio.download.mock.calls[0]?.[2]).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ kind: "imported", strokeColor: "#416fa1" }),
+      expect.objectContaining({ kind: "manual", strokeColor: "#006b54" }),
     ]),
   );
   get("Retirer le flux Flux prévu").click();
