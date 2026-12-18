@@ -288,6 +288,28 @@ export function mountJourney(
       },
     };
   }
+  const desktop = window.matchMedia?.("(min-width: 1150px)");
+  const datasetShell = get("exploration-dataset-shell");
+  const scopeControl = get("dataset-scope-control");
+  const overview = get("technical-overview");
+  const technicalTools = get("technical-navigation-tools");
+  const technicalContext = get("technical-context");
+  const standardJourneyHost = journey.parentElement!;
+  const discovery = get("discovery");
+
+  function placeWorkspaceChrome(technicalDesktop: boolean) {
+    const changed = datasetShell.hasAttribute("data-technical-desktop") !== technicalDesktop;
+    datasetShell.toggleAttribute("data-technical-desktop", technicalDesktop);
+    const scopeHost = technicalDesktop ? technicalTools : get("dataset-heading");
+    if (scopeControl.parentElement !== scopeHost) scopeHost.append(scopeControl);
+    const summaryHost = technicalDesktop ? get("technical-summary-slot") : get("dataset-overview");
+    if (overview.parentElement !== summaryHost) summaryHost.append(overview);
+    if (technicalDesktop) {
+      if (journey.parentElement !== technicalContext) technicalContext.append(journey);
+    } else if (journey.parentElement !== standardJourneyHost) standardJourneyHost.insertBefore(journey, discovery);
+    if (changed && grains.current() === "technical") technical.syncViewport();
+  }
+
   function paint() {
     back.disabled = !steps.has(index - 1);
     next.disabled = !steps.has(index + 1);
@@ -301,10 +323,12 @@ export function mountJourney(
     for (const button of views()) button.hidden = analytic(button) !== mode;
     trail.replaceChildren();
     get("journey-home").setAttribute("aria-pressed", String(!home.hidden && !guided));
+    const technicalDesktop = desktop?.matches === true && home.hidden && grains.current() === "technical";
+    placeWorkspaceChrome(technicalDesktop);
     const guideTrail = guided ? get("guide-panel").querySelector("nav") : null;
-    const controlsHost = guideTrail ?? journey;
+    const controlsHost = guideTrail ?? (technicalDesktop ? technicalTools : journey);
     if (controls.parentElement !== controlsHost) controlsHost.prepend(controls);
-    controls.hidden = (!guided && (!home.hidden || studio)) || (back.disabled && next.disabled);
+    controls.hidden = !technicalDesktop && ((!guided && (!home.hidden || studio)) || (back.disabled && next.disabled));
     journey.hidden = !home.hidden || studio;
     if (!home.hidden) return;
     const { label, name, detail } = describe();
@@ -329,6 +353,7 @@ export function mountJourney(
     journey.hidden = studio || !trail.childElementCount;
     trail.scrollLeft = trail.scrollWidth;
   }
+  desktop?.addEventListener("change", paint);
   function sync() {
     if (restoring) return;
     const key = describe().key;

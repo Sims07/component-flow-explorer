@@ -232,10 +232,10 @@
         <button id="source-start-button" class="ds-primary" type="button">Importer un fichier</button>
         <span>Échanges techniques, échanges SSA ou référentiel SSA / CO / CL</span>
       </div>
-      <div class="overview-strip">
-        <div class="ds-workspace-heading">
+      <div class="overview-strip" id="dataset-overview">
+        <div class="ds-workspace-heading" id="dataset-heading">
           <h2 id="workspace-title" class="ds-page-title">Cartographie</h2>
-          <label class="ds-toolbar dataset-scope">
+          <label class="ds-toolbar dataset-scope" id="dataset-scope-control">
             <span>Périmètre</span>
             <select id="exploration-scope" aria-controls="technical-app ssa-app lineage-app">
               <option value="technical">Composants techniques</option>
@@ -258,37 +258,40 @@
       </div>
     </div>
     <main id="technical-app" class="ds-compact">
-      <nav class="ds-views" aria-label="Vues">
-        <button data-view="global" aria-pressed="true">Cartographie</button>
-        <button data-view="architecture" aria-pressed="false">Architecture</button>
-        <button data-view="groups" aria-pressed="false">Groupes</button>
-        <button data-view="dsm" aria-pressed="false">Matrice DSM</button>
-        <button data-view="metrics" aria-pressed="false">Cycles et métriques</button>
-        <button data-view="impact" aria-pressed="false">Dépendances</button>
-        <button data-view="middleware" aria-pressed="false">Middlewares</button>
-        <button data-view="security" aria-pressed="false">Sécurité</button>
-        <button data-view="volume" aria-pressed="false">Volumétrie</button>
-        <button data-view="table" aria-pressed="false">Flux détaillés</button>
-      </nav>
-      <div id="focus-controls" class="ds-toolbar" hidden>
-        <label class="ds-field">Composant de référence<select id="focus"></select></label>
-        <label class="ds-field"
-          >Sens<select id="direction">
-            <option value="both">Tous</option>
-            <option value="incoming">Entrants</option>
-            <option value="outgoing">Sortants</option>
-          </select></label
-        >
-        <label class="ds-field"
-          >Profondeur<select id="depth">
-            <option>1</option>
-            <option>2</option>
-            <option>3</option>
-          </select></label
-        >
+      <div class="technical-navigation" id="technical-navigation">
+        <nav class="ds-views" aria-label="Vues">
+          <button data-view="global" aria-pressed="true">Cartographie</button>
+          <button data-view="architecture" aria-pressed="false">Architecture</button>
+          <button data-view="groups" aria-pressed="false">Groupes</button>
+          <button data-view="dsm" aria-pressed="false">Matrice DSM</button>
+          <button data-view="metrics" aria-pressed="false">Cycles et métriques</button>
+          <button data-view="impact" aria-pressed="false">Dépendances</button>
+          <button data-view="middleware" aria-pressed="false">Middlewares</button>
+          <button data-view="security" aria-pressed="false">Sécurité</button>
+          <button data-view="volume" aria-pressed="false">Volumétrie</button>
+          <button data-view="table" aria-pressed="false">Flux détaillés</button>
+        </nav>
+        <div class="technical-navigation-tools" id="technical-navigation-tools"></div>
       </div>
-      <div id="group-controls" class="ds-toolbar" hidden></div>
       <div id="workspace">
+        <div id="focus-controls" class="ds-toolbar" hidden>
+          <label class="ds-field">Composant de référence<select id="focus"></select></label>
+          <label class="ds-field"
+            >Sens<select id="direction">
+              <option value="both">Tous</option>
+              <option value="incoming">Entrants</option>
+              <option value="outgoing">Sortants</option>
+            </select></label
+          >
+          <label class="ds-field"
+            >Profondeur<select id="depth">
+              <option>1</option>
+              <option>2</option>
+              <option>3</option>
+            </select></label
+          >
+        </div>
+        <div id="group-controls" class="ds-toolbar" hidden></div>
         <section id="search-panel" class="ds-panel search-panel" aria-label="Recherche et filtres">
           <div class="ds-toolbar query-bar">
             <label class="ds-field" title="Recherche">
@@ -367,6 +370,7 @@
           <div class="map-tools">
             <div class="workspace-heading ds-toolbar">
               <h2 id="view-title">Cartographie</h2>
+              <div id="technical-context"></div>
               <div class="ds-toolbar" aria-label="Panneaux">
                 <button
                   id="toggle-filters"
@@ -489,6 +493,7 @@
           </fieldset>
         </div>
       </div>
+      <div id="technical-summary-slot"></div>
     </main>
     <main id="ssa-app" hidden aria-label="Exploration applicative" class="ds-compact">
       <div data-ssa-graph-frame>

@@ -1105,6 +1105,7 @@ export function mountExplorer(
   onSource?.(null);
   if (lastImport) void restoreImport(lastImport);
   return {
+    syncViewport: () => renderer.resize(),
     clearSelection() {
       matrixPair = null;
       showSelection(null);
