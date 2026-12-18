@@ -17,8 +17,9 @@ export function mountArchitectureToolbar(doc: Document) {
   const mapPanels = control("map-panels");
   const graphTools = control("graph-tools");
   const panelOptions = control<HTMLDetailsElement>("map-panel-options");
-  const mapTools = panelOptions.parentElement;
-  if (!mapTools) throw new Error("Missing panel options container");
+  const panelParent = panelOptions.parentElement;
+  if (!panelParent) throw new Error("Missing panel options container");
+  const mapTools: HTMLElement = panelParent;
   const focus = control("graph-focus-control");
   const nameField = control("architecture-name-field");
   const kindFilters = control("architecture-filters");
