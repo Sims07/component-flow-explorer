@@ -57,3 +57,6 @@ parcours actif appartient à Explorer et conserve ses étapes. Les commandes de
 retour et d’avance apparaissent en contexte, uniquement si un historique est
 disponible, et utilisent le même historique que le navigateur. Composer
 n’affiche pas ces flèches : Annuler et Rétablir y concernent seulement le schéma.
+
+## Poste de travail clair
+La barre de navigation vert forêt reste le repère commun. Les surfaces sont claires même si le système demande un affichage sombre. Sur ordinateur, les indicateurs compacts d’Explorer libèrent de la hauteur. Dans Analyser, les valeurs sont présentées dans des cartes et le classement utilise des jauges avec une valeur textuelle. Le bleu et l’ocre distinguent les échanges synchrones et asynchrones en complément du trait continu ou discontinu. Les halos du graphe utilisent les couleurs des arêtes et une bordure verte pour la sélection.
