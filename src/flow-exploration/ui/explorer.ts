@@ -129,6 +129,7 @@ export function mountExplorer(
   const clearImport = get<HTMLButtonElement>("clear-last-import");
   const graphElement = get("graph");
   const graphHint = get("graph-hint");
+  const outgoingAnnouncement = get("outgoing-announcement");
   const defaultGraphHint = graphHint.textContent;
   const graphFrame = get("graph-frame");
   const layoutFeedback = get("graph-layout-feedback");
@@ -150,6 +151,8 @@ export function mountExplorer(
   );
   let view: View = "global";
   let selection: Selection | null = null;
+  let openedSources = new Set<string>();
+  let outgoingFeedback: { id: string; message: string } | undefined;
   let serial = 0;
   let storageQueue = Promise.resolve();
   let pendingStorageJobs = 0;
@@ -172,6 +175,8 @@ export function mountExplorer(
     businessRoot,
     () => {
       selection = null;
+      openedSources.clear();
+      outgoingFeedback = undefined;
       render();
       showSelection(null);
       if (inspector.hidden) setPanel(inspector, "toggle-inspector", true);
@@ -224,11 +229,39 @@ export function mountExplorer(
     if (pair.flows.length > size) inspector.append(navigation);
   }
 
+  function branchGraph() {
+    if (!focusMode.checked) return;
+    if (view === "architecture" && business.active()) return business.detailGraph();
+    if (["global", "architecture", "middleware", "security"].includes(view)) return projection.graph;
+  }
+
+  function expandOutgoing(id: string): boolean {
+    const graph = branchGraph();
+    if (!graph?.components.some((component) => component.id === id)) return false;
+    const direct = graph.flows.filter((flow) => flow.source === id).length;
+    const masked = dataset.graph.flows.filter((flow) => flow.source === id).length - direct;
+    if (direct) openedSources.add(id);
+    const message = direct
+      ? (direct === 1 ? "1 flux sortant déplié." : direct + " flux sortants dépliés.") +
+        (masked ? " D’autres flux sont masqués par les filtres ou le périmètre." : "")
+      : masked
+        ? "Flux sortants masqués par les filtres ou le périmètre."
+        : "Aucun flux sortant pour ce composant.";
+    outgoingFeedback = { id, message };
+    showSelection({ kind: "node", id });
+    outgoingAnnouncement.textContent = message;
+    workspace.dispatchEvent(new Event("explorationchange", { bubbles: true }));
+    return true;
+  }
+
   function highlightFocus(next: Selection | null) {
+    const graph = openedSources.size ? branchGraph() : undefined;
+    const openedFlowIds = graph?.flows.filter((flow) => openedSources.has(flow.source)).map((flow) => flow.id) ?? [];
     renderer.highlight(
       focusMode.checked ? next : null,
       view === "global" || (view === "architecture" && !business.active()),
       focusMode.checked,
+      openedFlowIds,
     );
   }
 
@@ -266,6 +299,11 @@ export function mountExplorer(
   }
 
   function showSelection(next: Selection | null, reveal = true) {
+    if (!next) openedSources.clear();
+    if (next?.kind !== "node" || next.id !== outgoingFeedback?.id) {
+      outgoingFeedback = undefined;
+      outgoingAnnouncement.textContent = "";
+    }
     selection = next;
     highlightFocus(next);
     if (view === "architecture" && business.inspect(inspector, next)) {
@@ -397,6 +435,29 @@ export function mountExplorer(
     const explore = action("Explorer les dépendances", () => focusOn(node.id));
     explore.className = "ds-primary ds-explore";
     inspector.append(explore);
+    if (branchGraph()?.components.some((component) => component.id === node.id)) {
+      const expand = action("Voir les flux suivants", () => {
+        expandOutgoing(node.id);
+        get("expand-outgoing").focus({ preventScroll: true });
+      });
+      expand.id = "expand-outgoing";
+      const actions = element("div");
+      actions.className = "ds-toolbar";
+      actions.append(expand);
+      if (openedSources.size) {
+        const clear = action("Effacer le chemin", () => {
+          openedSources.clear();
+          outgoingFeedback = undefined;
+          outgoingAnnouncement.textContent = "";
+          showSelection(next);
+          get("expand-outgoing").focus({ preventScroll: true });
+        });
+        clear.className = "ds-quiet";
+        actions.append(clear);
+      }
+      inspector.append(actions);
+      if (outgoingFeedback?.id === node.id) inspector.append(element("p", outgoingFeedback.message));
+    }
     const peers = new Map(
       graph.components.map((other) => [other.id, mapLabels.get(other.id) ?? (other.name || other.technicalName)]),
     );
@@ -617,6 +678,8 @@ export function mountExplorer(
   }
 
   function renderView() {
+    outgoingFeedback = undefined;
+    outgoingAnnouncement.textContent = "";
     if (matrixPair) {
       matrixPair = null;
       showSelection(null, false);
@@ -715,6 +778,7 @@ export function mountExplorer(
     graphHint.textContent = architecture
       ? defaultGraphHint + " · Mode focus : remonter les appelants jusqu’aux racines visibles."
       : defaultGraphHint;
+    if (branchGraph()) graphHint.textContent = "Molette : zoom · Double-clic en mode focus : voir les flux suivants.";
     get("focus-controls").hidden = view !== "impact";
     const groupControls = get("group-controls");
     groupControls.hidden = view !== "groups";
@@ -792,6 +856,8 @@ export function mountExplorer(
   }
 
   function switchView(next: View, restoring = false) {
+    if (!restoring) openedSources.clear();
+    outgoingFeedback = undefined;
     const keep =
       !restoring &&
       next !== "groups" &&
@@ -999,7 +1065,13 @@ export function mountExplorer(
     showSelection(next);
     workspace.dispatchEvent(new Event("explorationchange", { bubbles: true }));
   });
-  focusMode.onchange = () => highlightFocus(selection);
+  renderer.onActivateNode?.(expandOutgoing);
+  focusMode.onchange = () => {
+    if (!focusMode.checked) openedSources.clear();
+    outgoingFeedback = undefined;
+    outgoingAnnouncement.textContent = "";
+    render();
+  };
   renderer.onZoom((level) => {
     get("zoom-level").textContent = Math.round(level * 100) + " %";
   });
@@ -1044,6 +1116,7 @@ export function mountExplorer(
     onSource?.(null);
   };
   get("reset").onclick = () => {
+    openedSources.clear();
     filters.clear();
     search.value = "";
     architectureSearch.value = "";
@@ -1111,7 +1184,14 @@ export function mountExplorer(
       showSelection(null);
     },
     dataset: () => dataset,
-    route: () => [view, selection, groupId, matrixPair?.label, view === "architecture" ? business.route() : null],
+    route: () => [
+      view,
+      selection,
+      groupId,
+      matrixPair?.label,
+      view === "architecture" ? business.route() : null,
+      [...openedSources],
+    ],
     capture() {
       const saved = {
         view,
@@ -1142,6 +1222,7 @@ export function mountExplorer(
         focusMode,
         ...get("architecture-types").querySelectorAll<HTMLInputElement>("input[type=checkbox]"),
       ].map((control) => [control, control.checked] as const);
+      const previousSources = new Set(openedSources);
       const previousFilters = new Map(filters),
         kinds = new Set(hiddenKinds),
         restoreBusiness = business.capture(),
@@ -1156,6 +1237,7 @@ export function mountExplorer(
         kinds.forEach((kind) => hiddenKinds.add(kind));
         restoreBusiness();
         switchView(saved.view, true);
+        openedSources = new Set(previousSources);
 
         matrixPair = saved.matrixPair;
         if (matrixPair && !saved.selection) showMatrixPair();

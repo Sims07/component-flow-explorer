@@ -62,7 +62,11 @@ it("highlights only incident edges and their nodes without changing the graph", 
   expect(core.getElementById("e:ab").data("width")).toBeGreaterThan(core.getElementById("e:bc").data("width"));
   highlightSelection(core, { kind: "node", id: "a" });
   expect(core.elements(".dimmed").map((item) => item.id())).toEqual(["n:c", "e:bc"]);
+  highlightSelection(core, { kind: "node", id: "c" }, false, ["ab", "not-in-the-projection"]);
+  expect(core.edges(".followed-flow").map((item) => item.id())).toEqual(["e:ab"]);
+  expect(core.elements(".dimmed")).toHaveLength(0);
   highlightSelection(core, { kind: "flow", id: "bc" });
+  expect(core.edges(".followed-flow")).toHaveLength(0);
   expect(core.elements(".dimmed").map((item) => item.id())).toEqual(["n:a", "e:ab"]);
   highlightSelection(core, { kind: "node", id: "absent" });
   expect(core.elements(".dimmed")).toHaveLength(0);

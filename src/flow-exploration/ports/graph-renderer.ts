@@ -44,8 +44,15 @@ export interface GraphRenderer {
   setEdgeRouting(routing: EdgeRouting): void;
   update(scene: GraphScene): void;
   onSelect(callback: (selection: Selection | null) => void): void;
+  /** Return true when the workspace handles the double click instead of zoom. */
+  onActivateNode?(callback: (id: string) => boolean): void;
   onZoom(callback: (level: number) => void): void;
-  highlight(selection: Selection | null, traceArchitectureCallers?: boolean, showOverviewFocus?: boolean): void;
+  highlight(
+    selection: Selection | null,
+    traceArchitectureCallers?: boolean,
+    showOverviewFocus?: boolean,
+    openedFlowIds?: readonly string[],
+  ): void;
   captureViewport?(): () => void;
   resize(): void;
   fit(): void;

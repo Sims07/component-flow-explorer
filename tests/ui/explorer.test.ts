@@ -9,12 +9,16 @@ import { mountExplorer } from "../../src/flow-exploration/ui/explorer";
 import { scoreCell, scoreLegend, sortableTable } from "../../src/shared/ui/design-system/controls";
 
 let selection: (value: Selection | null) => void;
+let activate: (id: string) => boolean;
 const renderer: GraphRenderer = {
   setEdgeRouting: vi.fn(),
   kindIcon: (kind) => "data:image/svg+xml," + kind,
   update: vi.fn(),
   onSelect: (callback) => {
     selection = callback;
+  },
+  onActivateNode: (callback) => {
+    activate = callback;
   },
   onZoom: (callback) => callback(0.5),
   highlight: vi.fn(),
@@ -283,12 +287,12 @@ it("collapses panels independently, retains filters and reopens inspection on se
 it("toggles visual focus without changing filters or losing the selected component", () => {
   const target = { kind: "node", id: "technical:DEMO_Dossiers" } as const;
   selection(target);
-  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true, true);
+  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true, true, []);
   click("graph-focus");
-  expect(renderer.highlight).toHaveBeenLastCalledWith(null, true, false);
+  expect(renderer.highlight).toHaveBeenLastCalledWith(null, true, false, []);
   expect(node("inspector").textContent).toContain("Flux entrants");
   click("graph-focus");
-  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true, true);
+  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true, true, []);
   expect(node("summary").textContent).toContain("5 flux");
 });
 
@@ -331,7 +335,7 @@ it("shows layout feedback before rendering and applies only the latest choice", 
   await vi.waitFor(() => expect(node("graph-layout-progress").hidden).toBe(true));
   expect(update).toHaveBeenCalledTimes(1);
   expect(update.mock.calls[0]![0].layout).toBe("architecture");
-  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true, true);
+  expect(renderer.highlight).toHaveBeenLastCalledWith(target, true, true, []);
   expect(node("inspector").textContent).toContain("Flux entrants");
   expect(node("graph-layout-status").textContent).toBe("Disposition appliquée.");
   expect(node("graph-frame").getAttribute("aria-busy")).toBe("false");
@@ -434,4 +438,27 @@ it("shortens imported map labels without losing their original identity when fil
   expect(api()?.label).toBe("API Comptes");
   click("demo");
   expect(api()).toBeUndefined();
+});
+
+it("pins one visible outgoing hop at a time without bypassing filters", () => {
+  const filters = node("filters").querySelectorAll<HTMLSelectElement>("select");
+  change(filters[0]!, "v:S");
+  const source = "technical:DEMO_Dossiers";
+  expect(activate(source)).toBe(true);
+  expect(node("outgoing-announcement").textContent).toContain("1 flux sortant déplié");
+  expect(node("outgoing-announcement").textContent).toContain("masqués");
+  expect(renderer.highlight).toHaveBeenLastCalledWith({ kind: "node", id: source }, true, true, [
+    syntheticDataset().graph.flows[2]!.id,
+  ]);
+  selection({ kind: "node", id: "technical:DEMO_Référentiel" });
+  expect(activate("technical:DEMO_Référentiel")).toBe(true);
+  expect(node("outgoing-announcement").textContent).toContain("Aucun flux sortant");
+  expect(renderer.highlight).toHaveBeenLastCalledWith({ kind: "node", id: "technical:DEMO_Référentiel" }, true, true, [
+    syntheticDataset().graph.flows[2]!.id,
+  ]);
+  node<HTMLInputElement>("graph-focus").checked = false;
+  node("graph-focus").dispatchEvent(new Event("change"));
+  expect(activate(source)).toBe(false);
+  expect(node("outgoing-announcement").textContent).toBe("");
+  expect(filters[0]?.value).toBe("v:S");
 });
